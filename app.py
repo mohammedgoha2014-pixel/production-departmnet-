@@ -5205,7 +5205,7 @@ MENU = [
         ]},
         {"label": "تعليمات تشغيل وصيانة", "children": [
             {"label": "SOP للماكينات بأنواعها", "kind": "machine_sops"},
-            {"label": "LUBRICATION", "kind": "lub"},
+            {"label": "التزييت وتعليمات الصيانة والخدمات", "kind": "lub_service"},
             {"label": "قوايم الفحص (check list)", "kind": "checklists"},
             {"label": "chiller", "kind": "sop_page", "sheet": "SOP CHILLER"},
             {"label": "compressor", "kind": "sop_page", "sheet": "SOP COMPRESSOR"},
@@ -5310,6 +5310,77 @@ def _menu_equipment(data, links):
         _file_sheet_view(f, cur, group=False, row_photos=True, key_prefix="eq_")
 
 
+def _service_sheets():
+    """شيتات تعليمات الصيانة والخدمات اللي في الملفات (لو موجودة)."""
+    kws = [norm(x) for x in ("تعليمات صيانة", "تعليمات الصيانة", "خدمات", "maintenance", "service")]
+    out = []
+    for f in repo_files():
+        try:
+            meta = _file_meta(f["path"], f["size"], f["mtime"])
+        except Exception:
+            continue
+        for m in meta:
+            nm = norm(m["name"])
+            if "sop" in nm:
+                continue
+            if any(k and k in nm for k in kws):
+                out.append((f, m["name"]))
+    return out
+
+
+def _menu_lub_service(data, links):
+    """التزييت وتعليمات الصيانة والخدمات في صفحة واحدة، والبحث برقم الماكينة."""
+    rows = [x for x in data.get("sops", []) if norm(x["sheet"]).startswith(norm("LUBRICATION "))]
+    st.markdown('<div class="sec">التزييت</div>', unsafe_allow_html=True)
+    if not rows:
+        st.markdown('<div class="info">مفيش ملف LUBRICATION مقروء لسه.</div>', unsafe_allow_html=True)
+    else:
+        st.caption("كل ماركة ليها خطواتها وصورها. الرقم اللي تحت كل ماركة هو أرقام المكن اللي بتنطبق عليه.")
+        lq = st.text_input("دوّر برقم الماكينة", key="ls_q", placeholder="اكتب رقم ماكينة — مثال: IN 34",
+                           label_visibility="collapsed")
+        shown = rows
+        if lq.strip():
+            qn = norm(lq)
+            shown = [x for x in rows if any(qn in norm(m) or norm(m) in qn for m in x.get("machines", []))]
+            if not shown:
+                st.markdown('<div class="info">مفيش تزييت مسجل للماكينة <b>%s</b>.</div>' % esc(lq),
+                            unsafe_allow_html=True)
+            else:
+                st.caption("التزييت اللي بينطبق على %s: %s"
+                           % (lq.strip(), "، ".join(x.get("label", "") for x in shown)))
+        for i, x in enumerate(shown):
+            st.button("\u2067%s\u2069 · \u2066%s\u2069" % (x.get("label", x["sheet"]), x.get("applies_to", "")),
+                      key="ls_btn_%d" % i, width="stretch",
+                      on_click=go, args=("sop", x["sheet"]))
+
+    st.markdown('<div class="sec">تعليمات الصيانة والخدمات</div>', unsafe_allow_html=True)
+    svc = _service_sheets()
+    if not svc:
+        st.markdown('<div class="info">شيت <b>تعليمات صيانة للماكينات والخدمات</b> مش موجود في الملفات لسه — '
+                    'أول ما يترفع هتلاقي تعليمات الصيانة والخدمات هنا تحت التزييت على طول.</div>',
+                    unsafe_allow_html=True)
+        return
+    if len(svc) == 1:
+        f, sh = svc[0]
+        st.caption("%s — %s" % (sh, file_label(f["name"])))
+        _file_sheet_view(f, sh, group=False, key_prefix="svc_", row_photos=True)
+        return
+    cur = st.session_state.get("svc_sheet")
+    if cur is None:
+        for i, (f, sh) in enumerate(svc):
+            st.button("\u2066%s\u2069 — \u2066%s\u2069" % (sh, file_label(f["name"])),
+                      key="svc_btn_%d" % i, width="stretch",
+                      on_click=lambda a=f, b=sh: st.session_state.update(
+                          {"svc_sheet": "%s|%s" % (a["path"], b)}))
+        return
+    st.button("→ رجوع للقايمة", key="svc_back", width="stretch",
+              on_click=lambda: st.session_state.update({"svc_sheet": None}))
+    for f, sh in svc:
+        if "%s|%s" % (f["path"], sh) == cur:
+            _file_sheet_view(f, sh, group=False, key_prefix="svc_", row_photos=True)
+            return
+
+
 def _menu_checklists(data, links):
     """قوايم الفحص (check list) اللي في أي ملف — لكل شيت فيه كلمة check."""
     found = []
@@ -5371,7 +5442,7 @@ def _menu_read_help(data, links):
     if not total:
         st.markdown('<div class="info">الشيت موجود بس مفيش صور جواه.</div>', unsafe_allow_html=True)
         return
-    st.caption("الصور زي ما هي من شيت %s — %d صورة." % (esc(sheet), total))
+    st.caption("الصور زي ما هي من شيت %s — %d صورة." % (sheet, total))
     for row in sorted(photos):
         for pth in photos[row]:
             pp = os.path.join(ASSETS, pth)
@@ -5463,7 +5534,7 @@ def _menu_leaf(data, links, node):
                 st.markdown('<div class="info">مفيش تزييت مسجل للماكينة <b>%s</b>.</div>' % esc(lq),
                             unsafe_allow_html=True)
                 return
-            st.caption("التزييت اللي بينطبق على %s: %s" % (esc(lq), "، ".join(x.get("label", "") for x in shown)))
+            st.caption("التزييت اللي بينطبق على %s: %s" % (lq.strip(), "، ".join(x.get("label", "") for x in shown)))
         for i, x in enumerate(shown):
             st.button("\u2067%s\u2069 · \u2066%s\u2069" % (x.get("label", x["sheet"]), x.get("applies_to", "")),
                       key="lub_btn_%d" % i, width="stretch",
@@ -5477,6 +5548,9 @@ def _menu_leaf(data, links, node):
         return
     if kind == "machines":
         _menu_machines(data, links, node)
+        return
+    if kind == "lub_service":
+        _menu_lub_service(data, links)
         return
     if kind == "checklists":
         _menu_checklists(data, links)
