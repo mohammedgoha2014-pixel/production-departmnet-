@@ -16,6 +16,7 @@ import json
 import os
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 import warnings
 from datetime import datetime
@@ -107,6 +108,7 @@ table.list { width:100%; border-collapse:collapse; font-size:.78rem; }
 table.list th { background:#0f766e; color:#fff; font-weight:700; padding:6px 8px; text-align:right; white-space:nowrap; }
 table.list td { border-top:1px solid #e5e7eb; padding:6px 8px; text-align:right; vertical-align:top; }
 table.list tr:nth-child(even) td { background:#f8fafc; }
+a.mlink { color:#0f766e; font-weight:700; text-decoration:underline; }
 
 /* نفس ألوان الثيم القديم من غير ملف إعدادات */
 .stApp { color: #111827; }
@@ -2521,6 +2523,23 @@ def render_machine(data, links, m):
             nav_button("📋 %s — %s" % (s["sheet"], s.get("title") or s.get("label", "")), "sop", s["sheet"], "sop_" + code + s["sheet"])
     else:
         st.markdown('<div class="info">مفيش SOP مسجل على الماكينة دي بالتحديد في الشيت.</div>', unsafe_allow_html=True)
+
+    # التزييت: خطوات التشحيم اللي مكتوب إنها بتنطبق على الماكينة دي
+    lub = [s for s in data["sops"] if norm(s["sheet"]).startswith(norm("LUBRICATION "))
+           and code in s.get("machines", [])]
+    if lub:
+        st.markdown('<div class="sec">التزييت والصيانة</div>', unsafe_allow_html=True)
+        for s in lub:
+            nav_button("🛢 %s — %d خطوة" % (s.get("label", s["sheet"]), len(s.get("steps", []))),
+                       "sop", s["sheet"], "lub_" + code + s["sheet"])
+
+    # إعدادات التشغيل المسجلة على الماكينة دي
+    digits = re.sub(r"\D", "", code)
+    mine = [x for x in data.get("setups", [])
+            if norm(str(x.get("machine_id", ""))) in ({norm(code), digits} - {""})]
+    if mine:
+        st.markdown('<div class="sec">إعدادات تشغيل على الماكينة دي</div>', unsafe_allow_html=True)
+        setup_buttons(mine, "hm_" + code)
 
     general = [s for s in data["sops"] if not s.get("machines")]
     if general:
@@ -5007,8 +5026,11 @@ def _client_col(headers):
     return None
 
 
-def _list_table(headers, rows, show_cols=None):
-    """جدول بسيط: العناوين فوق، والفاضي REQUIRED بالأحمر."""
+def _list_table(headers, rows, show_cols=None, link_col=None, link_kind=None):
+    """جدول بسيط: العناوين فوق، والفاضي REQUIRED بالأحمر.
+
+    لو link_col محدد، الخانة دي بتبقى لينك يفتح صفحة السجل (زي رقم الماكينة).
+    """
     cols = show_cols if show_cols is not None else list(range(len(headers)))
     out = ['<div class="tblwrap"><table class="list" dir="rtl"><tr>']
     for c in cols:
@@ -5018,8 +5040,12 @@ def _list_table(headers, rows, show_cols=None):
         out.append("<tr>")
         for c in cols:
             v = r[c] if c < len(r) else ""
+            if link_col is not None and c == link_col and v:
+                href = "?r=%s:%s" % (urllib.parse.quote(str(link_kind or "machine")),
+                                     urllib.parse.quote(str(v)))
+                out.append('<td><a class="mlink" href="%s">%s</a></td>' % (href, esc(v)))
             # لو الخانة مكتوب فيها "Required" بالحرف (زي ملفاته) نعرضها بالأحمر زي الفاضي
-            if v and norm(v) in ("required", "req"):
+            elif v and norm(v) in ("required", "req"):
                 out.append("<td>%s</td>" % REQ_HTML)
             else:
                 out.append("<td>%s</td>" % (esc(v) if v else REQ_HTML))
@@ -5029,7 +5055,7 @@ def _list_table(headers, rows, show_cols=None):
 
 
 def _file_sheet_view(f, sheet, subheader=False, group=True, title=None, gallery=False, row_photos=False,
-                     all_cols=False):
+                     all_cols=False, key_prefix="", link_col=None, link_kind=None):
     tbl = _sheet_table(f["path"], f["size"], f["mtime"], sheet)
     if subheader and tbl["rows"]:
         # عنوانين: رئيسي وتحته فرعي (زي Drying / Cycle Time)
@@ -5046,7 +5072,7 @@ def _file_sheet_view(f, sheet, subheader=False, group=True, title=None, gallery=
     ci = _client_col(tbl["headers"]) if group else None
     ncols = len([h for h in tbl["headers"] if h])
     if ncols > 4:
-        colkey = "f_cols_" + (re.sub(r"\W+", "_", norm(sheet)) or "sheet")[:24]
+        colkey = key_prefix + "f_cols_" + (re.sub(r"\W+", "_", norm(sheet)) or "sheet")[:24]
         narrow = st.pills("الأعمدة", ["كل الأعمدة", "أول 4 أعمدة"],
                           default=("كل الأعمدة" if all_cols else "أول 4 أعمدة"), key=colkey)
         if (narrow or ("كل الأعمدة" if all_cols else "أول 4 أعمدة")) == "أول 4 أعمدة":
@@ -5055,8 +5081,8 @@ def _file_sheet_view(f, sheet, subheader=False, group=True, title=None, gallery=
     mode = "كل الصفوف"
     if ci is not None:
         mode = st.pills("طريقة العرض", ["قوايم بالعميل", "كل الصفوف"], default="قوايم بالعميل",
-                        key="f_mode") or "قوايم بالعميل"
-    q = st.text_input("تصفية داخل الشيت", key="f_q", placeholder="اكتب أي حاجة عشان تصفّي الصفوف",
+                        key=key_prefix + "f_mode") or "قوايم بالعميل"
+    q = st.text_input("تصفية داخل الشيت", key=key_prefix + "f_q", placeholder="اكتب أي حاجة عشان تصفّي الصفوف",
                       label_visibility="collapsed")
     rows = tbl["rows"]
     if q.strip():
@@ -5074,9 +5100,11 @@ def _file_sheet_view(f, sheet, subheader=False, group=True, title=None, gallery=
         for client in sorted(groups, key=lambda x: (x == "بدون عميل", x)):
             grp = groups[client]
             with st.expander("%s — %d" % (client, len(grp)), expanded=len(groups) == 1):
-                st.markdown(_list_table(tbl["headers"], grp), unsafe_allow_html=True)
+                st.markdown(_list_table(tbl["headers"], grp, link_col=link_col, link_kind=link_kind),
+                            unsafe_allow_html=True)
     else:
-        st.markdown(_list_table(tbl["headers"], rows[:200]), unsafe_allow_html=True)
+        st.markdown(_list_table(tbl["headers"], rows[:200], link_col=link_col, link_kind=link_kind),
+                    unsafe_allow_html=True)
         if len(rows) > 200:
             st.caption("معروض أول 200 صف من %d — استخدم التصفية فوق." % len(rows))
     if tbl["truncated"]:
@@ -5084,17 +5112,19 @@ def _file_sheet_view(f, sheet, subheader=False, group=True, title=None, gallery=
     if row_photos:
         photos = _sheet_photos(f["path"], f["size"], f["mtime"], sheet)
         if photos:
-            st.markdown('<div class="sec">صور (%d)</div>' % len(photos), unsafe_allow_html=True)
-            st.caption("كل صف بصوره — العنوان هو أول خانة في الصف.")
+            total_ph = sum(len(v) for v in photos.values())
+            st.markdown('<div class="sec">صور الشيت (%d صورة)</div>' % total_ph, unsafe_allow_html=True)
+            st.caption("الصور تحت الجدول، كل صف بصوره — العنوان هو أول خانة في الصف.")
             for row in sorted(photos)[:40]:
                 first = ""
                 if 0 < row - 1 <= len(tbl["rows"]):
                     first = (tbl["rows"][row - 1][0] or "").strip()
-                with st.expander("\u2066%s\u2069" % (first or ("صف %d" % row))):
-                    for p in photos[row]:
-                        pp = os.path.join(ASSETS, p)
-                        if os.path.exists(pp):
-                            st.image(pp, width="stretch")
+                st.markdown('<div class="sub">\u2066%s\u2069</div>' % esc(first or ("صف %d" % row)),
+                            unsafe_allow_html=True)
+                for p in photos[row]:
+                    pp = os.path.join(ASSETS, p)
+                    if os.path.exists(pp):
+                        st.image(pp, width="stretch")
             if len(photos) > 40:
                 st.caption("فيه %d صف بصور — معروض أول 40." % len(photos))
     if gallery:
@@ -5176,6 +5206,7 @@ MENU = [
         {"label": "تعليمات تشغيل وصيانة", "children": [
             {"label": "SOP للماكينات بأنواعها", "kind": "machine_sops"},
             {"label": "LUBRICATION", "kind": "lub"},
+            {"label": "قوايم الفحص (check list)", "kind": "checklists"},
             {"label": "chiller", "kind": "sop_page", "sheet": "SOP CHILLER"},
             {"label": "compressor", "kind": "sop_page", "sheet": "SOP COMPRESSOR"},
             {"label": "dryer", "kind": "sop_page", "sheet": "SOP DRYER"},
@@ -5253,7 +5284,8 @@ def _menu_machines(data, links, node):
         if kind == "equipment":
             _menu_equipment(data, links)
         return
-    _file_sheet_view(f, sheet, group=False, row_photos=True, all_cols=True)
+    _file_sheet_view(f, sheet, group=False, row_photos=True, all_cols=True, key_prefix="mc_",
+                     link_col=(0 if kind == "injection" else None), link_kind="machine")
     if kind == "equipment":
         _menu_equipment(data, links)
 
@@ -5275,7 +5307,40 @@ def _menu_equipment(data, links):
                   on_click=lambda n=m["name"]: st.session_state.update({"f_sheet": n}))
     cur = st.session_state.get("f_sheet")
     if cur and any(m["name"] == cur for m in meta):
-        _file_sheet_view(f, cur, group=False, row_photos=True)
+        _file_sheet_view(f, cur, group=False, row_photos=True, key_prefix="eq_")
+
+
+def _menu_checklists(data, links):
+    """قوايم الفحص (check list) اللي في أي ملف — لكل شيت فيه كلمة check."""
+    found = []
+    for f in repo_files():
+        try:
+            meta = _file_meta(f["path"], f["size"], f["mtime"])
+        except Exception:
+            continue
+        for m in meta:
+            if "check" in norm(m["name"]):
+                found.append((f, m["name"]))
+    st.markdown('<div class="sec">قوايم الفحص</div>', unsafe_allow_html=True)
+    if not found:
+        st.markdown('<div class="info">مفيش قايمة فحص في الملفات الحالية.</div>', unsafe_allow_html=True)
+        return
+    cur = st.session_state.get("cl_sheet")
+    labels = [(f, sh) for f, sh in found]
+    if cur is None:
+        for i, (f, sh) in enumerate(labels):
+            st.button("\u2066%s\u2069 — \u2066%s\u2069" % (sh, file_label(f["name"])),
+                      key="cl_btn_%d" % i, width="stretch",
+                      on_click=lambda a=f, b=sh: st.session_state.update(
+                          {"cl_sheet": "%s|%s" % (a["path"], b)}))
+        return
+    st.button("→ رجوع للقايمة", key="cl_back", width="stretch",
+              on_click=lambda: st.session_state.update({"cl_sheet": None}))
+    for f, sh in labels:
+        if "%s|%s" % (f["path"], sh) == cur:
+            st.caption("%s — %s" % (sh, file_label(f["name"])))
+            _file_sheet_view(f, sh, group=False, key_prefix="cl_")
+            return
 
 
 def _read_help_sheet():
@@ -5387,7 +5452,19 @@ def _menu_leaf(data, links, node):
             st.markdown('<div class="info">مفيش ملف LUBRICATION مقروء لسه.</div>', unsafe_allow_html=True)
             return
         st.caption("كل ماركة ليها خطواتها وصورها. الرقم اللي تحت كل ماركة هو أرقام المكن اللي بتنطبق عليه.")
-        for i, x in enumerate(rows):
+        lq = st.text_input("دوّر برقم الماكينة", key="lub_q", placeholder="اكتب رقم ماكينة — مثال: IN 34",
+                           label_visibility="collapsed")
+        shown = rows
+        if lq.strip():
+            qn = norm(lq)
+            shown = [x for x in rows
+                     if any(qn in norm(m) or norm(m) in qn for m in x.get("machines", []))]
+            if not shown:
+                st.markdown('<div class="info">مفيش تزييت مسجل للماكينة <b>%s</b>.</div>' % esc(lq),
+                            unsafe_allow_html=True)
+                return
+            st.caption("التزييت اللي بينطبق على %s: %s" % (esc(lq), "، ".join(x.get("label", "") for x in shown)))
+        for i, x in enumerate(shown):
             st.button("\u2067%s\u2069 · \u2066%s\u2069" % (x.get("label", x["sheet"]), x.get("applies_to", "")),
                       key="lub_btn_%d" % i, width="stretch",
                       on_click=go, args=("sop", x["sheet"]))
@@ -5400,6 +5477,9 @@ def _menu_leaf(data, links, node):
         return
     if kind == "machines":
         _menu_machines(data, links, node)
+        return
+    if kind == "checklists":
+        _menu_checklists(data, links)
         return
     if kind == "read_help":
         _menu_read_help(data, links)
@@ -5534,8 +5614,13 @@ def main():
         render_print_page(data, links)
         return
 
-    sel = st.pills("القسم", ["بحث", "القوايم", "مكن", "اسطمبات", "أجزاء", "خامات", "خلطات", "SOP", "تشغيل", "إضافة"],
-                    default="بحث", label_visibility="collapsed", key="sec") or "بحث"
+    SECS = ["بحث", "القوايم", "مكن", "اسطمبات", "أجزاء", "خامات", "خلطات", "SOP", "تشغيل", "إضافة"]
+    # القسم اللي كان مفتوح بيتحفظ في session_state عشان "رجوع" يرجّعه للقايمة اللي قبلها
+    if st.session_state.get("sec") not in SECS:
+        st.session_state["sec"] = "بحث"
+    sel = st.pills("القسم", SECS, default=st.session_state["sec"], label_visibility="collapsed",
+                   key="sec_w") or st.session_state["sec"]
+    st.session_state["sec"] = sel
 
     if sel == "بحث":
         st.markdown('<div class="info">اكتب في خانة البحث فوق: رقم ماكينة زي <b dir="ltr">IN 34</b>، كود اسطمبة زي <b dir="ltr">588137</b>، '
