@@ -526,6 +526,8 @@ def _x_rels(z, path):
 
 def _x_path(base, target):
     target = target.replace("\\", "/")
+    if target.startswith("xl/"):
+        return target
     if target.startswith("/"):
         return target.lstrip("/")
     parts = base.split("/")[:-1]
@@ -542,15 +544,18 @@ def _x_images_pos(z, sheet_path):
     """[(row, col, bytes)] لكل صورة، بالصف والعمود اللي هي ملزوقة فيه."""
     out = []
     rels = _x_rels(z, sheet_path)
-    for rid, target in rels.items():
-        if "drawing" not in target.lower():
-            continue
-        dpath = _x_path(sheet_path, target)
+    # ملحوظة: لو ملف الرسم موجود والصور موجودة بس علاقات الشيت بالرسم ضايعة،
+    # ترتيب الصور بالنسبة للخطوات مش معروف. مش بنخمّن — بنسيب الشيت من غير صور
+    # أحسن ما نحط صورة غلط جنب خطوة.
+    drawings = [_x_path(sheet_path, t) for t in rels.values() if "drawing" in t.lower()]
+    for dpath in drawings:
         try:
             dxml = z.read(dpath).decode("utf-8", "ignore")
         except KeyError:
             continue
         drels = _x_rels(z, dpath)
+        if not drels:
+            continue
         for anchor in re.finditer(r"<(?:xdr:)?(?:twoCellAnchor|oneCellAnchor|absoluteAnchor)\b(.*?)</(?:xdr:)?(?:twoCellAnchor|oneCellAnchor|absoluteAnchor)>", dxml, re.S):
             body = anchor.group(1)
             mrow = re.search(r"<(?:xdr:)?from>.*?<(?:xdr:)?row>(\d+)</(?:xdr:)?row>", body, re.S)
@@ -569,32 +574,10 @@ def _x_images_pos(z, sheet_path):
 
 
 def _x_images(z, sheet_path):
-    """{row(1-based): [bytes]} لكل صورة ملزوقة في الورقة."""
+    """{row: [bytes]} — بيستخدم نفس منطق _x_images_pos عشان الحالتين متطابقتين."""
     out = {}
-    rels = _x_rels(z, sheet_path)
-    for rid, target in rels.items():
-        if "drawing" not in target.lower():
-            continue
-        dpath = _x_path(sheet_path, target)
-        try:
-            dxml = z.read(dpath).decode("utf-8", "ignore")
-        except KeyError:
-            continue
-        drels = _x_rels(z, dpath)
-        # كل أنكور: الصف اللي فوق + الصورة اللي جواه
-        for anchor in re.finditer(r"<(?:xdr:)?(?:twoCellAnchor|oneCellAnchor|absoluteAnchor)\b(.*?)</(?:xdr:)?(?:twoCellAnchor|oneCellAnchor|absoluteAnchor)>", dxml, re.S):
-            body = anchor.group(1)
-            mrow = re.search(r"<(?:xdr:)?from>.*?<(?:xdr:)?row>(\d+)</(?:xdr:)?row>", body, re.S)
-            row = (int(mrow.group(1)) + 1) if mrow else 1
-            for blip in re.finditer(r'r:embed="([^"]+)"', body):
-                media = drels.get(blip.group(1), "")
-                if not media:
-                    continue
-                mpath = _x_path(dpath, media)
-                try:
-                    out.setdefault(row, []).append(z.read(mpath))
-                except KeyError:
-                    pass
+    for row, _col, blob in _x_images_pos(z, sheet_path):
+        out.setdefault(row, []).append(blob)
     return out
 
 
@@ -1783,27 +1766,52 @@ def parse_form(ws):
 PARSER_VERSION = "bundle-4"
 
 
-def discover_bundles():
-    """أي ملف xlsx تاني جنب app.py (غير الملف الأساسي) فيه شيت اسمه setting sheet."""
+SKIP_DIRS = {".git", ".github", "__pycache__", "data", "assets", ".streamlit", ".devcontainer", "node_modules"}
+
+
+def walk_xlsx():
+    """كل ملفات الاكسل جوه فولدر التطبيق وأي فولدر جواه، بأي عمق."""
     out = []
-    try:
-        names = sorted(os.listdir(BASE))
-    except OSError:
-        return out
-    for n in names:
-        if not n.lower().endswith(".xlsx") or n.startswith("~$"):
+    for root, dirs, files in os.walk(BASE):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in SKIP_DIRS)
+        for n in sorted(files):
+            if not n.lower().endswith(".xlsx") or n.startswith("~$"):
+                continue
+            p = os.path.join(root, n)
+            try:
+                stt = os.stat(p)
+            except OSError:
+                continue
+            out.append({"name": n, "path": p, "size": stt.st_size, "mtime": int(stt.st_mtime),
+                        "rel": os.path.relpath(p, BASE).replace(os.sep, "/")})
+    return out
+
+
+def master_xlsx():
+    """الملف الأساسي: جنب app.py، ولو مش موجود بندوّر عليه جوه الفولدرات."""
+    if os.path.exists(XLSX):
+        return XLSX
+    for f in walk_xlsx():
+        if norm(file_label(f["name"])) == norm("SOP_Workbook_Final"):
+            return f["path"]
+    return XLSX
+
+
+def discover_bundles():
+    """أي ملف xlsx تاني (غير الملف الأساسي) فيه شيت setting sheet — بأي عمق."""
+    out = []
+    master = os.path.abspath(master_xlsx())
+    for f in walk_xlsx():
+        if os.path.abspath(f["path"]) == master:
             continue
-        p = os.path.join(BASE, n)
-        if os.path.abspath(p) == os.path.abspath(XLSX):
-            continue
-        out.append(p)
+        out.append(f["path"])
     return out
 
 
 def sources_sha256():
     h = hashlib.sha256()
     h.update(PARSER_VERSION.encode())
-    for p in [XLSX] + ([SOP_FILE] if os.path.exists(SOP_FILE) else []) + discover_bundles():
+    for p in [master_xlsx()] + ([SOP_FILE] if os.path.exists(SOP_FILE) else []) + discover_bundles():
         h.update(os.path.basename(p).encode())
         h.update(file_sha256(p).encode())
     return h.hexdigest()
@@ -1987,23 +1995,32 @@ def merge_bundles(setups, state):
                        "resin": head.get("resin_type", ""), "date": head.get("date", ""),
                        "params": len(params), "sops": [x["title"] for x in sops], "note": "؛ ".join(notes)})
         print("%-22s %-20s ماكينة %-4s %3d بارامتر  %d SOP  %s" % (fn[:22], mold, mach, len(params), len(sops), "; ".join(notes)))
-    # لو فيه إعداد quick لنفس الاسطمبة والماكينة: نخفي بارامترات الملف ونحط الـSOP وتقرير الاسطمبة تحت الـquick
+    # نفس الاسطمبة والماكينة في ملف منتج وفي الشيت السريع: بنسيب ملف المنتج
+    # (ده الفورم الكامل ببارامتراته) وبنشيل صف الشيت السريع، وناخد منه الـSOP
+    # والتقرير لو ملف المنتج مفيهوش.
     quick = {(code_key(x.get("mold_id", "")), code_key(x.get("machine_id", ""))): x
              for x in setups if x.get("source") == "quick_settings" and x.get("mold_id")}
     for x in list(setups):
-        if "sops" not in x or x.get("source") == "quick_settings":
+        if x.get("source") == "quick_settings":
             continue
         q = quick.get((code_key(x.get("mold_id", "")), code_key(x.get("machine_id", ""))))
-        if q is None:
+        if q is None or q is x:
             continue
-        q["sops"], q["report"] = x.get("sops", []), x.get("report", [])
-        q["form_note"].append("البارامترات من quick_settings، وSOP وتقرير الاسطمبة من الملف %s" % x["source"])
-        setups.remove(x)
+        if not x.get("sops"):
+            x["sops"] = q.get("sops", [])
+        if not x.get("report"):
+            x["report"] = q.get("report", [])
+        x.setdefault("form_note", []).append(
+            "البارامترات من ملف المنتج %s. فيه صف قديم في الشيت السريع لنفس الاسطمبة والماكينة." % x.get("source"))
+        if q in setups:
+            setups.remove(q)
     state["settings_rows"] = state.get("settings_rows", 0)
     return issues
 
 
 def build_data():
+    global XLSX
+    XLSX = master_xlsx()
     if not os.path.exists(XLSX):
         raise FileNotFoundError("مفيش ملف اكسل في %s" % XLSX)
     os.makedirs(DATA_DIR, exist_ok=True)
@@ -2069,10 +2086,21 @@ def build_data():
         print("SOP_Sheets.xlsx     %-18s %d خطوة بس — سيبنا الورقة القديمة زي ما هي"
               % (x["sheet"], len(x["steps"])))
     if extra_sops:
+        # ورقة جديدة من غير صور مش بتحل محل ورقة شغالة فيها صور
+        keep_master = set()
+        for x in extra_sops:
+            if sum(len(st["images"]) for st in x["steps"]):
+                continue
+            for old_s in sops:
+                if old_s["sheet"] == x["sheet"] and sum(len(st["images"]) for st in old_s["steps"]):
+                    keep_master.add(x["sheet"])
+                    print("%-18s نسخة من غير صور — سيبنا النسخة اللي فيها صور" % x["sheet"])
+                    break
+        extra_sops = [x for x in extra_sops if x["sheet"] not in keep_master]
         names = set(x["sheet"] for x in extra_sops)
         sops = [x for x in sops if x["sheet"] not in names]
         sops.extend(extra_sops)
-        print("SOP_Sheets.xlsx     %3d ورقة  %3d خطوة" % (
+        print("ملفات SOP          %3d ورقة  %3d خطوة" % (
             len(extra_sops), sum(len(x["steps"]) for x in extra_sops)))
 
     if lub_sops:
@@ -2117,6 +2145,55 @@ def build_data():
         sops = [x for x in sops if norm(x["sheet"]) != norm("SOP LUBRICATION")]
         print("LUBRICATION         %d ماركة — شيت التشحيم القديم اتشال" % len(lub_sops))
 
+    # فهرس العميل لكل كود جزء من ملف Data Of Vendor (لو موجود)
+    vendor_parts = []
+    try:
+        for _f in repo_files():
+            if norm(file_label(_f["name"])) == norm("Data Of Vendor"):
+                _tbl = _sheet_table(_f["path"], _f["size"], _f["mtime"], "Sheet1")
+                _hdr = [norm(h) for h in _tbl["headers"]]
+
+                def _ix(*names):
+                    for _n in names:
+                        for _i, _h in enumerate(_hdr):
+                            if norm(_n) in _h:
+                                return _i
+                    return None
+
+                _ic, _ipc = _ix("vendor", "عميل"), _ix("part code", "كود الجزء", "كود المنتج")
+                _inm, _imc, _irc = _ix("part name", "اسم الجزء"), _ix("mold code", "كود الاسطمبة"), _ix("resin code", "كود الخامة")
+                if _ipc is not None:
+                    for _r in _tbl["rows"]:
+                        vendor_parts.append({
+                            "client": _r[_ic] if _ic is not None else "",
+                            "part_code": _r[_ipc],
+                            "part_name": _r[_inm] if _inm is not None else "",
+                            "mold_code": _r[_imc] if _imc is not None else "",
+                            "resin_code": _r[_irc] if _irc is not None else ""})
+                break
+    except Exception:
+        vendor_parts = []
+    print("vendor parts        %d صف" % len(vendor_parts))
+
+    # عميل كل اسطمبة من ملف Data Of Mold (اسم الشيت = العميل)
+    mold_clients = {}
+    try:
+        for _f in repo_files():
+            if norm(file_label(_f["name"])) == norm("Data Of Mold"):
+                for _m in _file_meta(_f["path"], _f["size"], _f["mtime"]):
+                    _client = txt(_m["name"]).strip()
+                    _tbl = _sheet_table(_f["path"], _f["size"], _f["mtime"], _m["name"])
+                    if not _tbl["headers"]:
+                        continue
+                    for _r in _tbl["rows"]:
+                        _code = code_key(_r[0]) if _r else ""
+                        if _code and _code not in mold_clients:
+                            mold_clients[_code] = _client
+                break
+    except Exception:
+        mold_clients = {}
+    print("mold clients        %d اسطمبة" % len(mold_clients))
+
     flags = apply_flags(recs, sops)
 
     setups, param_defs, settings_state = build_setups(wb)
@@ -2142,6 +2219,8 @@ def build_data():
         "settings_state": settings_state,
         "bundle_issues": bundle_issues,
         "review_flags": flags,
+        "vendor_parts": vendor_parts,
+        "mold_clients": mold_clients,
     }
     with open(DATA_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
@@ -2176,8 +2255,8 @@ def file_sha256(path):
 @st.cache_resource(show_spinner="جاري تحميل البيانات...")
 def load_data():
     """يقرا app_data.json، ولو مش موجود أو الاكسل اتغير، يبنيه من الأول."""
-    if not os.path.exists(XLSX):
-        st.error("ملف SOP_Workbook_Final.xlsx مش موجود جنب app.py. ارفعه في نفس الفولدر.")
+    if not os.path.exists(master_xlsx()):
+        st.error("ملف SOP_Workbook_Final.xlsx مش موجود. ارفعه في نفس فولدر app.py أو جوه أي فولدر جواه.")
         st.stop()
     need = not os.path.exists(DATA_PATH)
     if not need:
@@ -4642,6 +4721,92 @@ def sheet_html(rec):
             '</style>' + "".join(head) + "</div>")
 
 
+def view_settings_by_client(data, links):
+    """إعدادات التشغيل كقايمة متصنفة بالعميل."""
+    setups = data.get("setups") or []
+    if not setups:
+        st.markdown('<div class="info">إعدادات التشغيل لسه مفيهاش داتا. أول ما ترفع شيتات الإعداد أو ملفات '
+                    'المنتجات هتظهر هنا لوحدها.</div>', unsafe_allow_html=True)
+        return
+    q = st.text_input("بحث", key="scq", label_visibility="collapsed",
+                      placeholder="كود منتج أو اسطمبة أو ماكينة")
+    show_all = st.toggle("اعرض التجريبي والملغي كمان", value=False, key="sc_show_all")
+    pool = []
+    for s in setups:
+        if not show_all:
+            if s.get("source") and not s.get("status_norm"):
+                pass  # فورم من ملف منتج: بيظهر زي ما هو
+            elif s.get("status_norm") != STATUS_OK:
+                continue
+        pool.append(s)
+    qn = norm(q or "")
+    if qn:
+        pool = [s for s in pool if qn in norm(" ".join([
+            str(s.get("client", "")), str(s.get("product_id", "")), str(s.get("product_name", "")),
+            str(s.get("mold_id", "")), str(s.get("machine_id", ""))]))]
+    by_part = {}
+    for v in data.get("vendor_parts") or []:
+        k = code_key(v.get("part_code", ""))
+        if k:
+            by_part[k] = txt(v.get("client", "")).strip()
+    by_mold = {}
+    for p in data.get("parts") or []:
+        k = code_key(p.get("part_code", ""))
+        if k and k not in by_part:
+            by_part[k] = txt(p.get("client", "")).strip()
+        km = code_key(p.get("mold_code", ""))
+        if km and km not in by_mold:
+            by_mold[km] = txt(p.get("client", "")).strip()
+
+    mold_clients = data.get("mold_clients") or {}
+
+    def client_of(s):
+        c = txt(s.get("client", "")).strip()
+        if c:
+            return c
+        c = by_part.get(code_key(s.get("product_id", "")), "")
+        if c:
+            return c
+        c = by_mold.get(code_key(s.get("mold_id", "")), "")
+        if c:
+            return c
+        return mold_clients.get(code_key(s.get("mold_id", "")), "") or "غير مسجل"
+
+    groups = {}
+    names = {}
+    for s in pool:
+        c = client_of(s)
+        k = norm(c)  # LG وLg عميل واحد
+        names.setdefault(k, c)
+        groups.setdefault(k, []).append(s)
+    if not groups:
+        st.markdown('<div class="info">مفيش إعداد مطابق.</div>', unsafe_allow_html=True)
+        return
+    st.caption("%d إعداد في %d عميل" % (len(pool), len(groups)))
+    n = 0
+    for key in sorted(groups, key=lambda x: (names[x] == "غير مسجل", names[x])):
+        client = names[key]
+        rows = groups[key]
+        with st.expander("%s — %d إعداد" % (client, len(rows)), expanded=len(groups) == 1):
+            for s in rows[:80]:
+                n += 1
+                bits = []
+                if txt(s.get("product_id")):
+                    bits.append(txt(s["product_id"]))
+                elif txt(s.get("product_name")):
+                    bits.append(txt(s["product_name"]))
+                if txt(s.get("mold_id")):
+                    bits.append("اسطمبة %s" % txt(s["mold_id"]))
+                if txt(s.get("machine_id")):
+                    bits.append("ماكينة %s" % txt(s["machine_id"]))
+                if txt(s.get("date")):
+                    bits.append(txt(s["date"]))
+                label = " · ".join(bits) or txt(s.get("setup_id", ""))
+                nav_button(label, "setup", s.get("setup_id"), "sc_%d" % n)
+            if len(rows) > 80:
+                st.caption("معروض أول 80 من %d." % len(rows))
+
+
 def render_new_part(data, links, store):
     """إضافة جزء جديد من التطبيق — بيتحفظ في مخزن التطبيق، مش في ملفاته."""
     st.markdown('<div class="rec-title">جزء جديد</div>', unsafe_allow_html=True)
@@ -4774,22 +4939,8 @@ def _sheet_photos(path, size, mtime, sheet, slug=None):
 
 
 def repo_files():
-    """كل ملفات الاكسل اللي في نفس فولدر app.py."""
-    out = []
-    try:
-        names = sorted(os.listdir(BASE))
-    except OSError:
-        return out
-    for n in names:
-        if not n.lower().endswith(".xlsx") or n.startswith("~$"):
-            continue
-        p = os.path.join(BASE, n)
-        try:
-            stt = os.stat(p)
-        except OSError:
-            continue
-        out.append({"name": n, "path": p, "size": stt.st_size, "mtime": int(stt.st_mtime)})
-    return out
+    """كل ملفات الاكسل: جنب app.py أو جوه فولدرات جواه، بأي عمق."""
+    return walk_xlsx()
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -4971,7 +5122,9 @@ def view_files(data, links):
                    "مفيش دمج بين الملفات.")
         for i, f in enumerate(files):
             # الاسم والأرقام كل واحد في isolate عشان الأسماء العربية ما تتقلبش
-            st.button("\u2067%s\u2069 · \u2066%.0f KB\u2069" % (file_label(f["name"]), f["size"] / 1024.0),
+            _folder = os.path.dirname(f.get("rel", ""))
+            _card = file_label(f["name"]) + ((" · " + _folder) if _folder else "")
+            st.button("\u2067%s\u2069 · \u2066%.0f KB\u2069" % (_card, f["size"] / 1024.0),
                       key="f_open_%d" % i,
                       width="stretch",
                       on_click=lambda n=f["name"]: st.session_state.update({"f_open": n, "f_sheet": None}))
@@ -5018,9 +5171,9 @@ MENU = [
     {"label": "الخامات", "kind": "sheet", "file": "Data Of Resine", "sheet": "Resin", "subheader": True,
      "gallery": True},
     {"label": "الأجزاء", "kind": "sheet", "file": "Data Of Vendor", "sheet": "Sheet1", "add_page": "newpart"},
+    {"label": "اعدادات التشغيل", "kind": "settings_client"},
     {"label": "INJECTION PARAMETER", "children": [
         {"label": "setting sheet جديد", "kind": "entry"},
-        {"label": "إعدادات التشغيل", "kind": "settings"},
         {"label": "check list", "kind": "sheet", "file": "Main injection parameter", "sheet": "check list"},
         {"label": "translate check list", "kind": "sheet", "file": "Main injection parameter",
          "sheet": "translate check list"},
@@ -5096,6 +5249,9 @@ def _menu_leaf(data, links, node):
         if not st.session_state.get("page"):
             st.session_state["page"] = "entry"
             st.rerun()
+        return
+    if kind == "settings_client":
+        view_settings_by_client(data, links)
         return
     if kind == "settings":
         st.button("افتح إعدادات التشغيل", key="m_settings", width="stretch",
@@ -5253,7 +5409,7 @@ def main():
     elif sel == "SOP":
         view_sops(data, links)
     elif sel == "تشغيل":
-        view_settings(data, links)
+        view_settings_by_client(data, links)
     elif sel == "إضافة":
         st.markdown('<div class="sec">إضافة</div>', unsafe_allow_html=True)
         st.button("🧱 تسجيل اسطمبة جديدة", key="add_mold", width="stretch",
