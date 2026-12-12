@@ -4981,9 +4981,14 @@ def _sheet_table(path, size, mtime, sheet, limit=400):
             pass
     hdr = -1
     for i, r in enumerate(raw[:12]):
-        if sum(1 for v in r if v) >= 2:
-            hdr = i
-            break
+        vals = [v for v in r if v]
+        if len(vals) < 2:
+            continue
+        # صف زي Column1 / Column2 / Column3 مش عنوان — بنعديه وناخد اللي بعده
+        if all(re.match(r"^column\s*\d+$", str(v).strip(), re.I) for v in vals):
+            continue
+        hdr = i
+        break
     if hdr < 0:
         return {"headers": [], "rows": [], "truncated": False, "total": len(raw)}
     headers = raw[hdr]
@@ -5023,7 +5028,8 @@ def _list_table(headers, rows, show_cols=None):
     return "".join(out)
 
 
-def _file_sheet_view(f, sheet, subheader=False, group=True, title=None, gallery=False, row_photos=False):
+def _file_sheet_view(f, sheet, subheader=False, group=True, title=None, gallery=False, row_photos=False,
+                     all_cols=False):
     tbl = _sheet_table(f["path"], f["size"], f["mtime"], sheet)
     if subheader and tbl["rows"]:
         # عنوانين: رئيسي وتحته فرعي (زي Drying / Cycle Time)
@@ -5040,8 +5046,10 @@ def _file_sheet_view(f, sheet, subheader=False, group=True, title=None, gallery=
     ci = _client_col(tbl["headers"]) if group else None
     ncols = len([h for h in tbl["headers"] if h])
     if ncols > 4:
-        narrow = st.pills("الأعمدة", ["أول 4 أعمدة", "كل الأعمدة"], default="أول 4 أعمدة", key="f_cols")
-        if (narrow or "أول 4 أعمدة") == "أول 4 أعمدة":
+        colkey = "f_cols_" + (re.sub(r"\W+", "_", norm(sheet)) or "sheet")[:24]
+        narrow = st.pills("الأعمدة", ["كل الأعمدة", "أول 4 أعمدة"],
+                          default=("كل الأعمدة" if all_cols else "أول 4 أعمدة"), key=colkey)
+        if (narrow or ("كل الأعمدة" if all_cols else "أول 4 أعمدة")) == "أول 4 أعمدة":
             tbl = dict(tbl, headers=tbl["headers"][:4], rows=[r[:4] for r in tbl["rows"]])
             ci = _client_col(tbl["headers"])
     mode = "كل الصفوف"
@@ -5196,7 +5204,7 @@ MENU = [
 MACHINE_TYPE_KW = {
     "injection": ["حقن", "injection"],
     "external": ["خارجي", "خارجية", "external"],
-    "equipment": ["معدات", "equipment"],
+    "equipment": ["معدات", "قسم الخامة", "equipment"],
 }
 
 
@@ -5245,7 +5253,7 @@ def _menu_machines(data, links, node):
         if kind == "equipment":
             _menu_equipment(data, links)
         return
-    _file_sheet_view(f, sheet, group=False, row_photos=True)
+    _file_sheet_view(f, sheet, group=False, row_photos=True, all_cols=True)
     if kind == "equipment":
         _menu_equipment(data, links)
 
@@ -5270,28 +5278,40 @@ def _menu_equipment(data, links):
         _file_sheet_view(f, cur, group=False, row_photos=True)
 
 
-def _menu_read_help(data, links):
-    """تعليمات قراءة البيانات: بتتولّد من عناوين أعمدة شيت الماكينات نفسه."""
-    f, sheet = _machines_sheet_for("injection")
-    st.markdown('<div class="sec">تعليمات قراءة البيانات</div>', unsafe_allow_html=True)
-    st.markdown('<div class="info">كل خانة فاضية معناها <b>غير مسجل</b> — مش صفر ومش تقدير. '
-                'الأرقام بوحدتها زي ما هي في العنوان. أي خانة مش مفهومة اكتبها في الملاحظات '
-                'ومحمد يصححها في الشيت.</div>', unsafe_allow_html=True)
-    if f is None:
-        st.caption("شيت الماكينات مش موجود لسه، فمفيش أعمدة أعرضها.")
-        return
-    tbl = _sheet_table(f["path"], f["size"], f["mtime"], sheet)
-    rows = []
-    for h in tbl["headers"]:
-        if not h:
+def _read_help_sheet():
+    """شيت تعليمات قراءة البيانات — ده شيت صور، بنعرض الصور زي ما هي."""
+    kws = [norm(x) for x in ("تعليمات قراءة", "تعليمات القراءة", "read help", "reading")]
+    for f in repo_files():
+        try:
+            meta = _file_meta(f["path"], f["size"], f["mtime"])
+        except Exception:
             continue
-        unit = ""
-        m = re.search(r"\(([^)]+)\)", h)
-        if m:
-            unit = m.group(1)
-        rows.append([h, unit or "—", "لو فاضية تتحسب غير مسجل"])
-    st.markdown(_list_table(["العمود", "الوحدة", "لو الخانة فاضية"], rows), unsafe_allow_html=True)
-    st.caption("الشيت: %s — %d صف، %d عمود." % (esc(sheet), len(tbl["rows"]), len([h for h in tbl["headers"] if h])))
+        for m in meta:
+            n = norm(m["name"])
+            if any(k and k in n for k in kws):
+                return f, m["name"]
+    return None, None
+
+
+def _menu_read_help(data, links):
+    """تعليمات قراءة البيانات: صور الشيت نفسه زي ما هي، مش نص متولّد."""
+    f, sheet = _read_help_sheet()
+    st.markdown('<div class="sec">تعليمات قراءة البيانات</div>', unsafe_allow_html=True)
+    if f is None:
+        st.markdown('<div class="info">شيت <b>تعليمات قراءة البيانات</b> مش موجود لسه — أول ما ترفعه '
+                    'هتلاقي الصور هنا.</div>', unsafe_allow_html=True)
+        return
+    photos = _sheet_photos(f["path"], f["size"], f["mtime"], sheet)
+    total = sum(len(v) for v in photos.values())
+    if not total:
+        st.markdown('<div class="info">الشيت موجود بس مفيش صور جواه.</div>', unsafe_allow_html=True)
+        return
+    st.caption("الصور زي ما هي من شيت %s — %d صورة." % (esc(sheet), total))
+    for row in sorted(photos):
+        for pth in photos[row]:
+            pp = os.path.join(ASSETS, pth)
+            if os.path.exists(pp):
+                st.image(pp, width="stretch")
 
 
 def _menu_machine_sops(data, links):
