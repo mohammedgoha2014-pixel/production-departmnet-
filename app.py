@@ -2468,7 +2468,11 @@ def build_links(data):
 # ------------------------------------------------------------------ nav helpers
 def go(kind, key):
     st.session_state["rec"] = {"kind": kind, "key": key}
-    st.session_state["q"] = ""
+    try:
+        st.session_state["q"] = ""
+    except Exception:
+        # بنتصرف صح لو النداء جاي من غير زرار (الصفحة اتعملت قبل كده)
+        pass
     try:
         st.query_params["r"] = "%s:%s" % (kind, key)
     except Exception:
@@ -2540,6 +2544,28 @@ def render_machine(data, links, m):
     if mine:
         st.markdown('<div class="sec">إعدادات تشغيل على الماكينة دي</div>', unsafe_allow_html=True)
         setup_buttons(mine, "hm_" + code)
+
+    # قوايم الفحص: من ملفات المنتجات اللي بتشتغل على الماكينة دي
+    my_files = []
+    for x in data.get("setups", []):
+        if norm(str(x.get("machine_id", ""))) in ({norm(code), digits} - {""}):
+            src = str(x.get("source", "") or "")
+            if src and src not in my_files:
+                my_files.append(src)
+    checks = []
+    for src in my_files:
+        f = next((c for c in repo_files() if norm(file_label(c["name"])) == norm(file_label(src))), None)
+        if f is None:
+            continue
+        for m in _file_meta(f["path"], f["size"], f["mtime"]):
+            if "check" in norm(m["name"]):
+                checks.append((f, m["name"]))
+    if checks:
+        st.markdown('<div class="sec">قوايم الفحص</div>', unsafe_allow_html=True)
+        for i, (f, sh) in enumerate(checks):
+            st.button("\u2066%s\u2069 — \u2066%s\u2069" % (sh, file_label(f["name"])),
+                      key="hchk_%d_%s" % (i, digits or code),
+                      on_click=go, args=("checksheet", "%s|%s" % (f["path"], sh)))
 
     general = [s for s in data["sops"] if not s.get("machines")]
     if general:
@@ -3263,6 +3289,15 @@ def render_record(data, links):
             render_mix(data, links, x)
         else:
             st.warning("مش لاقي الخلطة دي.")
+    elif kind == "checksheet":
+        path, _, sheet = key.partition("|")
+        f = next((c for c in repo_files() if c["path"] == path), None)
+        if f:
+            st.markdown('<div class="rec-title">%s</div>' % esc(sheet), unsafe_allow_html=True)
+            st.caption(file_label(f["name"]))
+            _file_sheet_view(f, sheet, group=False, key_prefix="chk_")
+        else:
+            st.warning("مش لاقي الملف ده.")
     elif kind == "sop":
         s = next((x for x in data["sops"] if x["sheet"] == key), None)
         if s:
@@ -5310,6 +5345,114 @@ def _menu_equipment(data, links):
         _file_sheet_view(f, cur, group=False, row_photos=True, key_prefix="eq_")
 
 
+MAINT_COLS = (1, 7, 13, 19, 25)
+
+
+def _codes_in(text):
+    """أرقام المكن اللي في نص، زي "(IN 10,11,12)" -> IN 10 / IN 11 / IN 12."""
+    out = []
+    for m in re.finditer(r"IN\s*[\d\s,/]+", str(text or ""), re.I):
+        for num in re.findall(r"\d+", m.group(0)):
+            code = "IN %s" % num
+            if code not in out:
+                out.append(code)
+    return out
+
+
+def _first_sheet_path(z):
+    wbxml = z.read("xl/workbook.xml").decode("utf-8", "ignore")
+    rels = _x_rels(z, "xl/workbook.xml")
+    for m in re.finditer(r"<sheet\b[^>]*>", wbxml):
+        rid = re.search(r'r:id="([^"]+)"', m.group(0))
+        if rid:
+            return _x_path("xl/workbook.xml", rels.get(rid.group(1), ""))
+    return None
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _maintenance_blocks(path, size, mtime):
+    """تعليمات صيانة الماكينات: بلوك لكل نوع ماكينة — عنوانه، أرقام مكنه، وخطواته."""
+    out = []
+    try:
+        wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    except Exception:
+        return out
+    grid, maxr = {}, 0
+    try:
+        ws = wb[wb.sheetnames[0]]
+        maxr = ws.max_row or 0
+        for row in ws.iter_rows(min_row=1, max_row=min(maxr, 400)):
+            for cell in row:
+                if cell.value not in (None, ""):
+                    grid[(cell.row, cell.column)] = txt(cell.value)
+    finally:
+        try:
+            wb.close()
+        except Exception:
+            pass
+    for c0 in MAINT_COLS:
+        title = grid.get((3, c0 + 1)) or grid.get((3, c0)) or ""
+        if not title:
+            continue
+        groups = [grid.get((4, c0 + 1), ""), grid.get((4, c0 + 2), "")]
+        steps = []
+        for r in range(6, maxr + 1):
+            text = grid.get((r, c0 + 2), "")
+            if not text or norm(text).startswith(norm("خطوات")):
+                continue
+            steps.append({"row": r, "text": text, "label": grid.get((r, c0), "")})
+        if not steps:
+            continue
+        out.append({"key": "m%d" % c0, "title": title, "col": c0, "photo_col": c0 + 1,
+                    "machines": [g for g in groups if g], "steps": steps, "max_row": maxr})
+    return out
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _maint_photos(path, size, mtime, col, first_row, last_row):
+    """صور عمود الصور في البلوك، محفوظة في assets، مفتاحها رقم الصف."""
+    import zipfile
+
+    saved = {}
+    try:
+        with zipfile.ZipFile(path) as z:
+            target = _first_sheet_path(z)
+            if not target:
+                return saved
+            buckets = {}
+            for (r, c, blob) in _x_images_pos(z, target):
+                if c == col and first_row <= r <= last_row:
+                    buckets.setdefault(r, []).append(blob)
+    except Exception:
+        return saved
+    slug = "maint_%d" % col
+    for r, blobs in buckets.items():
+        got = _save_bytes(blobs, slug, r)
+        if got:
+            saved[r] = got
+    return saved
+
+
+def _maint_block_view(f, blk):
+    st.markdown('<div class="sec">%s</div>' % esc(blk["title"]), unsafe_allow_html=True)
+    if blk["machines"]:
+        st.caption("الماكينات: " + " · ".join(blk["machines"]))
+    rows = [s["row"] for s in blk["steps"]]
+    photos = _maint_photos(f["path"], f["size"], f["mtime"], blk.get("photo_col", blk["col"]),
+                           min(rows), blk["max_row"])
+    for i, stp in enumerate(blk["steps"], 1):
+        step_txt = re.sub(r"^\s*\d+\s*[-.)]\s*", "", stp["text"])
+        st.markdown('<div class="sub">%d. %s</div>' % (i, esc(step_txt)), unsafe_allow_html=True)
+        # صور الخطوة = الصور اللي صفها بين صف الخطوة وصف الخطوة اللي بعدها
+        nxt = blk["steps"][i]["row"] if i < len(blk["steps"]) else blk["max_row"] + 1
+        for r in sorted(photos):
+            if stp["row"] <= r < nxt:
+                for pth in photos[r]:
+                    pp = os.path.join(ASSETS, pth)
+                    if os.path.exists(pp):
+                        st.image(pp, width="stretch")
+
+
 def _service_sheets():
     """شيتات تعليمات الصيانة والخدمات اللي في الملفات (لو موجودة)."""
     kws = [norm(x) for x in ("تعليمات صيانة", "تعليمات الصيانة", "خدمات", "maintenance", "service")]
@@ -5331,6 +5474,7 @@ def _service_sheets():
 def _menu_lub_service(data, links):
     """التزييت وتعليمات الصيانة والخدمات في صفحة واحدة، والبحث برقم الماكينة."""
     rows = [x for x in data.get("sops", []) if norm(x["sheet"]).startswith(norm("LUBRICATION "))]
+    lq = ""
     st.markdown('<div class="sec">التزييت</div>', unsafe_allow_html=True)
     if not rows:
         st.markdown('<div class="info">مفيش ملف LUBRICATION مقروء لسه.</div>', unsafe_allow_html=True)
@@ -5354,17 +5498,46 @@ def _menu_lub_service(data, links):
                       on_click=go, args=("sop", x["sheet"]))
 
     st.markdown('<div class="sec">تعليمات الصيانة والخدمات</div>', unsafe_allow_html=True)
-    svc = _service_sheets()
-    if not svc:
+    mf = None
+    for cand in repo_files():
+        lab = norm(file_label(cand["name"]))
+        if "maintenance" in lab or "صيانة" in lab:
+            mf = cand
+            break
+    if mf is None:
         st.markdown('<div class="info">شيت <b>تعليمات صيانة للماكينات والخدمات</b> مش موجود في الملفات لسه — '
                     'أول ما يترفع هتلاقي تعليمات الصيانة والخدمات هنا تحت التزييت على طول.</div>',
                     unsafe_allow_html=True)
         return
-    if len(svc) == 1:
-        f, sh = svc[0]
-        st.caption("%s — %s" % (sh, file_label(f["name"])))
-        _file_sheet_view(f, sh, group=False, key_prefix="svc_", row_photos=True)
+    blocks = _maintenance_blocks(mf["path"], mf["size"], mf["mtime"])
+    if not blocks:
+        st.markdown('<div class="info">الملف موجود بس مقدرتش أقرا خطوات الصيانة منه.</div>',
+                    unsafe_allow_html=True)
         return
+    for b in blocks:
+        b["codes"] = [c for g in b["machines"] for c in _codes_in(g)]
+    shown_blocks = blocks
+    if lq.strip():
+        qn = norm(lq)
+        shown_blocks = [b for b in blocks if any(norm(c) == qn for c in b["codes"])]
+        if not shown_blocks:
+            st.markdown('<div class="info">مفيش تعليمات صيانة مسجلة للماكينة <b>%s</b>.</div>' % esc(lq),
+                        unsafe_allow_html=True)
+            return
+        st.caption("تعليمات صيانة %s: %s" % (lq.strip(), "، ".join(b["title"] for b in shown_blocks)))
+    cur = st.session_state.get("svc_blk")
+    if cur:
+        for b in shown_blocks:
+            if b["key"] == cur:
+                st.button("→ رجوع لأنواع الماكينات", key="svc_blk_back", width="stretch",
+                          on_click=lambda: st.session_state.update({"svc_blk": None}))
+                _maint_block_view(mf, b)
+                return
+    for i, b in enumerate(shown_blocks):
+        st.button("\u2066%s\u2069 — %d خطوة" % (b["title"], len(b["steps"])),
+                  key="svc_blk_%d" % i, width="stretch",
+                  on_click=lambda k=b["key"]: st.session_state.update({"svc_blk": k}))
+    return
     cur = st.session_state.get("svc_sheet")
     if cur is None:
         for i, (f, sh) in enumerate(svc):
@@ -5564,8 +5737,8 @@ def _menu_leaf(data, links, node):
     if kind == "sop_page":
         s_ = next((x for x in data.get("sops", []) if norm(x["sheet"]) == norm(node.get("sheet", ""))), None)
         if s_:
-            go("sop", s_["sheet"])
-            st.rerun()
+            render_sop(data, s_)
+            return
         else:
             st.markdown('<div class="info">الـSOP ده مش موجود لسه.</div>', unsafe_allow_html=True)
         return
