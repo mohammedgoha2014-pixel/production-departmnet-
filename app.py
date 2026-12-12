@@ -5554,25 +5554,38 @@ def _menu_lub_service(data, links):
             return
 
 
-def _menu_checklists(data, links):
-    """قوايم الفحص (check list) اللي في أي ملف — لكل شيت فيه كلمة check."""
-    found = []
+MACHINE_CHECK_KW = ("قوايم فحص الماكينات", "قايمة فحص الماكينة", "machine check", "check list machine")
+
+
+def _machine_checklists():
+    """قوايم فحص الماكينات اللي هتتضاف — بنشوف لو فيه شيت مخصص ليها في أي ملف."""
+    kws = [norm(x) for x in MACHINE_CHECK_KW]
+    out = []
     for f in repo_files():
         try:
             meta = _file_meta(f["path"], f["size"], f["mtime"])
         except Exception:
             continue
         for m in meta:
-            if "check" in norm(m["name"]):
-                found.append((f, m["name"]))
-    st.markdown('<div class="sec">قوايم الفحص</div>', unsafe_allow_html=True)
+            n = norm(m["name"])
+            if any(k and k in n for k in kws):
+                out.append((f, m["name"]))
+    return out
+
+
+def _menu_checklists(data, links):
+    """قوايم فحص الماكينات. الشيتات القديمة (check list من ملفات المنتجات) مش بتتعرض هنا خلاص."""
+    st.markdown('<div class="sec">قوايم فحص الماكينات</div>', unsafe_allow_html=True)
+    found = _machine_checklists()
     if not found:
-        st.markdown('<div class="info">مفيش قايمة فحص في الملفات الحالية.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="info">قوايم فحص الماكينات <b>لسه مش مضافة</b>. '
+                    'أول ما ترفع شيتاتها هتلاقيها هنا، ماكينة ماكينة. '
+                    'قوايم الفحص القديمة اللي كانت في ملفات المنتجات مش بتتعرض في الصفحة دي، '
+                    'وبياناتها زي ما هي في ملفاتها.</div>', unsafe_allow_html=True)
         return
     cur = st.session_state.get("cl_sheet")
-    labels = [(f, sh) for f, sh in found]
     if cur is None:
-        for i, (f, sh) in enumerate(labels):
+        for i, (f, sh) in enumerate(found):
             st.button("\u2066%s\u2069 — \u2066%s\u2069" % (sh, file_label(f["name"])),
                       key="cl_btn_%d" % i, width="stretch",
                       on_click=lambda a=f, b=sh: st.session_state.update(
@@ -5580,7 +5593,7 @@ def _menu_checklists(data, links):
         return
     st.button("→ رجوع للقايمة", key="cl_back", width="stretch",
               on_click=lambda: st.session_state.update({"cl_sheet": None}))
-    for f, sh in labels:
+    for f, sh in found:
         if "%s|%s" % (f["path"], sh) == cur:
             st.caption("%s — %s" % (sh, file_label(f["name"])))
             _file_sheet_view(f, sh, group=False, key_prefix="cl_")
@@ -5861,7 +5874,7 @@ def main():
         render_print_page(data, links)
         return
 
-    SECS = ["بحث", "القوايم", "مكن", "اسطمبات", "أجزاء", "خامات", "خلطات", "SOP", "تشغيل", "إضافة"]
+    SECS = ["بحث", "القوايم", "مكن", "اسطمبات", "أجزاء", "خامات", "خلطات", "تشغيل", "إضافة"]
     # القسم اللي كان مفتوح بيتحفظ في session_state عشان "رجوع" يرجّعه للقايمة اللي قبلها
     if st.session_state.get("sec") not in SECS:
         st.session_state["sec"] = "بحث"
@@ -5903,8 +5916,6 @@ def main():
         view_resins(data, links)
     elif sel == "خلطات":
         view_mixes(data, links)
-    elif sel == "SOP":
-        view_sops(data, links)
     elif sel == "تشغيل":
         view_settings_by_client(data, links)
     elif sel == "إضافة":
