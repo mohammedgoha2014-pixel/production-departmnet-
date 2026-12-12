@@ -5157,11 +5157,20 @@ def view_files(data, links):
 # الشكل اللي طلبه محمد: قوايم جواها قوايم، مش أسماء ملفات.
 MENU = [
     {"label": "الماكينات", "children": [
-        {"label": "DATA OF MACHINE", "kind": "sheet", "file": "data of machine", "sheet": "المكن"},
-        {"label": "تعليمات صيانة المكن", "children": [
+        {"label": "البيانات", "children": [
+            {"label": "ماكينات الحقن والماكينات الخارجية / قسم الخامة", "children": [
+                {"label": "قائمة ماكينات الحقن", "kind": "machines", "type": "injection"},
+                {"label": "تعليمات قراءة البيانات", "kind": "read_help"},
+                {"label": "قائمة الماكينات الخارجية", "kind": "machines", "type": "external"},
+                {"label": "معدات قسم الخامة", "kind": "machines", "type": "equipment"},
+            ]},
+        ]},
+        {"label": "تعليمات تشغيل وصيانة", "children": [
+            {"label": "SOP للماكينات بأنواعها", "kind": "machine_sops"},
             {"label": "LUBRICATION", "kind": "lub"},
-            {"label": "CRUSHER", "kind": "sheets", "file": "CRUSHER",
-             "sheets": ["CRUSHERS", "SHREDDERS", "MIXERS"]},
+            {"label": "chiller", "kind": "sop_page", "sheet": "SOP CHILLER"},
+            {"label": "compressor", "kind": "sop_page", "sheet": "SOP COMPRESSOR"},
+            {"label": "dryer", "kind": "sop_page", "sheet": "SOP DRYER"},
         ]},
     ]},
     {"label": "الاسطمبات", "children": [
@@ -5182,6 +5191,125 @@ MENU = [
     ]},
     {"label": "كل الملفات", "kind": "files"},
 ]
+
+
+MACHINE_TYPE_KW = {
+    "injection": ["حقن", "injection"],
+    "external": ["خارجي", "خارجية", "external"],
+    "equipment": ["معدات", "equipment"],
+}
+
+
+def _find_sheet_by_kw(keywords):
+    """يدوّر على شيت اسمه فيه أي كلمة من الكلمات، في أي ملف جوه فولدر التطبيق.
+
+    شيتات الـSOP بتتستثنى، عشان شيت زي "Sop الخامه" مش قايمة معدات.
+    """
+    for f in repo_files():
+        try:
+            meta = _file_meta(f["path"], f["size"], f["mtime"])
+        except Exception:
+            continue
+        for m in meta:
+            n = norm(m["name"])
+            if "sop" in n:
+                continue
+            if any(norm(k) in n for k in keywords):
+                return f, m["name"]
+    return None, None
+
+
+def _machines_sheet_for(kind):
+    """شيت الماكينات للنوع المطلوب. النهارده ملف واحد فيه شيت المكن = ماكينات الحقن."""
+    f, sheet = _find_sheet_by_kw(MACHINE_TYPE_KW.get(kind, []))
+    if f:
+        return f, sheet
+    if kind == "injection":
+        for cand in repo_files():
+            if norm(file_label(cand["name"])) == norm("data of machine"):
+                meta = _file_meta(cand["path"], cand["size"], cand["mtime"])
+                for m in meta:
+                    if norm(m["name"]) in (norm("المكن"), norm("machines"), norm("data of machine")):
+                        return cand, m["name"]
+                if meta:
+                    return cand, meta[0]["name"]
+    return None, None
+
+
+def _menu_machines(data, links, node):
+    kind = node.get("type", "injection")
+    f, sheet = _machines_sheet_for(kind)
+    if f is None:
+        st.markdown('<div class="info">الشيت بتاع <b>%s</b> مش موجود لسه — أول ما ترفعه هتلاقي القايمة هنا '
+                    'لوحدها.</div>' % esc(node["label"]), unsafe_allow_html=True)
+        if kind == "equipment":
+            _menu_equipment(data, links)
+        return
+    _file_sheet_view(f, sheet, group=False, row_photos=True)
+    if kind == "equipment":
+        _menu_equipment(data, links)
+
+
+def _menu_equipment(data, links):
+    """معدات قسم الخامة: قوايم الكسارات والـshredders والـmixers من ملف CRUSHER."""
+    f = _find_file("CRUSHER")
+    if f is None:
+        return
+    st.markdown('<div class="sec">الكسارات والمعدات</div>', unsafe_allow_html=True)
+    meta = _file_meta(f["path"], f["size"], f["mtime"])
+    for i, m in enumerate(meta):
+        n_rows = m["rows"]
+        try:
+            n_rows = len(_sheet_table(f["path"], f["size"], f["mtime"], m["name"])["rows"])
+        except Exception:
+            pass
+        st.button("%s — %d قطعة" % (m["name"], n_rows), key="eq_%d" % i, width="stretch",
+                  on_click=lambda n=m["name"]: st.session_state.update({"f_sheet": n}))
+    cur = st.session_state.get("f_sheet")
+    if cur and any(m["name"] == cur for m in meta):
+        _file_sheet_view(f, cur, group=False, row_photos=True)
+
+
+def _menu_read_help(data, links):
+    """تعليمات قراءة البيانات: بتتولّد من عناوين أعمدة شيت الماكينات نفسه."""
+    f, sheet = _machines_sheet_for("injection")
+    st.markdown('<div class="sec">تعليمات قراءة البيانات</div>', unsafe_allow_html=True)
+    st.markdown('<div class="info">كل خانة فاضية معناها <b>غير مسجل</b> — مش صفر ومش تقدير. '
+                'الأرقام بوحدتها زي ما هي في العنوان. أي خانة مش مفهومة اكتبها في الملاحظات '
+                'ومحمد يصححها في الشيت.</div>', unsafe_allow_html=True)
+    if f is None:
+        st.caption("شيت الماكينات مش موجود لسه، فمفيش أعمدة أعرضها.")
+        return
+    tbl = _sheet_table(f["path"], f["size"], f["mtime"], sheet)
+    rows = []
+    for h in tbl["headers"]:
+        if not h:
+            continue
+        unit = ""
+        m = re.search(r"\(([^)]+)\)", h)
+        if m:
+            unit = m.group(1)
+        rows.append([h, unit or "—", "لو فاضية تتحسب غير مسجل"])
+    st.markdown(_list_table(["العمود", "الوحدة", "لو الخانة فاضية"], rows), unsafe_allow_html=True)
+    st.caption("الشيت: %s — %d صف، %d عمود." % (esc(sheet), len(tbl["rows"]), len([h for h in tbl["headers"] if h])))
+
+
+def _menu_machine_sops(data, links):
+    """SOP الماكينات بأنواعها: كل نوع/صانع وعدد ماكيناته، وبعده الـSOP العامة."""
+    sops = data.get("sops") or []
+    makers = [x for x in sops if x.get("machines")]
+    st.markdown('<div class="sec">SOP حسب نوع الماكينة</div>', unsafe_allow_html=True)
+    if not makers:
+        st.markdown('<div class="info">مفيش SOP مربوط بماكينات لسه.</div>', unsafe_allow_html=True)
+    for i, x in enumerate(makers):
+        st.button("%s — %d ماكينة" % (x.get("label", x["sheet"]), len(x.get("machines", []))),
+                  key="msop_%d" % i, width="stretch", on_click=go, args=("sop", x["sheet"]))
+    general = [x for x in sops if not x.get("machines")]
+    if general:
+        st.markdown('<div class="sec">SOP عامة</div>', unsafe_allow_html=True)
+        for i, x in enumerate(general):
+            st.button(x.get("label", x["sheet"]), key="gsop_%d" % i, width="stretch",
+                      on_click=go, args=("sop", x["sheet"]))
 
 
 def _find_file(label):
@@ -5249,6 +5377,23 @@ def _menu_leaf(data, links, node):
         if not st.session_state.get("page"):
             st.session_state["page"] = "entry"
             st.rerun()
+        return
+    if kind == "machines":
+        _menu_machines(data, links, node)
+        return
+    if kind == "read_help":
+        _menu_read_help(data, links)
+        return
+    if kind == "machine_sops":
+        _menu_machine_sops(data, links)
+        return
+    if kind == "sop_page":
+        s_ = next((x for x in data.get("sops", []) if norm(x["sheet"]) == norm(node.get("sheet", ""))), None)
+        if s_:
+            go("sop", s_["sheet"])
+            st.rerun()
+        else:
+            st.markdown('<div class="info">الـSOP ده مش موجود لسه.</div>', unsafe_allow_html=True)
         return
     if kind == "settings_client":
         view_settings_by_client(data, links)
