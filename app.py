@@ -2511,6 +2511,49 @@ def render_machine(data, links, m):
         chips.append('<span class="chip">%s طن</span>' % esc(m["clamp_ton"]))
     st.markdown("".join(chips), unsafe_allow_html=True)
 
+    # كل اللي مرتبط بالماكينة كأيقونات — كل واحدة بتفتح صفحتها
+    digits = re.sub(r"\D", "", code)
+    linked = [x for x in data["sops"] if code in x.get("machines", [])]
+    lub = [x for x in data["sops"] if norm(x["sheet"]).startswith(norm("LUBRICATION "))
+           and code in x.get("machines", [])]
+    mine = [x for x in data.get("setups", [])
+            if norm(str(x.get("machine_id", ""))) in ({norm(code), digits} - {""})]
+    my_files = []
+    for x in mine:
+        src = str(x.get("source", "") or "")
+        if src and src not in my_files:
+            my_files.append(src)
+    checks = []
+    for src in my_files:
+        cf = next((c for c in repo_files() if norm(file_label(c["name"])) == norm(file_label(src))), None)
+        if cf is None:
+            continue
+        for cm in _file_meta(cf["path"], cf["size"], cf["mtime"]):
+            if "check" in norm(cm["name"]) and (cf["path"], cm["name"]) not in [(a["path"], b) for a, b in checks]:
+                checks.append((cf, cm["name"]))
+    def _short(t, n=14):
+        t = str(t or "").strip()
+        return t if len(t) <= n else t[:n - 1] + "…"
+
+    icons = []
+    for x in linked:
+        icons.append(("📋 SOP", _short(x.get("label") or x["sheet"]), "sop", x["sheet"],
+                      "ic_s_%s_%s" % (digits or code, x["sheet"])))
+    for x in lub:
+        icons.append(("🛢 تزييت", _short(x.get("label") or x["sheet"]), "sop", x["sheet"],
+                      "ic_l_%s_%s" % (digits or code, x["sheet"])))
+    for x in mine:
+        icons.append(("⚙️ إعداد", _short(x.get("version") or x.get("setup_id"), 12), "setup",
+                      x.get("setup_id", ""), "ic_g_%s_%s" % (digits or code, x.get("setup_id", ""))))
+    for i, (cf, csh) in enumerate(checks):
+        icons.append(("✅ فحص", _short("%s · %s" % (file_label(cf["name"]), csh), 40), "checksheet",
+                      "%s|%s" % (cf["path"], csh), "ic_c_%d_%s" % (i, digits or code)))
+    if icons:
+        st.markdown('<div class="sec">كل اللي مرتبط بالماكينة</div>', unsafe_allow_html=True)
+        st.caption("%d حاجة مرتبطة بالماكينة — دوس على أي واحدة تفتحها." % len(icons))
+        for emo, lab, kk, kv, wkey in icons:
+            nav_button("%s %s" % (emo, lab), kk, kv, wkey)
+
     st.markdown('<div class="sec">مواصفات الماكينة</div>', unsafe_allow_html=True)
     kv_table(m.get("_pairs", []), skip=("ملاحظات / تصحيحات", "ملاحظات"))
 
@@ -2521,7 +2564,6 @@ def render_machine(data, links, m):
                 st.markdown("- " + esc(n), unsafe_allow_html=True)
 
     st.markdown('<div class="sec">SOPs مرتبطة بالماكينة</div>', unsafe_allow_html=True)
-    linked = [s for s in data["sops"] if code in s.get("machines", [])]
     if linked:
         for s in linked:
             nav_button("📋 %s — %s" % (s["sheet"], s.get("title") or s.get("label", "")), "sop", s["sheet"], "sop_" + code + s["sheet"])
@@ -2529,8 +2571,6 @@ def render_machine(data, links, m):
         st.markdown('<div class="info">مفيش SOP مسجل على الماكينة دي بالتحديد في الشيت.</div>', unsafe_allow_html=True)
 
     # التزييت: خطوات التشحيم اللي مكتوب إنها بتنطبق على الماكينة دي
-    lub = [s for s in data["sops"] if norm(s["sheet"]).startswith(norm("LUBRICATION "))
-           and code in s.get("machines", [])]
     if lub:
         st.markdown('<div class="sec">التزييت والصيانة</div>', unsafe_allow_html=True)
         for s in lub:
@@ -2538,28 +2578,11 @@ def render_machine(data, links, m):
                        "sop", s["sheet"], "lub_" + code + s["sheet"])
 
     # إعدادات التشغيل المسجلة على الماكينة دي
-    digits = re.sub(r"\D", "", code)
-    mine = [x for x in data.get("setups", [])
-            if norm(str(x.get("machine_id", ""))) in ({norm(code), digits} - {""})]
     if mine:
         st.markdown('<div class="sec">إعدادات تشغيل على الماكينة دي</div>', unsafe_allow_html=True)
         setup_buttons(mine, "hm_" + code)
 
     # قوايم الفحص: من ملفات المنتجات اللي بتشتغل على الماكينة دي
-    my_files = []
-    for x in data.get("setups", []):
-        if norm(str(x.get("machine_id", ""))) in ({norm(code), digits} - {""}):
-            src = str(x.get("source", "") or "")
-            if src and src not in my_files:
-                my_files.append(src)
-    checks = []
-    for src in my_files:
-        f = next((c for c in repo_files() if norm(file_label(c["name"])) == norm(file_label(src))), None)
-        if f is None:
-            continue
-        for m in _file_meta(f["path"], f["size"], f["mtime"]):
-            if "check" in norm(m["name"]):
-                checks.append((f, m["name"]))
     if checks:
         st.markdown('<div class="sec">قوايم الفحص</div>', unsafe_allow_html=True)
         for i, (f, sh) in enumerate(checks):
@@ -5291,8 +5314,32 @@ def _list_table(headers, rows, show_cols=None, link_col=None, link_kind=None):
     return "".join(out)
 
 
+def _col_index(headers, kw):
+    """رقم العمود اللي عنوانه فيه الكلمة المطلوبة."""
+    for i, h in enumerate(headers or []):
+        if kw and norm(kw) in norm(h):
+            return i
+    return None
+
+
+def _machine_family(v):
+    """(مفتاح، اسم معروض) لنوع الماكينة: بنشيل الموديل والأرقام ونسيب اسم الصانع/العائلة."""
+    s = txt(v)
+    if not s:
+        return ("", "غير مسجل")
+    words = []
+    for w in s.split():
+        if re.fullmatch(r"[\d.,/\\-]+", w):
+            break
+        words.append(w)
+    if not words:
+        words = s.split()[:1]
+    name = " ".join(words).strip()
+    return (norm(name), name or "غير مسجل")
+
+
 def _file_sheet_view(f, sheet, subheader=False, group=True, title=None, gallery=False, row_photos=False,
-                     all_cols=False, key_prefix="", link_col=None, link_kind=None):
+                     all_cols=False, key_prefix="", link_col=None, link_kind=None, type_kw=None):
     tbl = _sheet_table(f["path"], f["size"], f["mtime"], sheet)
     if subheader and tbl["rows"]:
         # عنوانين: رئيسي وتحته فرعي (زي Drying / Cycle Time)
@@ -5329,6 +5376,26 @@ def _file_sheet_view(f, sheet, subheader=False, group=True, title=None, gallery=
     if not rows:
         st.markdown('<div class="info">مفيش صف مطابق.</div>', unsafe_allow_html=True)
         return
+    tcol = _col_index(tbl["headers"], type_kw) if type_kw else None
+    if tcol is not None and rows:
+        fams = {}
+        for r in rows:
+            key, name = _machine_family(r[tcol] if tcol < len(r) else "")
+            fams.setdefault(key, {"names": {}, "rows": []})
+            fams[key]["rows"].append(r)
+            fams[key]["names"][name] = fams[key]["names"].get(name, 0) + 1
+        order = sorted(fams, key=lambda k: (-len(fams[k]["rows"]), k))
+        st.markdown('<div class="sec">العدد حسب النوع</div>', unsafe_allow_html=True)
+        st.markdown("".join(
+            '<span class="chip">%s: %d</span>' % (esc(max(fams[k]["names"], key=fams[k]["names"].get)),
+                                                 len(fams[k]["rows"])) for k in order),
+            unsafe_allow_html=True)
+        st.caption("إجمالي %d في %d نوع. افتح النوع تشوف قايمته، والجدول الكامل تحت." % (len(rows), len(fams)))
+        for k in order:
+            label = max(fams[k]["names"], key=fams[k]["names"].get)
+            with st.expander("%s — %d" % (label, len(fams[k]["rows"]))):
+                st.markdown(_list_table(tbl["headers"], fams[k]["rows"], link_col=link_col,
+                                        link_kind=link_kind), unsafe_allow_html=True)
     if ci is not None and mode == "قوايم بالعميل":
         groups = {}
         for r in rows:
@@ -5512,6 +5579,38 @@ def _machines_sheet_for(kind):
     return None, None
 
 
+def _machines_grouped_list(data, links):
+    """قايمة مكن الحقن: حصر بالعدد لكل نوع فوق، وتحته نفس قايمة المكن العادية."""
+    rows = data.get("machines") or []
+    if not rows:
+        st.markdown('<div class="info">مفيش مكن مسجل لسه.</div>', unsafe_allow_html=True)
+        return
+    fams = {}
+    for m in rows:
+        key, name = _machine_family(m.get("model", ""))
+        if key not in fams:
+            fams[key] = {"name": name, "rows": []}
+        fams[key]["rows"].append(m)
+    order = sorted(fams, key=lambda k: (-len(fams[k]["rows"]), k))
+    st.markdown('<div class="sec">العدد حسب النوع</div>', unsafe_allow_html=True)
+    opts = ["الكل (%d)" % len(rows)] + ["%s (%d)" % (fams[k]["name"], len(fams[k]["rows"])) for k in order]
+    pick = st.pills("النوع", opts, default=opts[0], key="mach_type_pick", label_visibility="collapsed") or opts[0]
+    st.caption("%d نوع — دوس على النوع تشوف مكنه، ودوس على رقم الماكينة تفتح كل حاجة عنها." % len(order))
+    q = st.text_input("تصفية", key="mach_list_q", placeholder="اكتب رقم ماكينة أو موديل أو مكان",
+                      label_visibility="collapsed")
+    if pick == opts[0]:
+        shown = rows
+    else:
+        idx = opts.index(pick) - 1
+        shown = fams[order[idx]]["rows"] if 0 <= idx < len(order) else rows
+    shown = filter_rows(shown, ["machine_no", "model", "place", "status", "serial"], q)
+    st.caption("%d ماكينة" % len(shown))
+    for m in shown:
+        label = "🏭 %s — %s · %s · %s طن" % (m.get("machine_no", ""), m.get("model", "غير مسجل"),
+                                          m.get("status", ""), m.get("clamp_ton", "?"))
+        nav_button(label, "machine", m.get("machine_no", ""), "ml_" + str(m.get("_row")))
+
+
 def _menu_machines(data, links, node):
     kind = node.get("type", "injection")
     f, sheet = _machines_sheet_for(kind)
@@ -5521,8 +5620,14 @@ def _menu_machines(data, links, node):
         if kind == "equipment":
             _menu_equipment(data, links)
         return
-    _file_sheet_view(f, sheet, group=False, row_photos=True, all_cols=True, key_prefix="mc_",
-                     link_col=(0 if kind == "injection" else None), link_kind="machine")
+    if kind == "injection" and data.get("machines"):
+        _machines_grouped_list(data, links)
+        with st.expander("جدول الشيت كامل"):
+            _file_sheet_view(f, sheet, group=False, row_photos=False, all_cols=True, key_prefix="mc_",
+                             link_col=0, link_kind="machine")
+    else:
+        _file_sheet_view(f, sheet, group=False, row_photos=True, all_cols=True, key_prefix="mc_",
+                         link_col=None, link_kind="machine", type_kw="الماكين")
     if kind == "equipment":
         _menu_equipment(data, links)
 
@@ -5858,13 +5963,7 @@ def _menu_read_help(data, links):
 def _menu_machine_sops(data, links):
     """SOP الماكينات بأنواعها: كل نوع/صانع وعدد ماكيناته، وبعده الـSOP العامة."""
     sops = data.get("sops") or []
-    makers = [x for x in sops if x.get("machines")]
-    st.markdown('<div class="sec">SOP حسب نوع الماكينة</div>', unsafe_allow_html=True)
-    if not makers:
-        st.markdown('<div class="info">مفيش SOP مربوط بماكينات لسه.</div>', unsafe_allow_html=True)
-    for i, x in enumerate(makers):
-        st.button("%s — %d ماكينة" % (x.get("label", x["sheet"]), len(x.get("machines", []))),
-                  key="msop_%d" % i, width="stretch", on_click=go, args=("sop", x["sheet"]))
+    # التزييت مبقاش هنا: مكانه صفحة «التزييت وتعليمات الصيانة والخدمات» مع البحث برقم الماكينة
     general = [x for x in sops if not x.get("machines")]
     if general:
         st.markdown('<div class="sec">SOP عامة</div>', unsafe_allow_html=True)
