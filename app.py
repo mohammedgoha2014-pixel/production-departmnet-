@@ -5813,7 +5813,8 @@ def main():
         pass
 
     store = get_store()
-    if os.path.exists(XLSX):
+    # الملف الأساسي ممكن يكون جنب app.py أو جوه أي فولدر جواه (master_xlsx بيدوّر في الاتنين)
+    if os.path.exists(master_xlsx()):
         data = load_data()
     else:
         data = empty_data()
