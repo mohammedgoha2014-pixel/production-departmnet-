@@ -1765,7 +1765,7 @@ def parse_form(ws):
 
 
 # ------------------------------------------------------------------ ملفات المنتج (bundle)
-PARSER_VERSION = "bundle-4"
+PARSER_VERSION = "bundle-5"
 
 
 SKIP_DIRS = {".git", ".github", "__pycache__", "data", "assets", ".streamlit", ".devcontainer", "node_modules"}
@@ -1862,13 +1862,16 @@ def parse_steps(ws, slug):
                 if t:
                     notes.append(t)
         tables.append({"title": title.strip(), "steps": steps, "notes": notes})
-    # قايمة من غير عنوان (SOP تشغيل: العمود B)
+    # قايمة من غير عنوان (SOP تشغيل: العمود B) — الصور بتتربط بالصف زي باقي الشيتات
     if not tables or "تشغيل" in norm(ws.title):
+        taken = {s["row"] for t in tables for s in t["steps"]}
         left = []
         for rr in range(2, ws.max_row + 1):
             t = txt(ws.cell(rr, 2).value)
             if t:
-                left.append({"seq": str(len(left) + 1), "text": t, "time": "", "images": [], "row": rr})
+                # صورة الصف بتتبع الجدول اللي ليه عنوان (زي خطوات تخزين المنتج)، مش بتتكرر هنا
+                left.append({"seq": str(len(left) + 1), "text": t, "time": "",
+                             "images": [] if rr in taken else images.get(rr, []), "row": rr})
         if left:
             tables.insert(0, {"title": "خطوات التشغيل", "steps": left, "notes": []})
     steps_all = {s["row"] for t in tables for s in t["steps"]}
@@ -1908,7 +1911,7 @@ def parse_bundle(path):
         ("product", "SOP المنتج", lambda k: "sop" in k and ("product" in k or "منتج" in k)),
         ("resin", "SOP الخامة", lambda k: "sop" in k and any(x in k for x in ("resin", "risene", "الخام"))),
         ("mold", "SOP تركيب الاسطمبة", lambda k: "sop" in k and "mold" in k and "report" not in k),
-        ("run", "SOP التشغيل", lambda k: "تشغيل" in k),
+        ("run", "SOP للتشغيل", lambda k: "تشغيل" in k),
     ]:
         n = _sheet_by(wb, pred)
         if not n:
@@ -3107,10 +3110,22 @@ def render_steps(steps, key):
 def bundle_sections(s):
     for sop in s.get("sops", []):
         n = sum(len(t["steps"]) for t in sop["tables"])
+        # شيت التشغيل فيه جدولين: خطوات التشغيل نفسها، وخطوات تخزين المنتج جنبها.
+        # العنوان بيعد خطوات التشغيل، وكل جدول بيوري عدده فوقه.
+        if sop.get("key") == "run" and len(sop["tables"]) > 1:
+            n = len(sop["tables"][0]["steps"])
         with st.expander("%s (%d خطوة)" % (sop["title"], n)):
+            if sop.get("key") == "run":
+                # مكان قائمة الفحص العامة قبل التشغيل — محمد هيبعتها لكل المنتجات.
+                st.markdown('<div class="info"><b>قائمة الفحص العامة قبل التشغيل (CHECK LIST)</b><br>'
+                            'مكانها هنا في أول خطوات التشغيل لكل المنتجات — لسه مفيهاش داتا.</div>',
+                            unsafe_allow_html=True)
             for t in sop["tables"]:
                 if len(sop["tables"]) > 1 or t["title"] != sop["title"]:
-                    st.markdown('<div class="sub">%s</div>' % esc(t["title"]), unsafe_allow_html=True)
+                    _nimg = sum(len(x.get("images") or []) for x in t["steps"])
+                    st.markdown('<div class="sub">%s (%d خطوة%s)</div>'
+                                % (esc(t["title"]), len(t["steps"]),
+                                   (" · %d صورة" % _nimg) if _nimg else ""), unsafe_allow_html=True)
                 render_steps(t["steps"], sop["key"])
                 if t["notes"]:
                     st.markdown('<div class="info"><b>ملاحظات الشيت:</b>%s</div>'
@@ -6396,7 +6411,7 @@ def main():
         render_print_page(data, links)
         return
 
-    SECS = ["بحث", "القوايم", "اسطمبات", "أجزاء", "خامات", "خلطات", "تشغيل", "إضافة"]
+    SECS = ["بحث", "القوايم", "أجزاء", "خامات", "خلطات", "تشغيل", "إضافة"]
     # القسم اللي كان مفتوح بيتحفظ في session_state عشان "رجوع" يرجّعه للقايمة اللي قبلها
     if st.session_state.get("sec") not in SECS:
         st.session_state["sec"] = "بحث"
