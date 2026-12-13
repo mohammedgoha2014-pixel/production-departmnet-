@@ -5646,10 +5646,7 @@ MENU = [
             {"label": "قوايم الفحص (check list)", "kind": "checklists"},
         ]},
     ]},
-    {"label": "الاسطمبات", "children": [
-        {"label": "Beko", "kind": "sheet", "file": "Data Of Mold", "sheet": "Beko", "group": False},
-        {"label": "LG", "kind": "sheet", "file": "Data Of Mold", "sheet": "Lg", "group": False},
-    ]},
+    {"label": "الاسطمبات", "kind": "molds_menu"},
     {"label": "الخامات", "kind": "sheet", "file": "Data Of Resine", "sheet": "Resin", "subheader": True,
      "gallery": True},
     {"label": "الأجزاء", "kind": "sheet", "file": "Data Of Vendor", "sheet": "Sheet1", "add_page": "newpart"},
@@ -5760,6 +5757,46 @@ def _menu_machines(data, links, node):
                          link_col=None, link_kind="machine", type_kw="الماكين")
     if kind == "equipment":
         _menu_equipment(data, links)
+
+
+def _menu_molds(data, links):
+    """قايمة الاسطمبات: حصر بالعدد لكل عميل فوق، وتحته قايمة الاسطمبات بنفس شكل قايمة المكن."""
+    rows = data.get("molds") or []
+    if not rows:
+        st.markdown('<div class="info">مفيش اسطمبات مسجلة لسه.</div>', unsafe_allow_html=True)
+        return
+    clients = {}
+    for m in rows:
+        c = (m.get("client") or "").strip() or "بدون عميل"
+        clients.setdefault(c, []).append(m)
+    order = sorted(clients, key=lambda k: (-len(clients[k]), k))
+    st.markdown('<div class="sec">العدد حسب العميل</div>', unsafe_allow_html=True)
+    opts = ["الكل (%d)" % len(rows)] + ["%s (%d)" % (c, len(clients[c])) for c in order]
+    pick = st.pills("العميل", opts, default=opts[0], key="mold_client_pick", label_visibility="collapsed") or opts[0]
+    st.caption("%d عميل — دوس على العميل تشوف اسطمباته، ودوس على كود الاسطمبة تفتح كل حاجة عنها." % len(order))
+    q = st.text_input("تصفية", key="mold_list_q", placeholder="اكتب كود اسطمبة أو عميل",
+                      label_visibility="collapsed")
+    if pick == opts[0]:
+        shown = rows
+    else:
+        idx = opts.index(pick) - 1
+        shown = clients[order[idx]] if 0 <= idx < len(order) else rows
+    shown = filter_rows(shown, ["mold_code", "client"], q)
+    st.caption("%d اسطمبة" % len(shown))
+    for m in shown:
+        parts = len(links["parts_by_mold"].get(code_key(m.get("mold_code", "")), []))
+        label = "🧱 %s — %s · %d جزء" % (m.get("mold_code", ""), m.get("client", "غير مسجل"), parts)
+        nav_button(label, "mold", m.get("mold_code", ""), "mlo_" + code_key(m.get("mold_code", "")))
+    with st.expander("جدول الشيت كامل"):
+        for sh in ("Beko", "Lg"):
+            f = _find_file("Data Of Mold")
+            if f is None:
+                break
+            meta = _file_meta(f["path"], f["size"], f["mtime"])
+            if not any(norm(m2["name"]) == norm(sh) for m2 in meta):
+                continue
+            st.markdown('<div class="sec">%s</div>' % esc(sh), unsafe_allow_html=True)
+            _file_sheet_view(f, sh, group=False, key_prefix="mo_%s_" % sh)
 
 
 def _menu_equipment(data, links):
@@ -6189,6 +6226,9 @@ def _menu_leaf(data, links, node):
         return
     if kind == "checklists":
         _menu_checklists(data, links)
+        return
+    if kind == "molds_menu":
+        _menu_molds(data, links)
         return
     if kind == "read_help":
         _menu_read_help(data, links)
