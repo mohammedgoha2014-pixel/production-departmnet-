@@ -5759,6 +5759,31 @@ def _menu_machines(data, links, node):
         _menu_equipment(data, links)
 
 
+def _mold_ready(data, code):
+    """الاسطمبة جاهزة لو ليها setting sheet ومنتجها فيه SOP منتج متسجل."""
+    ck = code_key(code)
+    alias = {}
+    for m in data.get("molds") or []:
+        for a in m.get("aliases") or []:
+            alias[code_key(a)] = code_key(m.get("mold_code", ""))
+    for st in data.get("setups") or []:
+        mid = code_key(str(st.get("mold_id", "")))
+        if not mid:
+            continue
+        if not (mid == ck or alias.get(mid) == ck):
+            continue
+        src = str(st.get("source", "") or "")
+        if not src:
+            continue
+        f = next((c for c in repo_files() if norm(file_label(c["name"])) == norm(file_label(src))), None)
+        if f is None:
+            continue
+        for m2 in _file_meta(f["path"], f["size"], f["mtime"]):
+            if "sop of product" in norm(m2["name"]) and m2.get("rows", 0) > 0:
+                return True
+    return False
+
+
 def _menu_molds(data, links):
     """قايمة الاسطمبات: حصر بالعدد لكل عميل فوق، وتحته قايمة الاسطمبات بنفس شكل قايمة المكن."""
     rows = data.get("molds") or []
@@ -5783,10 +5808,17 @@ def _menu_molds(data, links):
         shown = clients[order[idx]] if 0 <= idx < len(order) else rows
     shown = filter_rows(shown, ["mold_code", "client"], q)
     st.caption("%d اسطمبة" % len(shown))
+    ready = 0
     for m in shown:
         parts = len(links["parts_by_mold"].get(code_key(m.get("mold_code", "")), []))
-        label = "🧱 %s — %s · %d جزء" % (m.get("mold_code", ""), m.get("client", "غير مسجل"), parts)
+        ok = _mold_ready(data, m.get("mold_code", ""))
+        if ok:
+            ready += 1
+        mark = ":green[**OK**]" if ok else ":red[**NO**]"
+        label = "%s · 🧱 %s — %s · %d جزء" % (mark, m.get("mold_code", ""), m.get("client", "غير مسجل"), parts)
         nav_button(label, "mold", m.get("mold_code", ""), "mlo_" + code_key(m.get("mold_code", "")))
+    st.caption("OK بالأخضر = ليها setting sheet والمنتج بتاعها فيه SOP منتج متسجل. NO بالأحمر = ناقص واحد منهم. "
+               "من %d اسطمبة معروضة، %d جاهزة." % (len(shown), ready))
     with st.expander("جدول الشيت كامل"):
         for sh in ("Beko", "Lg"):
             f = _find_file("Data Of Mold")
