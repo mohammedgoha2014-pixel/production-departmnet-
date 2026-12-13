@@ -27,7 +27,7 @@ import streamlit as st
 warnings.filterwarnings("ignore")
 
 import openpyxl
-from PIL import Image
+from PIL import Image, ImageDraw
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 XLSX = os.path.join(BASE, "SOP_Workbook_Final.xlsx")
@@ -4959,6 +4959,208 @@ def file_label(name):
     return n[:-5] if n.lower().endswith(".xlsx") else n
 
 
+# --------------------------------------- تعليمات قراءة البيانات: المربعات الحمرا اللي في الشيت
+def _x_sheet_metrics(z, sheet_path):
+    """(عرض كل عمود، ارتفاع كل صف) من شيت الاكسل — عشان نحوّل مكان الصور والمربعات لنفس المقياس."""
+    try:
+        s = z.read(sheet_path).decode("utf-8", "ignore")
+    except KeyError:
+        return {}, {}, 8.43, 15.0
+    dw, dh = 8.43, 15.0
+    m = re.search(r"<sheetFormatPr[^>]*defaultColWidth=\"([\d.]+)\"", s)
+    if m:
+        dw = float(m.group(1))
+    m = re.search(r"<sheetFormatPr[^>]*defaultRowHeight=\"([\d.]+)\"", s)
+    if m:
+        dh = float(m.group(1))
+    cols, rows = {}, {}
+    for c in re.findall(r"<col [^>]*>", s):
+        mn, mx, w = re.search(r'min="(\d+)"', c), re.search(r'max="(\d+)"', c), re.search(r'width="([\d.]+)"', c)
+        if not (mn and mx and w):
+            continue
+        for i in range(int(mn.group(1)), int(mx.group(1)) + 1):
+            cols[i] = float(w.group(1))
+    for r in re.findall(r"<row [^>]*>", s):
+        rn, ht = re.search(r'r="(\d+)"', r), re.search(r'ht="([\d.]+)"', r)
+        if rn:
+            rows[int(rn.group(1))] = float(ht.group(1)) if ht else dh
+    return cols, rows, dw, dh
+
+
+def _x_read_help_items(z, sheet_path):
+    """[(row, col, bytes)] — صور الشيت وفيها المربعات الحمرا اللي متحددة عليها في الشيت نفسه."""
+    rels = _x_rels(z, sheet_path)
+    drawings = [_x_path(sheet_path, t) for t in rels.values() if "drawing" in t.lower()]
+    cols, rows, dw, dh = _x_sheet_metrics(z, sheet_path)
+    out = []
+    for dpath in drawings:
+        try:
+            dxml = z.read(dpath).decode("utf-8", "ignore")
+        except KeyError:
+            continue
+        drels = _x_rels(z, dpath)
+        if not drels:
+            continue
+        pics, rects = [], []
+        max_c = max_r = 0
+        for body in re.findall(r"<xdr:twoCellAnchor\b(.*?)</xdr:twoCellAnchor>", dxml, re.S):
+            mf = re.search(r"<xdr:from><xdr:col>(\d+)</xdr:col><xdr:colOff>(-?\d+)</xdr:colOff>"
+                           r"<xdr:row>(\d+)</xdr:row><xdr:rowOff>(-?\d+)</xdr:rowOff></xdr:from>", body)
+            mt = re.search(r"<xdr:to><xdr:col>(\d+)</xdr:col><xdr:colOff>(-?\d+)</xdr:colOff>"
+                           r"<xdr:row>(\d+)</xdr:row><xdr:rowOff>(-?\d+)</xdr:rowOff></xdr:to>", body)
+            if not (mf and mt):
+                continue
+            fc, fo, fr, ro = (int(v) for v in mf.groups())
+            tc, to, tr, rt = (int(v) for v in mt.groups())
+            max_c = max(max_c, fc, tc)
+            max_r = max(max_r, fr, tr)
+            if "<xdr:pic" in body:
+                rid = re.search(r'r:embed="([^"]+)"', body)
+                if rid:
+                    pics.append(((fc, fo, fr, ro, tc, to, tr, rt), drels.get(rid.group(1), "")))
+            elif "<xdr:sp" in body and "FF0000" in body:
+                off = re.search(r'<a:off x="(-?\d+)" y="(-?\d+)"/><a:ext cx="(\d+)" cy="(\d+)"', body)
+                if off:
+                    ox, oy, cx, cy = (int(v) for v in off.groups())
+                    rects.append((ox, oy, ox + cx, oy + cy))
+        if not pics:
+            continue
+        xs, ys = [0], [0]
+        for c in range(1, max_c + 2):
+            xs.append(xs[-1] + int(cols.get(c, dw) * 7 + 5) * 9525)
+        for r in range(1, max_r + 2):
+            ys.append(ys[-1] + int(rows.get(r, dh) * 12700))
+        for box, media in pics:
+            if not media:
+                continue
+            fc, fo, fr, ro, tc, to, tr, rt = box
+            try:
+                blob = z.read(_x_path(dpath, media))
+            except KeyError:
+                continue
+            px0, py0 = xs[fc] + fo, ys[fr] + ro
+            px1, py1 = xs[tc] + to, ys[tr] + rt
+            bw, bh = max(1, px1 - px0), max(1, py1 - py0)
+            inside = []
+            for (rx0, ry0, rx1, ry1) in rects:
+                ix0, iy0 = max(rx0, px0), max(ry0, py0)
+                ix1, iy1 = min(rx1, px1), min(ry1, py1)
+                if ix1 <= ix0 or iy1 <= iy0:
+                    continue
+                area = max(1, (rx1 - rx0) * (ry1 - ry0))
+                if (ix1 - ix0) * (iy1 - iy0) / float(area) < 0.5:
+                    continue
+                inside.append((ix0, iy0, ix1, iy1))
+            try:
+                im = Image.open(BytesIO(blob)).convert("RGB")
+            except Exception:
+                continue
+            if inside:
+                w, h = im.size
+                dr = ImageDraw.Draw(im)
+                lw = max(4, int(w * 0.008))
+                for (rx0, ry0, rx1, ry1) in inside:
+                    fx0 = max(0.0, min(1.0, (rx0 - px0) / float(bw))) * w
+                    fy0 = max(0.0, min(1.0, (ry0 - py0) / float(bh))) * h
+                    fx1 = max(0.0, min(1.0, (rx1 - px0) / float(bw))) * w
+                    fy1 = max(0.0, min(1.0, (ry1 - py0) / float(bh))) * h
+                    if fx1 - fx0 < 2 or fy1 - fy0 < 2:
+                        continue
+                    dr.rectangle([fx0, fy0, fx1, fy1], outline=(255, 0, 0), width=lw)
+            buf = BytesIO()
+            im.save(buf, "JPEG", quality=88)
+            out.append((fr + 1, fc + 1, buf.getvalue()))
+    return out
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _read_help_photos(path, size, mtime, sheet):
+    """{row: [(col, مسار)]} — صور شيت تعليمات قراءة البيانات بعد رسم المربعات الحمرا اللي عليه."""
+    import zipfile
+
+    out = {}
+    try:
+        with zipfile.ZipFile(path) as z:
+            wbxml = z.read("xl/workbook.xml").decode("utf-8", "ignore")
+            rels = _x_rels(z, "xl/workbook.xml")
+            target = None
+            for m in re.finditer(r"<sheet\b[^>]*>", wbxml):
+                el = m.group(0)
+                nm = re.search(r'name="([^"]+)"', el)
+                rid = re.search(r'r:id="([^"]+)"', el)
+                if nm and rid and norm(nm.group(1)) == norm(sheet):
+                    target = _x_path("xl/workbook.xml", rels.get(rid.group(1), ""))
+                    break
+            if not target:
+                return out
+            items = _x_read_help_items(z, target)
+    except Exception:
+        return out
+    slug = re.sub(r"\W+", "_", "%s_%s_boxes" % (os.path.basename(path), sheet)).lower()
+    by_row = {}
+    for row, col, blob in items:
+        by_row.setdefault(row, []).append((col, blob))
+    for row in sorted(by_row):
+        lst = sorted(by_row[row], key=lambda x: x[0])
+        paths = _save_bytes([b for _c, b in lst], slug, row)
+        if paths:
+            out[row] = list(zip([c for c, _b in lst], paths))
+    return out
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _read_help_grid(path, size, mtime, sheet, max_row=25):
+    """{row: {col: نص}} — عناوين الاعمدة في شيت تعليمات قراءة البيانات، عشان نعرف اسم الحقل تحت كل صورة."""
+    out = {}
+    try:
+        wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    except Exception:
+        return out
+    try:
+        ws = wb[sheet]
+        for i, row in enumerate(ws.iter_rows(max_row=max_row, values_only=True), start=1):
+            cells = {}
+            for j, v in enumerate(row, start=1):
+                t = txt(v)
+                if t:
+                    cells[j] = t
+            if cells:
+                out[i] = cells
+    except Exception:
+        return out
+    finally:
+        try:
+            wb.close()
+        except Exception:
+            pass
+    return out
+
+
+def _read_help_block_of(grid, row):
+    """الصف اللي فيه عناوين الاعمدة اللي صور الصف ده بتخصها."""
+    above = [r for r in grid if r <= row]
+    return max(above) if above else None
+
+
+def _read_help_block_title(grid, block):
+    cells = grid.get(block) or {}
+    if not cells:
+        return ""
+    first = cells[min(cells)]
+    m = re.search(r"\(([^)]+)\)", first)
+    if m and m.group(1).strip():
+        return "مكن %s" % m.group(1).strip()
+    if block == 1:
+        return "الجدول الأساسي"
+    return first
+
+
+def _read_help_field(grid, block, col):
+    if block is None:
+        return ""
+    return (grid.get(block) or {}).get(col, "")
+
+
 @st.cache_data(ttl=300, show_spinner=False)
 def _sheet_photos(path, size, mtime, sheet, slug=None):
     """يحفظ صور شيت في assets/ ويرجع {row: [مسارات]}."""
@@ -5616,24 +5818,41 @@ def _read_help_sheet():
 
 
 def _menu_read_help(data, links):
-    """تعليمات قراءة البيانات: صور الشيت نفسه زي ما هي، مش نص متولّد."""
+    """تعليمات قراءة البيانات: صور الشيت زي ما هي، والمربع الاحمر اللي فيه متعرّف، واسم الحقل تحت كل صورة."""
     f, sheet = _read_help_sheet()
     st.markdown('<div class="sec">تعليمات قراءة البيانات</div>', unsafe_allow_html=True)
     if f is None:
         st.markdown('<div class="info">شيت <b>تعليمات قراءة البيانات</b> مش موجود لسه — أول ما ترفعه '
                     'هتلاقي الصور هنا.</div>', unsafe_allow_html=True)
         return
-    photos = _sheet_photos(f["path"], f["size"], f["mtime"], sheet)
+    photos = _read_help_photos(f["path"], f["size"], f["mtime"], sheet)
     total = sum(len(v) for v in photos.values())
     if not total:
         st.markdown('<div class="info">الشيت موجود بس مفيش صور جواه.</div>', unsafe_allow_html=True)
         return
-    st.caption("الصور زي ما هي من شيت %s — %d صورة." % (sheet, total))
+    st.markdown('<div class="info">المربع الأحمر في أي صورة هو الخانة اللي محتاجينها في الشيت: '
+                'الصورة بتوريك فين الخانة دي في الماكينة، والاسم اللي تحت الصورة هو اسم الحقل زي ما هو '
+                'مكتوب في الشيت. اقرا القيمة من الماكينة وحطها في نفس الخانة.</div>',
+                unsafe_allow_html=True)
+    st.caption("الصور والمربعات زي ما هي في شيت %s — %d صورة." % (sheet, total))
+    grid = _read_help_grid(f["path"], f["size"], f["mtime"], sheet)
+    blocks = {}
     for row in sorted(photos):
-        for pth in photos[row]:
+        blk = _read_help_block_of(grid, row)
+        for col, pth in photos[row]:
+            blocks.setdefault(blk, []).append((row, col, pth))
+    for blk in sorted(blocks, key=lambda b: (b is None, b)):
+        title = _read_help_block_title(grid, blk)
+        if title:
+            st.markdown('<div class="sec">%s</div>' % esc(title), unsafe_allow_html=True)
+        for row, col, pth in blocks[blk]:
             pp = os.path.join(ASSETS, pth)
-            if os.path.exists(pp):
-                st.image(pp, width="stretch")
+            if not os.path.exists(pp):
+                continue
+            st.image(pp, width="stretch")
+            name = _read_help_field(grid, blk, col)
+            if name:
+                st.caption("الحقل: %s" % name)
 
 
 def _menu_machine_sops(data, links):
