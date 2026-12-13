@@ -5919,12 +5919,17 @@ def _menu_lub_service(data, links):
                           on_click=lambda: st.session_state.update({"svc_blk": None}))
                 _maint_block_view(mf, b)
                 return
-    st.caption("%d نوع ماكينة، وإجمالي %d خطوة. الخطوات واحدة لكل مكن النوع، فالترتيب هنا بالنوع بس."
+    st.caption("%d نوع ماكينة، وإجمالي %d خطوة. الرقم اللي تحت كل نوع هو أرقام المكن اللي الشيت بينسب لها الخطوات دي."
                % (len(shown_blocks), sum(len(b["steps"]) for b in shown_blocks)))
     for i, b in enumerate(shown_blocks):
-        st.button("\u2066%s\u2069 — %d خطوة" % (b["title"], len(b["steps"])),
-                  key="svc_blk_%d" % i, width="stretch",
+        codes = b.get("codes") or []
+        label = "\u2066%s\u2069 — %d خطوة" % (b["title"], len(b["steps"]))
+        if codes:
+            label += " · \u2066%s\u2069" % " / ".join(codes)
+        st.button(label, key="svc_blk_%d" % i, width="stretch",
                   on_click=lambda k=b["key"]: st.session_state.update({"svc_blk": k}))
+        if not codes:
+            st.caption("الشيت مش بيذكر أرقام مكن للنوع ده.")
 
     return
     cur = st.session_state.get("svc_sheet")
@@ -6275,7 +6280,7 @@ def main():
         render_print_page(data, links)
         return
 
-    SECS = ["بحث", "القوايم", "مكن", "اسطمبات", "أجزاء", "خامات", "خلطات", "تشغيل", "إضافة"]
+    SECS = ["بحث", "القوايم", "اسطمبات", "أجزاء", "خامات", "خلطات", "تشغيل", "إضافة"]
     # القسم اللي كان مفتوح بيتحفظ في session_state عشان "رجوع" يرجّعه للقايمة اللي قبلها
     if st.session_state.get("sec") not in SECS:
         st.session_state["sec"] = "بحث"
