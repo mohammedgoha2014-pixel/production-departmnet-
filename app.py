@@ -170,14 +170,14 @@ TABLE_FIELDS = {
     ],
     "machines": [
         ("machine_no", ["رقم الماكينه", "رقم المكنه"]),
-        ("model", ["الموديل"]),
+        ("model", ["الموديل", "النوع"]),
         ("place", ["المكان"]),
         ("status", ["الحاله"]),
-        ("clamp_ton", ["قوه الغلق"]),
-        ("power_kw", ["القدره"]),
+        ("clamp_ton", ["قوه الغلق", "قوه غلق"]),
+        ("power_kw", ["القدره", "power"]),
         ("year", ["سنه التصنيع"]),
         ("serial", ["رقم التسلسل"]),
-        ("tiebar_h", ["التيبار افقي"]),
+        ("tiebar_h", ["التيبار افقي", "المسافه بين التيبار"]),
         ("tiebar_v", ["التيبار رايسي", "التيبار راسي"]),
         ("max_opening", ["مسافه فتح"]),
         ("min_mold_thick", ["اقل سمك"]),
@@ -185,12 +185,12 @@ TABLE_FIELDS = {
         ("cooling_conn", ["وصلات التبريد"]),
         ("ejector", ["الطارد"]),
         ("screw_dia", ["الفرن", "اللولب"]),
-        ("shot_weight", ["وزن حقنه"]),
+        ("shot_weight", ["وزن حقنه", "وزن للخامه"]),
         ("dryers", ["المجففات"]),
         ("hopper", ["القادوس"]),
-        ("robot_type", ["نوع الروبوت"]),
-        ("robot_year", ["سنه الروبوت"]),
-        ("robot_no", ["رقم الروبوت"]),
+        ("robot_type", ["نوع الروبوت", "نوع الروبت"]),
+        ("robot_year", ["سنه الروبوت", "تصنيع الروبت"]),
+        ("robot_no", ["رقم الروبوت", "تسلسل الروبت"]),
         ("notes", ["ملاحظات"]),
     ],
     "molds": [
@@ -2046,6 +2046,49 @@ def build_data():
         headers[key] = [h for _, h in hdrs]
         print("%-10s %-18s %3d صف" % (key, sheet, len(rows)))
 
+    # المكن بقى من شيت DATA OF MACHINE (44 عمود) لو موجود، والحالة بتتاخد من الملف الأساسي
+    _mdm = next((c for c in repo_files()
+                 if norm(file_label(c["name"])) == norm("Data Of Machine")), None)
+    if _mdm is not None:
+        _wb2 = None
+        try:
+            _wb2 = openpyxl.load_workbook(_mdm["path"], data_only=True)
+            _ms = next((n for n in _wb2.sheetnames if norm(n) == norm("ماكينات الحقن")), None)
+            if _ms:
+                _mrows, _mhdrs, _ = read_table(_wb2[_ms], TABLE_FIELDS["machines"])
+                if _mrows:
+                    _st = {norm(m.get("machine_no", "")): m.get("status", "") for m in recs["machines"]}
+                    for _r in _mrows:
+                        # كود الماكينة يتوحد: "IN9" تبقى "IN 9" عشان الروابط تظبط
+                        _code = re.sub(r"\s+", " ", str(_r.get("machine_no", "")).strip())
+                        _code = re.sub(r"^([A-Za-z]+)\s*(\d)", r"\1 \2", _code)
+                        if _code:
+                            _r["machine_no"] = _code
+                        # تواريخ الروبوت بتيجي datetime من الاكسل — بنسيب السنة لوحدها
+                        _ry = str(_r.get("robot_year", "") or "").strip()
+                        _m = re.search(r"(19|20)\d{2}", _ry)
+                        if _ry and _m and _ry != _m.group(0):
+                            _r["robot_year"] = _m.group(0)
+                        if not _r.get("status"):
+                            _sv = _st.get(norm(_r.get("machine_no", "")))
+                            if _sv:
+                                _r["status"] = _sv
+                        _tb = _r.get("tiebar_h") or ""
+                        if "*" in _tb and not _r.get("tiebar_v"):
+                            _p1, _p2 = _tb.split("*", 1)
+                            _r["tiebar_h"] = txt(_p1)
+                            _r["tiebar_v"] = txt(_p2)
+                    recs["machines"] = _mrows
+                    print("%-10s %-18s %3d صف (DATA OF MACHINE)" % ("machines", _ms, len(_mrows)))
+        except Exception as _e:
+            print("DATA OF MACHINE: مقدرتش أقراه (%s) — رجعنا لشيت المكن" % type(_e).__name__)
+        finally:
+            if _wb2 is not None:
+                try:
+                    _wb2.close()
+                except Exception:
+                    pass
+
     sops = []
     # مطابقة أسماء الأوراق بتتجاهل المسافات وحالة الحروف، عشان الدمج في
     # LibreOffice/Excel ممكن يطلع "LS " أو "ls" بدل "LS".
@@ -2629,7 +2672,7 @@ def render_machine(data, links, m):
 
     # كل أعمدة الشيت زي ما هي — عشان أي خانة في الشيت تبان في التطبيق
     mf, msheet = _machines_sheet_for("injection")
-    if mf is not None:
+    if mf is not None and len(m.get("_pairs", [])) < 30:
         full = _machine_sheet_row(mf["path"], mf["size"], mf["mtime"], msheet, code)
         if full:
             with st.expander("كل أعمدة الشيت (%d خانة)" % len(full)):
@@ -5554,7 +5597,7 @@ MENU = [
             ]},
         ]},
         {"label": "تعليمات تشغيل وصيانة", "children": [
-            {"label": "SOP للماكينات بأنواعها", "kind": "machine_sops"},
+            {"label": "تعليمات التشغيل للأقسام", "kind": "machine_sops"},
             {"label": "التزييت وتعليمات الصيانة والخدمات", "kind": "lub_service"},
             {"label": "قوايم الفحص (check list)", "kind": "checklists"},
         ]},
