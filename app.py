@@ -2576,6 +2576,29 @@ def _machine_sheet_row(path, size, mtime, sheet, machine_no):
     return out
 
 
+def _maintenance_file():
+    """ملف تعليمات صيانة الماكينات والخدمات لو موجود."""
+    for cand in repo_files():
+        lab = norm(file_label(cand["name"]))
+        if "maintenance" in lab or norm("صيانة") in lab:
+            return cand
+    return None
+
+
+def _maintenance_block_for(code):
+    """بلوك تعليمات الصيانة اللي بيخص الماكينة دي، حسب أرقام المكن المكتوبة في الشيت."""
+    mf = _maintenance_file()
+    if mf is None:
+        return None, None
+    want = norm(code)
+    for b in _maintenance_blocks(mf["path"], mf["size"], mf["mtime"]):
+        codes = [c for g in b["machines"] for c in _codes_in(g)]
+        if want in [norm(c) for c in codes]:
+            b["codes"] = codes
+            return mf, b
+    return mf, None
+
+
 def render_machine(data, links, m):
     code = m.get("machine_no", "")
     st.markdown('<div class="rec-title">ماكينة %s</div>' % esc(code), unsafe_allow_html=True)
@@ -2628,6 +2651,10 @@ def render_machine(data, links, m):
     for i, (cf, csh) in enumerate(checks):
         icons.append(("✅ فحص", _short("%s · %s" % (file_label(cf["name"]), csh), 40), "checksheet",
                       "%s|%s" % (cf["path"], csh), "ic_c_%d_%s" % (i, digits or code)))
+    _mf, _blk = _maintenance_block_for(code)
+    if _blk is not None:
+        icons.append(("🔧 صيانة", _short("%s · %d خطوة" % (_blk["title"], len(_blk["steps"])), 34),
+                      "maint", _blk["key"], "ic_m_%s_%s" % (digits or code, _blk["key"])))
     if icons:
         st.markdown('<div class="sec">كل اللي مرتبط بالماكينة</div>', unsafe_allow_html=True)
         st.caption("%d حاجة مرتبطة بالماكينة — دوس على أي واحدة تفتحها." % len(icons))
@@ -3401,6 +3428,16 @@ def render_record(data, links):
             render_mix(data, links, x)
         else:
             st.warning("مش لاقي الخلطة دي.")
+    elif kind == "maint":
+        mf = _maintenance_file()
+        blocks = _maintenance_blocks(mf["path"], mf["size"], mf["mtime"]) if mf else []
+        b = next((x for x in blocks if x["key"] == key), None)
+        if b and mf is not None:
+            st.markdown('<div class="rec-title">%s</div>' % esc(b["title"]), unsafe_allow_html=True)
+            st.caption("تعليمات الصيانة والخدمات — %d خطوة" % len(b["steps"]))
+            _maint_block_view(mf, b)
+        else:
+            st.warning("مش لاقي تعليمات الصيانة دي.")
     elif kind == "checksheet":
         path, _, sheet = key.partition("|")
         f = next((c for c in repo_files() if c["path"] == path), None)
