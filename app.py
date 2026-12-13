@@ -2496,6 +2496,43 @@ def open_record(kind, key):
 
 
 # ------------------------------------------------------------------ renderers
+@st.cache_data(ttl=600, show_spinner=False)
+def _machine_sheet_row(path, size, mtime, sheet, machine_no):
+    """كل أعمدة الشيت للماكينة دي زي ما هي — [(عنوان العمود, القيمة)]."""
+    out = []
+    want = norm(machine_no)
+    try:
+        wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    except Exception:
+        return out
+    try:
+        ws = wb[sheet]
+        hdr = None
+        for row in ws.iter_rows(values_only=True):
+            vals = [txt(v) for v in row]
+            if not any(vals):
+                continue
+            if hdr is None:
+                if sum(1 for v in vals if v) < 2 or all(re.match(r"^column\s*\d+$", v, re.I) for v in vals if v):
+                    continue
+                hdr = vals
+                continue
+            if norm(vals[0]) == want:
+                for i, h in enumerate(hdr):
+                    v = vals[i] if i < len(vals) else ""
+                    if h and v:
+                        out.append((h, v))
+                break
+    except Exception:
+        return out
+    finally:
+        try:
+            wb.close()
+        except Exception:
+            pass
+    return out
+
+
 def render_machine(data, links, m):
     code = m.get("machine_no", "")
     st.markdown('<div class="rec-title">ماكينة %s</div>' % esc(code), unsafe_allow_html=True)
@@ -2589,6 +2626,15 @@ def render_machine(data, links, m):
             st.button("\u2066%s\u2069 — \u2066%s\u2069" % (sh, file_label(f["name"])),
                       key="hchk_%d_%s" % (i, digits or code),
                       on_click=go, args=("checksheet", "%s|%s" % (f["path"], sh)))
+
+    # كل أعمدة الشيت زي ما هي — عشان أي خانة في الشيت تبان في التطبيق
+    mf, msheet = _machines_sheet_for("injection")
+    if mf is not None:
+        full = _machine_sheet_row(mf["path"], mf["size"], mf["mtime"], msheet, code)
+        if full:
+            with st.expander("كل أعمدة الشيت (%d خانة)" % len(full)):
+                st.caption("نفس أعمدة شيت %s زي ما هي، من غير أي تحويل." % msheet)
+                kv_table(full)
 
     general = [s for s in data["sops"] if not s.get("machines")]
     if general:
@@ -5823,15 +5869,8 @@ def _menu_lub_service(data, links):
         return
     for b in blocks:
         b["codes"] = [c for g in b["machines"] for c in _codes_in(g)]
+    # الصيانة واحدة لكل المكن، فمفيش بحث ولا ربط بأرقام مكن هنا — بس تجميع بالنوع
     shown_blocks = blocks
-    if lq.strip():
-        qn = norm(lq)
-        shown_blocks = [b for b in blocks if any(norm(c) == qn for c in b["codes"])]
-        if not shown_blocks:
-            st.markdown('<div class="info">مفيش تعليمات صيانة مسجلة للماكينة <b>%s</b>.</div>' % esc(lq),
-                        unsafe_allow_html=True)
-            return
-        st.caption("تعليمات صيانة %s: %s" % (lq.strip(), "، ".join(b["title"] for b in shown_blocks)))
     cur = st.session_state.get("svc_blk")
     if cur:
         for b in shown_blocks:
@@ -5840,10 +5879,13 @@ def _menu_lub_service(data, links):
                           on_click=lambda: st.session_state.update({"svc_blk": None}))
                 _maint_block_view(mf, b)
                 return
+    st.caption("%d نوع ماكينة، وإجمالي %d خطوة. الخطوات واحدة لكل مكن النوع، فالترتيب هنا بالنوع بس."
+               % (len(shown_blocks), sum(len(b["steps"]) for b in shown_blocks)))
     for i, b in enumerate(shown_blocks):
         st.button("\u2066%s\u2069 — %d خطوة" % (b["title"], len(b["steps"])),
                   key="svc_blk_%d" % i, width="stretch",
                   on_click=lambda k=b["key"]: st.session_state.update({"svc_blk": k}))
+
     return
     cur = st.session_state.get("svc_sheet")
     if cur is None:
