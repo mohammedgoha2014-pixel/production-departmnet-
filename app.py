@@ -2660,6 +2660,13 @@ def render_machine(data, links, m):
         st.caption("%d حاجة مرتبطة بالماكينة — دوس على أي واحدة تفتحها." % len(icons))
         for emo, lab, kk, kv, wkey in icons:
             nav_button("%s %s" % (emo, lab), kk, kv, wkey)
+    if _blk is None:
+        _covered = []
+        if _mf is not None:
+            for _b in _maintenance_blocks(_mf["path"], _mf["size"], _mf["mtime"]):
+                _covered.append(_b["title"].replace("MAINTENANCE OF ", "").replace(" MACHINE", "").strip())
+        st.caption("مفيش تعليمات صيانة مسجلة لنوع الماكينة دي في شيت تعليمات صيانة الماكينات%s."
+                   % ((" — المسجل حاليًا: " + "، ".join(_covered)) if _covered else ""))
 
     st.markdown('<div class="sec">مواصفات الماكينة</div>', unsafe_allow_html=True)
     kv_table(m.get("_pairs", []), skip=("ملاحظات / تصحيحات", "ملاحظات"))
