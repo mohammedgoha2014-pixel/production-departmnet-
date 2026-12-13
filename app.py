@@ -5557,9 +5557,6 @@ MENU = [
             {"label": "SOP للماكينات بأنواعها", "kind": "machine_sops"},
             {"label": "التزييت وتعليمات الصيانة والخدمات", "kind": "lub_service"},
             {"label": "قوايم الفحص (check list)", "kind": "checklists"},
-            {"label": "chiller", "kind": "sop_page", "sheet": "SOP CHILLER"},
-            {"label": "compressor", "kind": "sop_page", "sheet": "SOP COMPRESSOR"},
-            {"label": "dryer", "kind": "sop_page", "sheet": "SOP DRYER"},
         ]},
     ]},
     {"label": "الاسطمبات", "children": [
