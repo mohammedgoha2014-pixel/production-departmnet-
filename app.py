@@ -3542,8 +3542,26 @@ def view_molds(data, links):
 
 
 def view_parts(data, links):
+    st.button("🧱 إضافة اسطمبة جديدة", key="parts_newmold", width="stretch",
+              on_click=go_page, args=("newmold", None))
+    st.caption("تسجيل الاسطمبة من هنا بيكمّل على طول لمواصفاتها الفنية وخامتها والـsetting sheet.")
+    all_rows = data.get("parts") or []
+    clients = {}
+    for p in all_rows:
+        c = (p.get("client") or "").strip() or "بدون عميل"
+        clients.setdefault(c, []).append(p)
+    order = sorted(clients, key=lambda k: (-len(clients[k]), k))
+    st.markdown('<div class="sec">العدد حسب العميل</div>', unsafe_allow_html=True)
+    opts = ["الكل (%d)" % len(all_rows)] + ["%s (%d)" % (c, len(clients[c])) for c in order]
+    pick = st.pills("العميل", opts, default=opts[0], key="part_client_pick", label_visibility="collapsed") or opts[0]
+    st.caption("%d عميل — دوس على العميل تشوف أجزاءه، ودوس على كود الجزء تفتح كل حاجة عنه." % len(order))
+    if pick == opts[0]:
+        pool = all_rows
+    else:
+        idx = opts.index(pick) - 1
+        pool = clients[order[idx]] if 0 <= idx < len(order) else all_rows
     q = st.text_input("تصفية", key="f_part", placeholder="اكتب كود منتج أو اسم جزء أو عميل", label_visibility="collapsed")
-    rows = filter_rows(data["parts"], ["part_code", "part_name", "client", "mold_code", "resin_code"], q)
+    rows = filter_rows(pool, ["part_code", "part_name", "client", "mold_code", "resin_code"], q)
     st.caption("%d جزء" % len(rows))
     for p in rows:
         label = "📦 %s — %s · %s" % (p.get("part_code", ""), p.get("part_name", "غير مسجل"), p.get("client", ""))
@@ -4974,9 +4992,138 @@ def render_new_mold(data, links, store):
         st.markdown('<div class="sec">الخطوة اللي بعدها</div>', unsafe_allow_html=True)
         st.markdown('<div class="info">اعمل setting sheet للاسطمبة <b>%s</b> دلوقتي — الصفحة هتفتح ومعاها كود الاسطمبة.</div>'
                     % esc(code.strip()), unsafe_allow_html=True)
+        st.button("افتح مواصفات الاسطمبة والخامة والـsetting sheet", key="nm_to_specs", width="stretch",
+                  on_click=go_page, args=("moldspecs", {"mold": code.strip(), "client": client.strip(),
+                                                        "product": product.strip(), "machine": machine.strip()}))
         st.button("اعمل setting sheet للاسطمبة دي", key="nm_to_entry", width="stretch",
                   on_click=go_page, args=("entry", {"mold": code.strip(), "machine": machine.strip(),
                                                     "product": product.strip()}))
+
+
+MOLD_FIELDS = ["العميل", "كود الاسطمبة (منظم)", "طول (cm)", "عرض (cm)", "ارتفاع (cm)", "plugs", "سخانات",
+               "نوع السخان", "بلوف", "نوع البلوف", "وصلات داخلة", "الثلاجات", "قطر داخلة", "وصلات خارجة",
+               "قطر خارجة", "طواريد", "قطر نبل الزيت", "طول الخرطوم (m)", "قطر الفلانشة (cm)", "حساس",
+               "نصف قطر Nozzle (mm)", "ملاحظات"]
+MATERIAL_FIELDS = ["كود الخامة", "النوع", "زمن التجفيف (ساعة)", "حرارة التجفيف (C)", "نسبة الـ scrap", "الخلط",
+                   "كود الماستر باتش", "لون الماستر باتش", "نسبة الماستر باتش", "كود الخلطة"]
+SETTING_FIELDS = ["Date", "Mold NO", "Machine NO", "No.oF Cavities", "Product Name", "model / vendor",
+                  "clamp force and bar", "weight OF PRODUCT", "ROBOT SPEED", "ROBOT TIME",
+                  "resin type / number", "Color code / master batch", "scrap ratio", "no of hot runner",
+                  "type of HR", "VALVE GATE (AC/DC)", "no of coil", "compressor pressure",
+                  "Diameter of air pipe", "DRYING /HRS", "DRYING hopper capacity.", "NOZZLE (R/D)",
+                  "s.up purge in/out"]
+
+
+def _followup_save(store, kind, key_label, rec, ok_msg):
+    if not store.enabled():
+        st.warning("الحفظ في الريبو مش مفعّل، فالمسجل ده مش هيتحفظ في الدليل.")
+        return
+    ok, err = store.add(kind, rec)
+    if ok:
+        st.success(ok_msg)
+    else:
+        st.error("الحفظ فشل: %s — %s" % (_LAST_GH.get("status") or "؟", err))
+
+
+def render_mold_specs(data, links, store):
+    """بعد تسجيل الاسطمبة: مواصفاتها الفنية، والخامة، والـsetting sheet — كل واحد لوحده."""
+    pre = st.session_state.get("entry_prefill") or {}
+    code = (pre.get("mold") or "").strip()
+    client = (pre.get("client") or "").strip()
+    product = (pre.get("product") or "").strip()
+    machine = (pre.get("machine") or "").strip()
+    st.button("→ رجوع", key="ms_back", on_click=go_page, args=("", None), width="stretch")
+    st.markdown('<div class="rec-title">تسجيل بيانات الاسطمبة</div>', unsafe_allow_html=True)
+    st.caption("الاسطمبة %s — العميل %s — المنتج %s" % (code or "غير مسجل", client or "غير مسجل", product or "غير مسجل"))
+    st.markdown('<div class="info">تلات خطوات: مواصفات الاسطمبة، الخامة، الـsetting sheet. كل خطوة بتتحفظ لوحدها، '
+                'وتقدر تسيب اللي مش معاك دلوقتي وترجع تكمله بعدين من نفس الصفحة. ملفات الإكسل مش بتتعدل.</div>',
+                unsafe_allow_html=True)
+
+    # 1) مواصفات الاسطمبة
+    with st.expander("1) مواصفات الاسطمبة الفنية (%d خانة)" % len(MOLD_FIELDS), expanded=True):
+        st.caption("نفس أعمدة شيت الاسطمبات عندك — سيب اللي مش معروف فاضي.")
+        for f in MOLD_FIELDS:
+            key = "ms_" + re.sub(r"\W+", "_", f)
+            val = ""
+            if f == "العميل":
+                val = client
+            elif f == "كود الاسطمبة (منظم)":
+                val = code
+            st.text_input(f, value=val, key=key)
+        if st.button("احفظ مواصفات الاسطمبة", key="ms_save", width="stretch"):
+            specs = {f: (st.session_state.get("ms_" + re.sub(r"\W+", "_", f)) or "").strip() for f in MOLD_FIELDS}
+            specs = {k: v for k, v in specs.items() if v}
+            rec = {"mold_code": code, "client": client, "product": product, "machine": machine,
+                   "specs": specs, "source": "تسجيل من الموبايل"}
+            if not code:
+                st.error("كود الاسطمبة مطلوب.")
+            elif not specs:
+                st.warning("مفيش أي خانة مكتوبة — اكتب حاجة أو سيب الخطوة دي وروح للتالية.")
+            else:
+                _followup_save(store, "mold_specs", "مواصفات", rec,
+                               "اتحفظت مواصفات الاسطمبة %s (%d خانة)." % (code, len(specs)))
+
+    # 2) الخامة
+    part = next((x for x in data.get("parts", []) if code_key(x.get("part_code", "")) == code_key(product)), None) if product else None
+    with st.expander("2) الخامة (%d خانة)" % len(MATERIAL_FIELDS)):
+        st.caption("نفس أعمدة شيت الخامات عندك.")
+        for f in MATERIAL_FIELDS:
+            key = "mm_" + re.sub(r"\W+", "_", f)
+            val = ""
+            if f == "كود الخامة" and part:
+                val = part.get("resin_code", "")
+            if f == "النوع" and part:
+                val = part.get("resin_type", "")
+            st.text_input(f, value=val, key=key)
+        if st.button("احفظ الخامة", key="mm_save", width="stretch"):
+            mats = {f: (st.session_state.get("mm_" + re.sub(r"\W+", "_", f)) or "").strip() for f in MATERIAL_FIELDS}
+            mats = {k: v for k, v in mats.items() if v}
+            rec = {"mold_code": code, "client": client, "product": product, "material": mats, "source": "تسجيل من الموبايل"}
+            if not code:
+                st.error("كود الاسطمبة مطلوب.")
+            elif not mats:
+                st.warning("مفيش أي خانة مكتوبة — اكتب حاجة أو سيب الخطوة دي وروح للتالية.")
+            else:
+                _followup_save(store, "mold_materials", "الخامة", rec,
+                               "اتحفظت خامة الاسطمبة %s (%d خانة)." % (code, len(mats)))
+
+    # 3) الـsetting sheet
+    with st.expander("3) الـsetting sheet (%d خانة)" % len(SETTING_FIELDS)):
+        st.caption("نفس عناوين شيت الإعداد عندك. شبكة البارامترات كاملة بتتسجل من «setting sheet جديد».")
+        for f in SETTING_FIELDS:
+            key = "ss_" + re.sub(r"\W+", "_", f)
+            val = ""
+            if f == "Mold NO":
+                val = code
+            elif f == "Machine NO":
+                val = machine
+            elif f == "Product Name":
+                val = product
+            st.text_input(f, value=val, key=key)
+        if st.button("احفظ الـsetting sheet", key="ss_save", width="stretch"):
+            head = {f: (st.session_state.get("ss_" + re.sub(r"\W+", "_", f)) or "").strip() for f in SETTING_FIELDS}
+            head = {k: v for k, v in head.items() if v}
+            rec = {"mold_code": code, "client": client, "product": product, "machine": machine,
+                   "setting_header": head, "source": "تسجيل من الموبايل"}
+            if not code:
+                st.error("كود الاسطمبة مطلوب.")
+            elif not head:
+                st.warning("مفيش أي خانة مكتوبة — اكتب حاجة أو سيب الخطوة دي.")
+            else:
+                _followup_save(store, "mold_settings", "setting sheet", rec,
+                               "اتحفظ الـsetting sheet للاسطمبة %s (%d خانة)." % (code, len(head)))
+        st.button("افتح فورم الـsetting sheet الكامل", key="ms_to_entry", width="stretch",
+                  on_click=go_page, args=("entry", {"mold": code, "machine": machine, "product": product}))
+
+    if store.enabled():
+        doc = store.read()
+        got = []
+        for kind, lbl in (("mold_specs", "مواصفات"), ("mold_materials", "خامة"), ("mold_settings", "setting sheet")):
+            hit = next((x for x in (doc.get(kind) or []) if code_key(x.get("mold_code", "")) == code_key(code)), None)
+            got.append((lbl, "مسجل" if hit else "لسه فاضي"))
+        st.markdown('<div class="sec">اللي اتسجل للاسطمبة دي</div>', unsafe_allow_html=True)
+        st.markdown("".join('<span class="chip%s">%s: %s</span>'
+                            % (" ok" if v == "مسجل" else "", k, v) for k, v in got), unsafe_allow_html=True)
 
 
 def render_entry(data, links, store):
@@ -6615,6 +6762,9 @@ def main():
         return
 
     page = st.session_state.get("page") or ""
+    if page == "moldspecs":
+        render_mold_specs(data, links, store)
+        return
     if page == "newmold":
         st.button("→ رجوع", key="nm_back", on_click=go_page, args=("", None), width="stretch")
         render_new_mold(data, links, store)
