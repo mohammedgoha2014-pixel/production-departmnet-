@@ -3757,6 +3757,30 @@ def secret_keys_seen():
     return sorted(_secrets_map().keys())
 
 
+def _raw_gh_value(kind):
+    """القيمة زي ما مكتوبة في secrets (من غير عرضها) — بنستخدمها بس للتشخيص."""
+    names = _GH_NAMES.get(kind) or []
+    m = _secrets_map()
+    flat = {str(k).upper(): v for k, v in m.items()}
+    for n in names:
+        v = flat.get(n)
+        if isinstance(v, str) and v.strip():
+            return v
+    for sec in m:
+        node = m.get(sec)
+        if not hasattr(node, "get") or str(sec).lower() not in ("github", "gh", "git", "repo"):
+            continue
+        for n in names:
+            for kk in (n.lower(), n, n.upper()):
+                try:
+                    v = node.get(kk)
+                except Exception:
+                    v = None
+                if isinstance(v, str) and v.strip():
+                    return v
+    return ""
+
+
 def _gh_secret(kind):
     """بيقري إعداد GitHub بأي اسم معقول كتبه: GH_TOKEN / GITHUB_TOKEN / token، أو جوه [github]."""
     names = _GH_NAMES.get(kind) or []
@@ -3796,6 +3820,8 @@ class Store:
     """التخزين: ملف JSON صغير في الريبو. لو GH_TOKEN أو GH_REPO مش متظبطين، الحفظ مقفول والباقي شغال."""
 
     def __init__(self):
+        self.raw_token = _raw_gh_value("token")
+        self.raw_repo = _raw_gh_value("repo")
         self.token = _gh_secret("token")
         self.repo = _gh_secret("repo")
         self.branch = _gh_secret("branch") or "main"
@@ -3913,13 +3939,26 @@ class Store:
 def store_diag_line(store=None):
     """سطر واحد بالعربي: الحفظ مفعّل ولا مقفول وليه، وآخر رد من GitHub لو في."""
     st_ = store or get_store()
-    missing = [lbl for lbl, val in (("التوكن", st_.token), ("اسم الريبو", st_.repo)) if not val]
-    if missing:
+    problems = []
+    if not st_.token:
+        if st_.raw_token:
+            problems.append("GH_TOKEN موجود بس شكله مش توكن — طوله بعد التنضيف %d حرف، والتوكن بيبدأ بـ ghp_ أو github_pat_"
+                            % len(_ascii_only(st_.raw_token)[0]))
+        else:
+            problems.append("GH_TOKEN مش موجود في secrets")
+    if not st_.repo:
+        if st_.raw_repo:
+            problems.append("GH_REPO موجود بس شكله مش owner/repo — طوله بعد التنضيف %d حرف"
+                            % len(_ascii_only(st_.raw_repo)[0]))
+        else:
+            problems.append("GH_REPO مش موجود في secrets")
+    if problems:
         seen = "، ".join(secret_keys_seen()) or "مفيش ولا مفتاح"
-        return ("الحفظ مقفول: %s مش موجود في secrets التطبيق. المفاتيح اللي شايفها: %s"
-                % (" و ".join(missing), seen))
+        return "الحفظ مقفول: %s. المفاتيح اللي شايفها: %s" % (" و ".join(problems), seen)
     parts = ["الحفظ مفعّل — ريبو: %s%s"
              % (st_.repo, (" (من %s)" % _GH_SOURCE["repo"]) if _GH_SOURCE.get("repo") else "")]
+    if len(st_.token) < 20:
+        parts.append("التوكن قصير (%d حرف) — غالبًا مش توكن حقيقي" % len(st_.token))
     if dropped_secret_chars():
         parts.append("اتشال حرف مش ASCII من: %s"
                      % "، ".join("%s %s" % (k, v) for k, v in dropped_secret_chars().items()))
