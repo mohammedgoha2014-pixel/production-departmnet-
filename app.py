@@ -3584,12 +3584,18 @@ def empty_data():
             "settings_state": {}, "review_flags": [], "source_file": "", "built_at": ""}
 
 
-_INVISIBLE = "\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff"
+_DROPPED = {}
 
 
-def _clean_secret(v):
-    """بيشيل الحروف المخفية (علامات الاتجاه والعرض الصفري) اللي بتتلزق مع النسخ من الشات."""
-    return "".join(ch for ch in str(v) if ch not in _INVISIBLE).strip()
+def _ascii_only(v):
+    """يسيب اللي بيشتغل في عنوان URL و header بس (ASCII مطبوع)، ويرجّع (النضيف, الحروف اللي اتشالت)."""
+    kept, dropped = [], []
+    for ch in str(v):
+        if "\x20" <= ch <= "\x7e":
+            kept.append(ch)
+        else:
+            dropped.append(ch)
+    return "".join(kept).strip(), dropped
 
 
 def _secret(key, default=""):
@@ -3597,7 +3603,20 @@ def _secret(key, default=""):
         v = st.secrets[key]
     except Exception:
         v = default
-    return _clean_secret(v) if v is not None else default
+    if v is None:
+        return default
+    # أي إعداد بيدخل في طلب GitHub لازم يبقى ASCII، وإلا الطلب نفسه بيفشل قبل ما يوصل
+    if str(key).startswith("GH_"):
+        clean, dropped = _ascii_only(v)
+        if dropped:
+            _DROPPED[key] = " ".join("U+%04X" % ord(c) for c in dict.fromkeys(dropped))
+        return clean
+    return str(v).strip()
+
+
+def dropped_secret_chars():
+    """الحروف اللي اتشالت من إعدادات GitHub — للتشخيص بس."""
+    return dict(_DROPPED)
 
 
 def app_password():
@@ -3665,6 +3684,7 @@ def _ghp(path):
 def _gh(method, url, token, payload=None):
     """طلب واحد لـ GitHub API بـ urllib (من غير مكتبات زيادة). بيرجع (status, json)."""
     # أي حرف مش ASCII في العنوان (زي علامة اتجاه مخفية جوه اسم الريبو) بيوقف urllib
+    url = "".join(ch for ch in str(url) if " " <= ch <= "~")
     url = urllib.parse.quote(url, safe=":/?#[]@!$&'()*+,;=%")
     req = urllib.request.Request(url, method=method)
     req.add_header("Authorization", "Bearer " + token)
@@ -3684,8 +3704,9 @@ def _gh(method, url, token, payload=None):
             return e.code, json.loads(e.read().decode("utf-8") or "{}")
         except Exception:
             return e.code, {}
-    except UnicodeEncodeError:
-        return 0, {"message": "اسم الريبو أو المسار فيه حرف مخفي (علامة اتجاه) — شيله من secrets"}
+    except UnicodeEncodeError as e:
+        extra = "، ".join("%s: %s" % (k, v) for k, v in _DROPPED.items())
+        return 0, {"message": "الطلب فيه حرف مش ASCII (%s)%s" % (type(e).__name__, (" — " + extra) if extra else "")}
     except Exception as e:
         return 0, {"message": type(e).__name__}
 
@@ -4764,6 +4785,9 @@ def render_new_mold(data, links, store):
     if not store.enabled():
         st.markdown('<div class="warnbox">⚠ الحفظ في الريبو مش مفعّل لسه، فالاسطمبة مش هتتسجل في الدليل. '
                     'تقدر تكمل وتنزّل الـsetting sheet، أو تسجلها في شيت الاسطمبات في الاكسل.</div>', unsafe_allow_html=True)
+    if store.enabled() and dropped_secret_chars():
+        st.caption("تشخيص: اتشال من إعدادات GitHub حرف مش ASCII — %s. الحفظ شغال عادي."
+                   % "، ".join("%s: %s" % (k, v) for k, v in dropped_secret_chars().items()))
     code = st.text_input("كود الاسطمبة *", key="nm_code")
     client = st.text_input("العميل", key="nm_client")
     product = st.text_input("كود المنتج / الجزء", key="nm_product")
