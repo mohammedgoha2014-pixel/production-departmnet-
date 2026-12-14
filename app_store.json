@@ -1,0 +1,30 @@
+{
+ "molds": [
+  {
+   "mold_code": "TEST-63",
+   "client": "Samsung",
+   "aliases": [],
+   "review_notes": [],
+   "_pairs": [
+    [
+     "كود الاسطمبة",
+     "TEST-63"
+    ],
+    [
+     "العميل",
+     "Samsung"
+    ],
+    [
+     "كود المنتج",
+     "test 63/aa"
+    ],
+    [
+     "الماكينة",
+     "IN 2"
+    ]
+   ],
+   "source": "تسجيل من الموبايل",
+   "_row": null
+  }
+ ]
+}
