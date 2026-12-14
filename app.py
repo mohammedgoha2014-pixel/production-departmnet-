@@ -2766,9 +2766,10 @@ def render_mold(data, links, m):
     parts = links["parts_by_mold"].get(mk, [])
     st.markdown('<div class="sec">الأجزاء اللي بتتعمل على الاسطمبة (%d)</div>' % len(parts), unsafe_allow_html=True)
     if parts:
-        for p in parts:
+        for i, p in enumerate(parts):
             nav_button("📦 %s — %s" % (p.get("part_code", ""), p.get("part_name", "")), "part",
-                       p.get("part_code", "") + "|" + str(p.get("_row")), "p_" + str(p.get("_row")) + mk)
+                       p.get("part_code", "") + "|" + str(p.get("_row")),
+                       "p_%s_%s_%d" % (str(p.get("_row")), mk, i))
     else:
         st.markdown('<div class="info">مفيش أجزاء مربوطة بالكود ده في شيت Main Data.</div>', unsafe_allow_html=True)
 
@@ -2857,9 +2858,10 @@ def render_resin(data, links, r):
     st.markdown('<div class="sec">أجزاء بتستخدم الخامة دي (%d)</div>' % len(parts), unsafe_allow_html=True)
     if not parts:
         st.markdown('<div class="info">مفيش أجزاء مربوطة بالكود ده في شيت Main Data.</div>', unsafe_allow_html=True)
-    for p in parts[:25]:
+    for i, p in enumerate(parts[:25]):
         nav_button("📦 %s — %s" % (p.get("part_code", ""), p.get("part_name", "")), "part",
-                   p.get("part_code", "") + "|" + str(p.get("_row")), "rp_" + str(p.get("_row")) + code_key(code)[:8])
+                   p.get("part_code", "") + "|" + str(p.get("_row")),
+                   "rp_%s_%s_%d" % (str(p.get("_row")), code_key(code)[:8], i))
     if len(parts) > 25:
         st.caption("وفي %d جزء كمان." % (len(parts) - 25))
 
@@ -2877,9 +2879,10 @@ def render_mix(data, links, x):
         nav_button("🧪 %s" % r.get("resin_code", ""), "resin", r.get("mix_code", ""), "mr_" + x.get("mix_code", ""))
         parts = links["parts_by_resin"].get(code_key(x.get("resin_code", "")), [])
         st.markdown('<div class="sec">أجزاء بتستخدم الخلطة دي (%d)</div>' % len(parts), unsafe_allow_html=True)
-        for p in parts[:25]:
+        for i, p in enumerate(parts[:25]):
             nav_button("📦 %s — %s" % (p.get("part_code", ""), p.get("part_name", "")), "part",
-                       p.get("part_code", "") + "|" + str(p.get("_row")), "mp_" + str(p.get("_row")) + x.get("mix_code", ""))
+                       p.get("part_code", "") + "|" + str(p.get("_row")),
+                       "mp_%s_%s_%d" % (str(p.get("_row")), str(x.get("mix_code", "")), i))
 
 
 def render_sop(data, s):
@@ -3529,20 +3532,20 @@ def view_machines(data, links):
     q = st.text_input("تصفية", key="f_mach", placeholder="اكتب موديل أو مكان أو حالة", label_visibility="collapsed")
     rows = filter_rows(data["machines"], ["machine_no", "model", "place", "status", "serial"], q)
     st.caption("%d ماكينة" % len(rows))
-    for m in rows:
+    for i, m in enumerate(rows):
         label = "🏭 %s — %s · %s · %s طن" % (m.get("machine_no", ""), m.get("model", "غير مسجل"),
                                           m.get("status", ""), m.get("clamp_ton", "?"))
-        nav_button(label, "machine", m.get("machine_no", ""), "lm_" + str(m.get("_row")))
+        nav_button(label, "machine", m.get("machine_no", ""), "lm_%s_%d" % (str(m.get("_row")), i))
 
 
 def view_molds(data, links):
     q = st.text_input("تصفية", key="f_mold", placeholder="اكتب كود اسطمبة أو عميل", label_visibility="collapsed")
     rows = filter_rows(data["molds"], ["mold_code", "client"], q)
     st.caption("%d اسطمبة" % len(rows))
-    for m in rows:
+    for i, m in enumerate(rows):
         parts = len(links["parts_by_mold"].get(code_key(m.get("mold_code", "")), []))
         label = "🧱 %s — %s · %d جزء" % (m.get("mold_code", ""), m.get("client", "غير مسجل"), parts)
-        nav_button(label, "mold", m.get("mold_code", ""), "lo_" + code_key(m.get("mold_code", "")))
+        nav_button(label, "mold", m.get("mold_code", ""), "lo_%s_%d" % (code_key(m.get("mold_code", "")), i))
 
 
 def view_parts(data, links):
@@ -3567,32 +3570,32 @@ def view_parts(data, links):
     q = st.text_input("تصفية", key="f_part", placeholder="اكتب كود منتج أو اسم جزء أو عميل", label_visibility="collapsed")
     rows = filter_rows(pool, ["part_code", "part_name", "client", "mold_code", "resin_code"], q)
     st.caption("%d جزء" % len(rows))
-    for p in rows:
+    for i, p in enumerate(rows):
         label = "📦 %s — %s · %s" % (p.get("part_code", ""), p.get("part_name", "غير مسجل"), p.get("client", ""))
-        nav_button(label, "part", p.get("part_code", "") + "|" + str(p.get("_row")), "lp_" + str(p.get("_row")))
+        nav_button(label, "part", p.get("part_code", "") + "|" + str(p.get("_row")), "lp_%s_%d" % (str(p.get("_row")), i))
 
 
 def view_resins(data, links):
     q = st.text_input("تصفية", key="f_res", placeholder="اكتب كود خامة أو نوع أو كود خلطة", label_visibility="collapsed")
     rows = filter_rows(data["resins"], ["resin_code", "resin_type", "mix_code", "mb_code", "mb_color"], q)
     st.caption("%d سطر خامة" % len(rows))
-    for r in rows:
+    for i, r in enumerate(rows):
         label = "🧪 %s — %s · خلطة %s" % (r.get("resin_code", ""), r.get("resin_type", "غير مسجل"), r.get("mix_code", ""))
-        nav_button(label, "resin", r.get("mix_code", ""), "lr_" + r.get("mix_code", ""))
+        nav_button(label, "resin", r.get("mix_code", ""), "lr_%s_%d" % (str(r.get("mix_code", "")), i))
 
 
 def view_mixes(data, links):
     q = st.text_input("تصفية", key="f_mix", placeholder="اكتب كود خلطة أو كود خامة", label_visibility="collapsed")
     rows = filter_rows(data["mixes"], ["mix_code", "resin_code", "resin_type", "mb_code", "mb_color"], q)
     st.caption("%d خلطة" % len(rows))
-    for x in rows:
+    for i, x in enumerate(rows):
         label = "⚗️ %s — %s · %s" % (x.get("mix_code", ""), x.get("resin_code", "غير مسجل"), x.get("resin_type", ""))
-        nav_button(label, "mix", x.get("mix_code", ""), "lx_" + x.get("mix_code", ""))
+        nav_button(label, "mix", x.get("mix_code", ""), "lx_%s_%d" % (str(x.get("mix_code", "")), i))
 
 
 def view_sops(data, links):
-    for s in data["sops"]:
-        nav_button("📋 %s — %s" % (s["sheet"], s.get("title") or s.get("label", "")), "sop", s["sheet"], "ls_" + s["sheet"])
+    for i, s in enumerate(data["sops"]):
+        nav_button("📋 %s — %s" % (s["sheet"], s.get("title") or s.get("label", "")), "sop", s["sheet"], "ls_%s_%d" % (str(s["sheet"]), i))
 
 
 # ================================================================== إدخال من الموبايل
@@ -6119,10 +6122,10 @@ def _machines_grouped_list(data, links):
         shown = fams[order[idx]]["rows"] if 0 <= idx < len(order) else rows
     shown = filter_rows(shown, ["machine_no", "model", "place", "status", "serial"], q)
     st.caption("%d ماكينة" % len(shown))
-    for m in shown:
+    for i, m in enumerate(shown):
         label = "🏭 %s — %s · %s · %s طن" % (m.get("machine_no", ""), m.get("model", "غير مسجل"),
                                           m.get("status", ""), m.get("clamp_ton", "?"))
-        nav_button(label, "machine", m.get("machine_no", ""), "ml_" + str(m.get("_row")))
+        nav_button(label, "machine", m.get("machine_no", ""), "ml_%s_%d" % (str(m.get("_row")), i))
 
 
 def _menu_machines(data, links, node):
