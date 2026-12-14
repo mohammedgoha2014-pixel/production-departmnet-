@@ -3698,12 +3698,15 @@ def _gh(method, url, token, payload=None):
     try:
         with urllib.request.urlopen(req, data=body, timeout=25) as r:
             raw = r.read().decode("utf-8") or "{}"
+            _LAST_GH.update({"status": r.status, "message": "ok"})
             return r.status, json.loads(raw)
     except urllib.error.HTTPError as e:
         try:
-            return e.code, json.loads(e.read().decode("utf-8") or "{}")
+            res = json.loads(e.read().decode("utf-8") or "{}")
         except Exception:
-            return e.code, {}
+            res = {}
+        _LAST_GH.update({"status": e.code, "message": (res.get("message") or "")})
+        return e.code, res
     except UnicodeEncodeError as e:
         extra = "، ".join("%s: %s" % (k, v) for k, v in _DROPPED.items())
         return 0, {"message": "الطلب فيه حرف مش ASCII (%s)%s" % (type(e).__name__, (" — " + extra) if extra else "")}
@@ -3724,10 +3727,20 @@ def _store_read(repo, path, branch, token):
         return {}
 
 
+_LAST_GH = {}
+
+
 class Store:
     """التخزين: ملف JSON صغير في الريبو. لو GH_TOKEN أو GH_REPO مش متظبطين، الحفظ مقفول والباقي شغال."""
 
     def __init__(self):
+        # بنسجّل الخام قبل التنضيف، عشان نعرف نفرّق بين "مش متظبط" و"اتشال منه حرف"
+        self.raw = {}
+        for _k in ("GH_TOKEN", "GH_REPO"):
+            try:
+                self.raw[_k] = str(st.secrets[_k])
+            except Exception:
+                self.raw[_k] = ""
         self.token = _secret("GH_TOKEN")
         self.repo = _secret("GH_REPO")
         self.branch = _secret("GH_BRANCH", "main") or "main"
@@ -3840,6 +3853,24 @@ class Store:
         except Exception:
             return None
         return None
+
+
+def store_diag_line(store=None):
+    """سطر واحد بالعربي: الحفظ مفعّل ولا مقفول وليه، وآخر رد من GitHub لو في."""
+    st_ = store or get_store()
+    missing = [k for k in ("GH_TOKEN", "GH_REPO") if not st_.raw.get(k, "").strip()]
+    if missing:
+        return "الحفظ مقفول: %s مش متظبط في secrets التطبيق." % " و ".join(missing)
+    if not st_.enabled():
+        return ("الحفظ مقفول: القيمة اللي في secrets فاضية بعد التنضيف (%s)."
+                % "، ".join("%s: %s" % (k, v) for k, v in dropped_secret_chars().items()))
+    parts = ["الحفظ مفعّل — ريبو: %s" % st_.repo]
+    if dropped_secret_chars():
+        parts.append("اتشال حرف مش ASCII من: %s"
+                     % "، ".join("%s %s" % (k, v) for k, v in dropped_secret_chars().items()))
+    if _LAST_GH.get("status"):
+        parts.append("آخر رد من GitHub: %s %s" % (_LAST_GH.get("status"), (_LAST_GH.get("message") or "")[:80]))
+    return " — ".join(parts)
 
 
 def get_store():
@@ -4329,6 +4360,7 @@ def entry_form(data, links, store, prefill=None):
     if not store.enabled():
         st.markdown('<div class="warnbox">⚠ الحفظ في الريبو مش مفعّل لسه. اكتب عادي — في الآخر تقدر تنزّل الملف '
                     'وتحتفظ بيه، ومفيش حاجة بتضيع.</div>', unsafe_allow_html=True)
+    st.caption(store_diag_line(store))
 
     st.markdown('<div class="sec">بيانات رئيسية</div>', unsafe_allow_html=True)
     st.text_input("كود المنتج *", key="e_product")
@@ -4785,6 +4817,7 @@ def render_new_mold(data, links, store):
     if not store.enabled():
         st.markdown('<div class="warnbox">⚠ الحفظ في الريبو مش مفعّل لسه، فالاسطمبة مش هتتسجل في الدليل. '
                     'تقدر تكمل وتنزّل الـsetting sheet، أو تسجلها في شيت الاسطمبات في الاكسل.</div>', unsafe_allow_html=True)
+    st.caption(store_diag_line(store))
     if store.enabled() and dropped_secret_chars():
         st.caption("تشخيص: اتشال من إعدادات GitHub حرف مش ASCII — %s. الحفظ شغال عادي."
                    % "، ".join("%s: %s" % (k, v) for k, v in dropped_secret_chars().items()))
@@ -4808,7 +4841,7 @@ def render_new_mold(data, links, store):
             if ok:
                 st.success("اتسجلت الاسطمبة %s." % code.strip())
             else:
-                st.error("الحفظ فشل: %s" % err)
+                st.error("الحفظ فشل: %s — %s" % (_LAST_GH.get("status") or "؟", err))
         else:
             st.session_state["nm_saved"] = True
 
@@ -4839,7 +4872,7 @@ def render_new_mold(data, links, store):
             if ok:
                 st.success("اتسجلت الخامة %s." % mc.strip())
             else:
-                st.error("الحفظ فشل: %s" % err)
+                st.error("الحفظ فشل: %s — %s" % (_LAST_GH.get("status") or "؟", err))
         else:
             st.warning("الحفظ مش مفعّل، فمش هتتسجل في الدليل.")
 
@@ -4899,7 +4932,7 @@ def render_entry(data, links, store):
                 st.button("افتح الإعداد", key="entry_open", width="stretch",
                           on_click=go, args=("setup", rec["setup_id"]))
             else:
-                st.error("الحفظ فشل: %s" % err)
+                st.error("الحفظ فشل: %s — %s" % (_LAST_GH.get("status") or "؟", err))
                 for m in imgerrs:
                     st.warning(m)
         else:
@@ -5130,6 +5163,7 @@ def render_new_part(data, links, store):
     if not store.enabled():
         st.markdown('<div class="warnbox">⚠ الحفظ في الريبو مش مفعّل لسه — اكتب عادي وهتقدر تنزّل اللي كتبته.</div>',
                     unsafe_allow_html=True)
+    st.caption(store_diag_line(store))
     st.text_input("العميل / Vendor", key="np_vendor")
     st.text_input("اسم الجزء", key="np_name")
     st.text_input("كود الجزء", key="np_code")
@@ -5153,7 +5187,7 @@ def render_new_part(data, links, store):
             if ok:
                 st.success("تم حفظ الجزء.")
             else:
-                st.error("الحفظ فشل: %s" % msg)
+                st.error("الحفظ فشل: %s — %s" % (_LAST_GH.get("status") or "؟", msg))
 
 
 def render_print_page(data, links):
