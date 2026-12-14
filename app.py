@@ -3584,12 +3584,20 @@ def empty_data():
             "settings_state": {}, "review_flags": [], "source_file": "", "built_at": ""}
 
 
+_INVISIBLE = "\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff"
+
+
+def _clean_secret(v):
+    """بيشيل الحروف المخفية (علامات الاتجاه والعرض الصفري) اللي بتتلزق مع النسخ من الشات."""
+    return "".join(ch for ch in str(v) if ch not in _INVISIBLE).strip()
+
+
 def _secret(key, default=""):
     try:
         v = st.secrets[key]
     except Exception:
         v = default
-    return str(v).strip() if v is not None else default
+    return _clean_secret(v) if v is not None else default
 
 
 def app_password():
@@ -3656,6 +3664,8 @@ def _ghp(path):
 
 def _gh(method, url, token, payload=None):
     """طلب واحد لـ GitHub API بـ urllib (من غير مكتبات زيادة). بيرجع (status, json)."""
+    # أي حرف مش ASCII في العنوان (زي علامة اتجاه مخفية جوه اسم الريبو) بيوقف urllib
+    url = urllib.parse.quote(url, safe=":/?#[]@!$&'()*+,;=%")
     req = urllib.request.Request(url, method=method)
     req.add_header("Authorization", "Bearer " + token)
     req.add_header("Accept", "application/vnd.github+json")
@@ -3674,6 +3684,8 @@ def _gh(method, url, token, payload=None):
             return e.code, json.loads(e.read().decode("utf-8") or "{}")
         except Exception:
             return e.code, {}
+    except UnicodeEncodeError:
+        return 0, {"message": "اسم الريبو أو المسار فيه حرف مخفي (علامة اتجاه) — شيله من secrets"}
     except Exception as e:
         return 0, {"message": type(e).__name__}
 
