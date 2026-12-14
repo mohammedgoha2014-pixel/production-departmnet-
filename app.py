@@ -4689,7 +4689,7 @@ def entry_form(data, links, store, prefill=None):
                 st.text_input("قيمة 2", key="e_g_%d_v2" % i, label_visibility="collapsed", placeholder="قيمة 2")
         st.text_area("الباقي (G13 - G35) — سطر لكل بند، مثال: G13 A 0.5 1.2", key="e_g_rest", height=90)
         st.text_area("ملاحظات الفالفات", key="e_acceptance_notes", height=80)
-        st.markdown('<div class="sub">صور الفالفات (10 صور — صورة وتعليق)</div>', unsafe_allow_html=True)
+        st.markdown('<div class="sub">معايير قبول الجودة للمنتج</div>', unsafe_allow_html=True)
         st.caption("الصورة بتتصغر لوحدها قبل الحفظ (تحت 480 كيلوبايت).")
         for i in range(1, 11):
             st.markdown('<div class="sub">صورة %d</div>' % i, unsafe_allow_html=True)
@@ -4955,12 +4955,16 @@ def render_new_mold(data, links, store):
         if not code.strip():
             st.error("اكتب كود الاسطمبة الأول.")
         elif store.enabled():
-            ok, err = store.add("molds", mold_record(code.strip(), client.strip(), product.strip(),
-                                                     machine.strip(), notes.strip()))
-            if ok:
-                st.success("اتسجلت الاسطمبة %s." % code.strip())
+            _clash = _triple_clash(store, code.strip(), "", "")
+            if _clash:
+                _triple_refusal(_clash, code.strip(), "", "")
             else:
-                st.error("الحفظ فشل: %s — %s" % (_LAST_GH.get("status") or "؟", err))
+                ok, err = store.add("molds", mold_record(code.strip(), client.strip(), product.strip(),
+                                                         machine.strip(), notes.strip()))
+                if ok:
+                    st.success("اتسجلت الاسطمبة %s." % code.strip())
+                else:
+                    st.error("الحفظ فشل: %s — %s" % (_LAST_GH.get("status") or "؟", err))
         else:
             st.session_state["nm_saved"] = True
 
@@ -5032,6 +5036,53 @@ def _followup_save(store, kind, key_label, rec, ok_msg):
         st.error("الحفظ فشل: %s — %s" % (_LAST_GH.get("status") or "؟", err))
 
 
+def _triples_in_store(store):
+    """كل (كود اسطمبة, كود خامة, كود ماستر باتش) المسجلة في الدليل."""
+    out = []
+    if not store.enabled():
+        return out
+    try:
+        doc = store.read()
+    except Exception:
+        return out
+    for m in doc.get("molds") or []:
+        pairs = {norm(k): v for k, v in (m.get("_pairs") or [])}
+        out.append({"kind": "mold", "code": m.get("mold_code", ""),
+                    "material": pairs.get(norm("الخامة"), ""),
+                    "mb": pairs.get(norm("كود الماستر باتش"), ""),
+                    "machine": pairs.get(norm("الماكينة"), ""),
+                    "client": m.get("client", "")})
+    for m in doc.get("mold_materials") or []:
+        mats = m.get("material") or {}
+        out.append({"kind": "material", "code": m.get("mold_code", ""),
+                    "material": mats.get("كود الخامة", ""),
+                    "mb": mats.get("كود الماستر باتش", ""),
+                    "machine": m.get("machine", ""), "client": m.get("client", "")})
+    return out
+
+
+def _triple_clash(store, code, material, mb):
+    """يرجّع السجل الموجود اللي بنفس (اسطمبة, خامة, ماستر باتش) لو فيه."""
+    c, m, b = norm(code), norm(material), norm(mb)
+    if not c:
+        return None
+    for r in _triples_in_store(store):
+        if norm(r.get("code", "")) == c and norm(r.get("material", "")) == m and norm(r.get("mb", "")) == b:
+            return r
+    return None
+
+
+def _triple_refusal(clash, code, material, mb):
+    """رسالة الرفض + زرار يفتح السجل الموجود."""
+    st.error("الاسطمبة **%s** مسجلة بالفعل بنفس الخامة (%s) ونفس الماستر باتش (%s).\n\n"
+             "لازم يكون فيهم واحد مختلف: غيّر كود الخامة أو كود الماستر باتش، أو افتح السجل الموجود وعدّله."
+             % (code or "—", material or "غير مسجل", mb or "غير مسجل"))
+    if clash:
+        nav_button("افتح السجل الموجود (ماكينة %s)" % (clash.get("machine") or "غير مسجل"), "moldspecs",
+                   "%s|%s|%s|%s" % (code, clash.get("machine", ""), "", clash.get("client", "")),
+                   "clash_open_" + code_key(code) + "_" + norm(clash.get("machine", "")))
+
+
 def render_mold_specs(data, links, store, pre=None):
     """بعد تسجيل الاسطمبة: مواصفاتها الفنية، والخامة، والـsetting sheet — كل واحد لوحده.
 
@@ -5048,6 +5099,7 @@ def render_mold_specs(data, links, store, pre=None):
     st.markdown('<div class="info">تلات خطوات: مواصفات الاسطمبة، الخامة، الـsetting sheet. كل خطوة بتتحفظ لوحدها، '
                 'وتقدر تسيب اللي مش معاك دلوقتي وترجع تكمله بعدين من نفس الصفحة. ملفات الإكسل مش بتتعدل.</div>',
                 unsafe_allow_html=True)
+    st.caption("قاعدة التسجيل: ممنوع نفس الاسطمبة بنفس الخامة ونفس الماستر باتش — لازم واحد منهم يختلف.")
 
     # 1) مواصفات الاسطمبة
     with st.expander("1) مواصفات الاسطمبة الفنية (%d خانة)" % len(MOLD_FIELDS), expanded=True):
@@ -5094,8 +5146,14 @@ def render_mold_specs(data, links, store, pre=None):
             elif not mats:
                 st.warning("مفيش أي خانة مكتوبة — اكتب حاجة أو سيب الخطوة دي وروح للتالية.")
             else:
-                _followup_save(store, "mold_materials", "الخامة", rec,
-                               "اتحفظت خامة الاسطمبة %s (%d خانة)." % (code, len(mats)))
+                _mat = mats.get("كود الخامة", "")
+                _mb = mats.get("كود الماستر باتش", "")
+                _clash = _triple_clash(store, code, _mat, _mb)
+                if _clash:
+                    _triple_refusal(_clash, code, _mat, _mb)
+                else:
+                    _followup_save(store, "mold_materials", "الخامة", rec,
+                                   "اتحفظت خامة الاسطمبة %s (%d خانة)." % (code, len(mats)))
 
     # 3) الـsetting sheet
     with st.expander("3) الـsetting sheet (%d خانة)" % len(SETTING_FIELDS)):
