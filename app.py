@@ -3728,24 +3728,79 @@ def _store_read(repo, path, branch, token):
 
 
 _LAST_GH = {}
+_GH_NAMES = {
+    "token": ["GH_TOKEN", "GITHUB_TOKEN", "GH_PAT", "GITHUB_PAT", "TOKEN", "PAT"],
+    "repo": ["GH_REPO", "GITHUB_REPO", "REPO"],
+    "branch": ["GH_BRANCH", "GITHUB_BRANCH", "BRANCH"],
+    "path": ["GH_STORE_PATH", "STORE_PATH", "GH_PATH"],
+    "imgdir": ["GH_IMAGES_PATH", "IMAGES_PATH"],
+}
+_GH_SOURCE = {}
+
+
+def _secrets_map():
+    out = {}
+    try:
+        keys = list(st.secrets.keys())
+    except Exception:
+        return out
+    for k in keys:
+        try:
+            out[str(k)] = st.secrets[k]
+        except Exception:
+            pass
+    return out
+
+
+def secret_keys_seen():
+    """أسماء مفاتيح secrets بس (من غير أي قيمة) — للتشخيص."""
+    return sorted(_secrets_map().keys())
+
+
+def _gh_secret(kind):
+    """بيقري إعداد GitHub بأي اسم معقول كتبه: GH_TOKEN / GITHUB_TOKEN / token، أو جوه [github]."""
+    names = _GH_NAMES.get(kind) or []
+    m = _secrets_map()
+    flat = {str(k).upper(): v for k, v in m.items()}
+    for n in names:
+        v = flat.get(n)
+        if isinstance(v, str) and v.strip():
+            clean, dropped = _ascii_only(v)
+            if dropped:
+                _DROPPED[n] = " ".join("U+%04X" % ord(c) for c in dict.fromkeys(dropped))
+            _GH_SOURCE[kind] = n
+            return clean
+    for sec in m:
+        node = m.get(sec)
+        if not hasattr(node, "get"):
+            continue
+        if str(sec).lower() not in ("github", "gh", "git", "repo"):
+            continue
+        for n in names:
+            for kk in (n.lower(), n, n.upper()):
+                try:
+                    v = node.get(kk)
+                except Exception:
+                    v = None
+                if isinstance(v, str) and v.strip():
+                    clean, dropped = _ascii_only(v)
+                    label = "%s.%s" % (sec, kk)
+                    if dropped:
+                        _DROPPED[label] = " ".join("U+%04X" % ord(c) for c in dict.fromkeys(dropped))
+                    _GH_SOURCE[kind] = label
+                    return clean
+    return ""
 
 
 class Store:
     """التخزين: ملف JSON صغير في الريبو. لو GH_TOKEN أو GH_REPO مش متظبطين، الحفظ مقفول والباقي شغال."""
 
     def __init__(self):
-        # بنسجّل الخام قبل التنضيف، عشان نعرف نفرّق بين "مش متظبط" و"اتشال منه حرف"
-        self.raw = {}
-        for _k in ("GH_TOKEN", "GH_REPO"):
-            try:
-                self.raw[_k] = str(st.secrets[_k])
-            except Exception:
-                self.raw[_k] = ""
-        self.token = _secret("GH_TOKEN")
-        self.repo = _secret("GH_REPO")
-        self.branch = _secret("GH_BRANCH", "main") or "main"
-        self.path = _secret("GH_STORE_PATH", STORE_DEFAULT) or STORE_DEFAULT
-        self.imgdir = _secret("GH_IMAGES_PATH", "images") or "images"
+        self.token = _gh_secret("token")
+        self.repo = _gh_secret("repo")
+        self.branch = _gh_secret("branch") or "main"
+        self.path = _gh_secret("path") or STORE_DEFAULT
+        self.imgdir = _gh_secret("imgdir") or "images"
 
     def enabled(self):
         return bool(self.token and self.repo)
@@ -3858,13 +3913,13 @@ class Store:
 def store_diag_line(store=None):
     """سطر واحد بالعربي: الحفظ مفعّل ولا مقفول وليه، وآخر رد من GitHub لو في."""
     st_ = store or get_store()
-    missing = [k for k in ("GH_TOKEN", "GH_REPO") if not st_.raw.get(k, "").strip()]
+    missing = [lbl for lbl, val in (("التوكن", st_.token), ("اسم الريبو", st_.repo)) if not val]
     if missing:
-        return "الحفظ مقفول: %s مش متظبط في secrets التطبيق." % " و ".join(missing)
-    if not st_.enabled():
-        return ("الحفظ مقفول: القيمة اللي في secrets فاضية بعد التنضيف (%s)."
-                % "، ".join("%s: %s" % (k, v) for k, v in dropped_secret_chars().items()))
-    parts = ["الحفظ مفعّل — ريبو: %s" % st_.repo]
+        seen = "، ".join(secret_keys_seen()) or "مفيش ولا مفتاح"
+        return ("الحفظ مقفول: %s مش موجود في secrets التطبيق. المفاتيح اللي شايفها: %s"
+                % (" و ".join(missing), seen))
+    parts = ["الحفظ مفعّل — ريبو: %s%s"
+             % (st_.repo, (" (من %s)" % _GH_SOURCE["repo"]) if _GH_SOURCE.get("repo") else "")]
     if dropped_secret_chars():
         parts.append("اتشال حرف مش ASCII من: %s"
                      % "، ".join("%s %s" % (k, v) for k, v in dropped_secret_chars().items()))
