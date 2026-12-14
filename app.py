@@ -3462,6 +3462,10 @@ def render_record(data, links):
             render_mold(data, links, m)
         else:
             st.warning("مش لاقي الاسطمبة دي.")
+    elif kind == "moldspecs":
+        bits = (key.split("|") + ["", "", "", ""])[:4]
+        render_mold_specs(data, links, get_store(),
+                          {"mold": bits[0], "machine": bits[1], "product": bits[2], "client": bits[3]})
     elif kind == "part":
         p = next((x for x in data["parts"] if x.get("part_code", "") + "|" + str(x.get("_row")) == key), None)
         if p:
@@ -5025,9 +5029,12 @@ def _followup_save(store, kind, key_label, rec, ok_msg):
         st.error("الحفظ فشل: %s — %s" % (_LAST_GH.get("status") or "؟", err))
 
 
-def render_mold_specs(data, links, store):
-    """بعد تسجيل الاسطمبة: مواصفاتها الفنية، والخامة، والـsetting sheet — كل واحد لوحده."""
-    pre = st.session_state.get("entry_prefill") or {}
+def render_mold_specs(data, links, store, pre=None):
+    """بعد تسجيل الاسطمبة: مواصفاتها الفنية، والخامة، والـsetting sheet — كل واحد لوحده.
+
+    الوحدة هي (كود الاسطمبة + رقم الماكينة)، فالصفحة بتتفتح لكل ماكينة لوحدها.
+    """
+    pre = pre or st.session_state.get("entry_prefill") or {}
     code = (pre.get("mold") or "").strip()
     client = (pre.get("client") or "").strip()
     product = (pre.get("product") or "").strip()
@@ -6164,8 +6171,22 @@ def _mold_ready(data, code):
     return False
 
 
+def _mold_entry_fields(m):
+    """(ماكينة, منتج, خامة) من سجل اسطمبة اتسجل من الموبايل."""
+    pairs = {}
+    for k, v in (m.get("_pairs") or []):
+        pairs[norm(k)] = v
+    mach = pairs.get(norm("الماكينة")) or m.get("machine") or ""
+    prod = pairs.get(norm("كود المنتج")) or m.get("product") or ""
+    mat = pairs.get(norm("الخامة")) or m.get("material") or ""
+    return str(mach).strip(), str(prod).strip(), str(mat).strip()
+
+
 def _menu_molds(data, links):
-    """قايمة الاسطمبات: حصر بالعدد لكل عميل فوق، وتحته قايمة الاسطمبات بنفس شكل قايمة المكن."""
+    """قايمة الاسطمبات: العميل الأول، وتحت كل اسطمبة المكن اللي بتشتغل عليها.
+
+    الوحدة هي (كود الاسطمبة + رقم الماكينة): كل ماكينة ليها setting sheet ومواصفات وخامة لوحدها.
+    """
     rows = data.get("molds") or []
     if not rows:
         st.markdown('<div class="info">مفيش اسطمبات مسجلة لسه.</div>', unsafe_allow_html=True)
@@ -6187,18 +6208,62 @@ def _menu_molds(data, links):
         idx = opts.index(pick) - 1
         shown = clients[order[idx]] if 0 <= idx < len(order) else rows
     shown = filter_rows(shown, ["mold_code", "client"], q)
-    st.caption("%d اسطمبة" % len(shown))
-    ready = 0
+
+    groups, gorder = {}, []
     for m in shown:
-        parts = len(links["parts_by_mold"].get(code_key(m.get("mold_code", "")), []))
-        ok = _mold_ready(data, m.get("mold_code", ""))
-        if ok:
-            ready += 1
-        mark = ":green[**OK**]" if ok else ":red[**NO**]"
-        label = "%s · 🧱 %s — %s · %d جزء" % (mark, m.get("mold_code", ""), m.get("client", "غير مسجل"), parts)
-        nav_button(label, "mold", m.get("mold_code", ""), "mlo_" + code_key(m.get("mold_code", "")))
-    st.caption("OK بالأخضر = ليها setting sheet والمنتج بتاعها فيه SOP منتج متسجل. NO بالأحمر = ناقص واحد منهم. "
-               "من %d اسطمبة معروضة، %d جاهزة." % (len(shown), ready))
+        k = code_key(m.get("mold_code", ""))
+        if k not in groups:
+            groups[k] = []
+            gorder.append(k)
+        groups[k].append(m)
+    st.caption("%d اسطمبة · %d سطر مسجل" % (len(gorder), len(shown)))
+
+    setups = data.get("setups") or []
+    for k in gorder:
+        recs = groups[k]
+        base = next((r for r in recs if r.get("source") != "تسجيل من الموبايل"), recs[0])
+        code = base.get("mold_code", "")
+        client = base.get("client", "")
+        parts = len(links["parts_by_mold"].get(k, []))
+        ok = _mold_ready(data, code)
+        mark = ('<span style="color:#166534;font-weight:700">OK</span>' if ok
+                else '<span style="color:#b91c1c;font-weight:700">NO</span>')
+        st.markdown('<div class="sec">%s · &#129521; %s — %s · %d جزء</div>'
+                    % (mark, esc(code), esc(client or "غير مسجل"), parts), unsafe_allow_html=True)
+        entries = [r for r in recs if r.get("source") == "تسجيل من الموبايل"]
+        by_machine, morder = {}, []
+        for r in entries:
+            mach, prod, mat = _mold_entry_fields(r)
+            key = norm(mach) or "؟"
+            if key not in by_machine:
+                by_machine[key] = []
+                morder.append(key)
+            by_machine[key].append((mach, prod, mat))
+        prods = {}
+        for key in morder:
+            lst = by_machine[key]
+            mach, prod, mat = lst[-1]
+            if prod:
+                prods[norm(prod)] = prod
+            n = len(lst)
+            has_setup = any(norm(x.get("mold_id", "")) == norm(code) and norm(x.get("machine_id", "")) == norm(mach)
+                            for x in setups)
+            sheet = ":green[**setting sheet مسجل**]" if has_setup else ":orange[**setting sheet لسه**]"
+            bits = [sheet, "ماكينة %s" % (mach or "غير مسجل")]
+            if prod:
+                bits.append("منتج %s" % prod)
+            if mat:
+                bits.append("خامة %s" % mat)
+            if n > 1:
+                bits.append("%d سجل لنفس الماكينة — المعروض الأحدث" % n)
+            nav_button(" · ".join(bits), "moldspecs",
+                       "%s|%s|%s|%s" % (code, mach, prod, client),
+                       "mlo_%s_%s" % (k, key))
+        if len(prods) > 1:
+            st.caption("⚠ نفس الاسطمبة مسجلة بمنتجات مختلفة (%s) — الخامة هي اللي لازم تفرّقهم."
+                       % "، ".join(prods[x] for x in sorted(prods)))
+        nav_button("📄 صفحة الاسطمبة %s" % code, "mold", code, "moldpg_" + k)
+
     with st.expander("جدول الشيت كامل"):
         for sh in ("Beko", "Lg"):
             f = _find_file("Data Of Mold")
@@ -6209,7 +6274,6 @@ def _menu_molds(data, links):
                 continue
             st.markdown('<div class="sec">%s</div>' % esc(sh), unsafe_allow_html=True)
             _file_sheet_view(f, sh, group=False, key_prefix="mo_%s_" % sh)
-
 
 def _menu_equipment(data, links):
     """معدات قسم الخامة: قوايم الكسارات والـshredders والـmixers من ملف CRUSHER."""
