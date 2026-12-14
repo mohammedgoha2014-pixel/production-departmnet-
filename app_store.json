@@ -56,5 +56,20 @@
    "source": "تسجيل من الموبايل",
    "_row": null
   }
+ ],
+ "materials": [
+  {
+   "resin_code": "010-12645",
+   "resin_type": "ABS",
+   "dry_hours": "2",
+   "dry_temp": "70",
+   "scrap_pct": "25%",
+   "mb_code": "",
+   "mb_color": "",
+   "mb_pct": "",
+   "mix_code": "",
+   "source": "تسجيل من الموبايل",
+   "_row": null
+  }
  ]
 }
