@@ -3107,6 +3107,32 @@ def render_steps(steps, key):
                 st.image(p, width="stretch")
 
 
+def run_sop_saved(s):
+    """SOP للتشغيل اللي اتكتب في الفورم: ملاحظات وصور، بترجع زي ما اتحفظت."""
+    notes = {int(x.get("n") or 0): x.get("note", "") for x in (s.get("run_sop") or [])}
+    imgs = {im.get("slot"): im for im in (s.get("images") or [])
+            if str(im.get("slot", "")).startswith("run_")}
+    rows = [(i, notes.get(i, ""), imgs.get("run_%d" % i)) for i in range(1, 11)]
+    rows = [r for r in rows if r[1] or r[2]]
+    if not rows:
+        return
+    st.markdown('<div class="sec">SOP للتشغيل (%d)</div>' % len(rows), unsafe_allow_html=True)
+    _st = get_store()
+    for i, note, im in rows:
+        st.markdown('<div class="step"><div class="top"><span class="step-no">%d</span></div>'
+                    '<div class="tx">%s</div></div>'
+                    % (i, esc(note) or '<span class="unrec">بدون نص</span>'), unsafe_allow_html=True)
+        if im:
+            raw = _st.get_image(im.get("path", ""))
+            if raw:
+                try:
+                    st.image(raw, width="stretch")
+                except Exception:
+                    st.caption("الصورة مش مقروءة (%s)" % im.get("path", ""))
+            else:
+                st.caption("الصورة مش متاحة دلوقتي (%s)" % im.get("path", ""))
+
+
 def bundle_sections(s):
     for sop in s.get("sops", []):
         n = sum(len(t["steps"]) for t in sop["tables"])
@@ -3236,7 +3262,10 @@ def render_setup(data, links, s):
             raw = _st.get_image(im.get("path", ""))
             cap = " — ".join(x for x in [im.get("label", ""), im.get("comment", "")] if x)
             if raw:
-                st.image(raw, caption=cap, width=300)
+                try:
+                    st.image(raw, caption=cap, width=300)
+                except Exception:
+                    st.caption("%s: الصورة مش مقروءة (%s)" % (cap or "صورة", im.get("path", "")))
             else:
                 st.caption("%s: الصورة مش متاحة دلوقتي (%s)" % (cap or "صورة", im.get("path", "")))
 
@@ -3284,6 +3313,7 @@ def render_setup(data, links, s):
         params_table(s["params"])
     else:
         st.markdown('<div class="info">مفيش بارامترات مسجلة للإعداد ده في شيت parameters.</div>', unsafe_allow_html=True)
+    run_sop_saved(s)
     bundle_sections(s)
     checklist_section(data.get("settings_state") or {}, sid)
 
@@ -3619,6 +3649,11 @@ def admin_login_box():
                 st.error("كلمة السر غلط.")
 
 
+def _ghp(path):
+    """مسار الملف في الريبو — لازم يتشفّر، لأن أسماء الإعدادات فيها مسافات."""
+    return urllib.parse.quote(str(path), safe="/")
+
+
 def _gh(method, url, token, payload=None):
     """طلب واحد لـ GitHub API بـ urllib (من غير مكتبات زيادة). بيرجع (status, json)."""
     req = urllib.request.Request(url, method=method)
@@ -3645,7 +3680,7 @@ def _gh(method, url, token, payload=None):
 
 @st.cache_data(ttl=120, show_spinner=False)
 def _store_read(repo, path, branch, token):
-    code, res = _gh("GET", "https://api.github.com/repos/%s/contents/%s?ref=%s" % (repo, path, branch), token)
+    code, res = _gh("GET", "https://api.github.com/repos/%s/contents/%s?ref=%s" % (repo, _ghp(path), branch), token)
     if code == 404:
         return {}
     if code != 200:
@@ -3680,7 +3715,7 @@ class Store:
     def write(self, doc):
         if not self.enabled():
             return False, "الحفظ مش مفعّل"
-        url = "https://api.github.com/repos/%s/contents/%s" % (self.repo, self.path)
+        url = "https://api.github.com/repos/%s/contents/%s" % (self.repo, _ghp(self.path))
         code, cur = _gh("GET", url + "?ref=" + self.branch, self.token)
         body = {"message": "app: حفظ من الموبايل %s" % datetime.now().strftime("%Y-%m-%d %H:%M"),
                 "branch": self.branch,
@@ -3745,7 +3780,7 @@ class Store:
         """يحفظ صورة في مجلد الصور في نفس الريبو."""
         if not self.enabled():
             return False, "الحفظ مش مفعّل (GH_TOKEN / GH_REPO)"
-        url = "https://api.github.com/repos/%s/contents/%s" % (self.repo, path)
+        url = "https://api.github.com/repos/%s/contents/%s" % (self.repo, _ghp(path))
         body = {"message": "app: صورة %s" % path.split("/")[-1], "branch": self.branch,
                 "content": base64.b64encode(data).decode()}
         try:
@@ -3766,7 +3801,7 @@ class Store:
             return None
         try:
             code, res = _gh("GET", "https://api.github.com/repos/%s/contents/%s?ref=%s"
-                            % (self.repo, path, self.branch), self.token)
+                            % (self.repo, _ghp(path), self.branch), self.token)
             if code == 200 and isinstance(res, dict) and res.get("content"):
                 return base64.b64decode(res["content"])
         except Exception:
@@ -3827,6 +3862,7 @@ def setup_record(data, head, params):
                 "status": head.get("status", ""), "status_norm": norm(head.get("status", "")),
                 "approved_by": "", "approved_date": "", "sop_ref": "", "notes": head.get("notes", ""),
                 "_row": None, "params": params, "sops": [], "report": [],
+                "run_sop": head.get("run_sop") or [],
                 "source": "تسجيل من الموبايل", "form_note": []})
     return rec
 
@@ -3877,6 +3913,12 @@ def entry_images():
             out.append({"slot": "acc_%d" % i, "label": "صورة فالفات %d" % i,
                         "comment": _s(st.session_state.get("e_acc_cmt_%d" % i))[:300],
                         "data": f.getvalue()})
+    for i in range(1, 11):
+        f = st.session_state.get("e_run_img_%d" % i)
+        if f is not None:
+            out.append({"slot": "run_%d" % i, "label": "SOP للتشغيل — ملاحظة %d" % i,
+                        "comment": _s(st.session_state.get("e_run_note_%d" % i))[:300],
+                        "data": f.getvalue()})
     return out
 
 
@@ -3911,6 +3953,8 @@ def clear_entry_images():
     for i in range(1, 11):
         try:
             st.session_state.pop("e_acc_img_%d" % i, None)
+            st.session_state.pop("e_run_img_%d" % i, None)
+            st.session_state.pop("e_run_note_%d" % i, None)
         except Exception:
             pass
 
@@ -4467,6 +4511,12 @@ def entry_form(data, links, store, prefill=None):
             st.markdown('<div class="sub">صورة %d</div>' % i, unsafe_allow_html=True)
             st.text_input("تعليق الصورة %d" % i, key="e_acc_cmt_%d" % i)
             st.file_uploader("اختر صورة %d" % i, type=IMG_TYPES, key="e_acc_img_%d" % i)
+    with st.expander("SOP للتشغيل (10 ملاحظات وصور — اختياري)"):
+        st.caption("كل ملاحظة صورة واحدة. سيب اللي مش محتاجه فاضي — الحفظ مش بيقف على عدد، وكل منتج ليه ملاحظاته.")
+        for i in range(1, 11):
+            st.markdown('<div class="sub">ملاحظة %d</div>' % i, unsafe_allow_html=True)
+            st.text_input("ملاحظة التشغيل %d" % i, key="e_run_note_%d" % i)
+            st.file_uploader("صورة %d (اختياري)" % i, type=IMG_TYPES, key="e_run_img_%d" % i)
     with st.expander("تغييرات الباراميتر"):
         st.caption("كل تغيير: السبب + صورة لو محتاج.")
         st.text_area("سبب التغيير 1", key="e_reason", height=70)
@@ -4496,6 +4546,10 @@ def entry_form(data, links, store, prefill=None):
               "valve_gate", "coil_count", "cavities", "weight_g", "drying_hrs"):
         head[k] = _s(st.session_state.get("e_h_" + k))
     head["product_sop"] = (st.session_state.get("e_h_product_sop") or "").strip()
+    # SOP للتشغيل: ملاحظات وصور بيكتبها هو، وكل منتج ليه ملاحظاته
+    head["run_sop"] = [{"n": i, "note": _s(st.session_state.get("e_run_note_%d" % i))[:300]}
+                       for i in range(1, 11)
+                       if _s(st.session_state.get("e_run_note_%d" % i))]
     head["tools_required"] = (st.session_state.get("e_h_tools_required") or "").strip()
     _wc = st.session_state.get("e_h_workers_count")
     head["workers_count"] = str(int(_wc)) if _wc else ""
