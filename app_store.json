@@ -265,6 +265,19 @@
    "mix_code": "",
    "source": "تسجيل من الموبايل",
    "_row": null
+  },
+  {
+   "resin_code": "9767039",
+   "resin_type": "ABS",
+   "dry_hours": "2",
+   "dry_temp": "70",
+   "scrap_pct": "25%",
+   "mb_code": "No",
+   "mb_color": "",
+   "mb_pct": "No",
+   "mix_code": "",
+   "source": "تسجيل من الموبايل",
+   "_row": null
   }
  ],
  "setups": [
