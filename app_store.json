@@ -304,6 +304,19 @@
    "mix_code": "",
    "source": "تسجيل من الموبايل",
    "_row": null
+  },
+  {
+   "resin_code": "9732070",
+   "resin_type": "HIPS",
+   "dry_hours": "No",
+   "dry_temp": "No",
+   "scrap_pct": "25%",
+   "mb_code": "No",
+   "mb_color": "",
+   "mb_pct": "No",
+   "mix_code": "",
+   "source": "تسجيل من الموبايل",
+   "_row": null
   }
  ],
  "setups": [
