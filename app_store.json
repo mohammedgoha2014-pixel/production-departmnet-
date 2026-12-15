@@ -343,6 +343,19 @@
    "mix_code": "",
    "source": "تسجيل من الموبايل",
    "_row": null
+  },
+  {
+   "resin_code": "MT-0092",
+   "resin_type": "POM S90",
+   "dry_hours": "No",
+   "dry_temp": "No",
+   "scrap_pct": "25%",
+   "mb_code": "No",
+   "mb_color": "",
+   "mb_pct": "No",
+   "mix_code": "",
+   "source": "تسجيل من الموبايل",
+   "_row": null
   }
  ],
  "setups": [
