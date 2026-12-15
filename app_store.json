@@ -226,6 +226,19 @@
    "mix_code": "",
    "source": "تسجيل من الموبايل",
    "_row": null
+  },
+  {
+   "resin_code": "0103-013095",
+   "resin_type": "DBM",
+   "dry_hours": "1",
+   "dry_temp": "70",
+   "scrap_pct": "25%",
+   "mb_code": "No",
+   "mb_color": "",
+   "mb_pct": "No",
+   "mix_code": "",
+   "source": "تسجيل من الموبايل",
+   "_row": null
   }
  ],
  "setups": [
