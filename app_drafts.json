@@ -3,10 +3,10 @@
   {
    "id": "dde406221",
    "kind": "entry",
-   "step": "الحركات — الكور للخلف (core backward)",
+   "step": "الحركات — الكور للأمام (core forward)",
    "title": "2 · MDQ65877102 · 17/12/2026",
    "updated": "2026-12-17 09:16",
-   "rev": 16,
+   "rev": 17,
    "data": {
     "e_mold_open_speed_4": 100.0,
     "e_material": "RAA31426452",
@@ -63,7 +63,7 @@
     "e_reason": "",
     "e_mold_open_position_1": 0.0,
     "e_h_material_type": "GS CALTEX PP MT42BK RESIN PP",
-    "e_delay_core_fwd": 1.14,
+    "e_delay_core_fwd": 1.4,
     "e_startup": "",
     "e_acc_cmt_3": "",
     "e_g_1_v1": "",
