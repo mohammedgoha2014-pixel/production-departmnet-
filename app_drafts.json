@@ -6,7 +6,7 @@
    "step": "بيانات التشغيل — الاسطمبة والخامة",
    "title": "2 · MDQ65877102 · 17/12/2026",
    "updated": "2026-12-17 09:11",
-   "rev": 6,
+   "rev": 7,
    "data": {
     "e_material": "RAA31426452",
     "e_n_ejector_bwd": 1,
@@ -91,7 +91,7 @@
     "e_water_notes": "",
     "e_n_suck_back": 1,
     "e_client": "LG",
-    "e_h_robot_time": "6.66",
+    "e_h_robot_time": "14.3",
     "e_water_src": "",
     "e_run_note_2": "",
     "e_h_clamp_force": "650",
