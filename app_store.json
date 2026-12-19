@@ -10260,5 +10260,115 @@
     }
    ]
   }
+ ],
+ "deleted_setups": [
+  {
+   "sig": "base assycabinet aan30010002.xlsx|setting sheet|mam 627446 @ 47||47|mam 627446",
+   "setup_id": "MAM 627446 @ 47",
+   "source": "Base AssyCabinet AAN30010002.xlsx",
+   "machine_id": "47",
+   "mold_id": "MAM 627446",
+   "product_id": "",
+   "date": "25/11/2026",
+   "status": "",
+   "deleted_at": "19/12/2026 20:15",
+   "deleted_by": "محمد"
+  },
+  {
+   "sig": "base assycabinet raa34666401.xlsx|setting sheet|mam 65990902 @ 44||44|mam 65990902",
+   "setup_id": "MAM 65990902 @ 44",
+   "source": "Base AssyCabinet RAA34666401.xlsx",
+   "machine_id": "44",
+   "mold_id": "MAM 65990902",
+   "product_id": "",
+   "date": "24/11/2026",
+   "status": "",
+   "deleted_at": "19/12/2026 20:15",
+   "deleted_by": "محمد"
+  },
+  {
+   "sig": "base capinet aan6609103.xlsx|setting sheet|3040er00040 @ 36||36|3040er00040",
+   "setup_id": "3040er00040 @ 36",
+   "source": "Base capinet AAN6609103.xlsx",
+   "machine_id": "36",
+   "mold_id": "3040er00040",
+   "product_id": "",
+   "date": "24/11/2026",
+   "status": "",
+   "deleted_at": "19/12/2026 20:15",
+   "deleted_by": "محمد"
+  },
+  {
+   "sig": "base_tub (inner).xlsx|setting sheet|vb-t25 @ 37||37|vb-t25",
+   "setup_id": "VB-T25 @ 37",
+   "source": "Base_Tub (Inner).xlsx",
+   "machine_id": "37",
+   "mold_id": "VB-T25",
+   "product_id": "",
+   "date": "25/11/2026",
+   "status": "",
+   "deleted_at": "19/12/2026 20:15",
+   "deleted_by": "محمد"
+  },
+  {
+   "sig": "décor plate (top) (raa34096601).xlsx|setting sheet|23lgc006 @ 30||30|23lgc006",
+   "setup_id": "23LGC006 @ 30",
+   "source": "Décor plate (top) (RAA34096601).xlsx",
+   "machine_id": "30",
+   "mold_id": "23LGC006",
+   "product_id": "",
+   "date": "24/11/2026",
+   "status": "",
+   "deleted_at": "19/12/2026 20:15",
+   "deleted_by": "محمد"
+  },
+  {
+   "sig": "fram door inner mdq65877102.xlsx|setting sheet|mdq65877102 @ 2||2|mdq65877102",
+   "setup_id": "MDQ65877102 @ 2",
+   "source": "Fram Door Inner MDQ65877102.xlsx",
+   "machine_id": "2",
+   "mold_id": "MDQ65877102",
+   "product_id": "",
+   "date": "26/11/2026",
+   "status": "",
+   "deleted_at": "19/12/2026 20:15",
+   "deleted_by": "محمد"
+  },
+  {
+   "sig": "main injection parameter.xlsx|setting sheet|mam 65990902 @ 44 (main injection parameter.xlsx)||44|mam 65990902",
+   "setup_id": "MAM 65990902 @ 44 (Main injection parameter.xlsx)",
+   "source": "Main injection parameter.xlsx",
+   "machine_id": "44",
+   "mold_id": "MAM 65990902",
+   "product_id": "",
+   "date": "24/11/2026",
+   "status": "",
+   "deleted_at": "19/12/2026 20:15",
+   "deleted_by": "محمد"
+  },
+  {
+   "sig": "inner door mdq65877101.xlsx|setting sheet|mdq65877101 @ 43||43|mdq65877101",
+   "setup_id": "MDQ65877101 @ 43",
+   "source": "inner door MDQ65877101.xlsx",
+   "machine_id": "43",
+   "mold_id": "MDQ65877101",
+   "product_id": "",
+   "date": "24/11/2026",
+   "status": "",
+   "deleted_at": "19/12/2026 20:15",
+   "deleted_by": "محمد"
+  },
+  {
+   "sig": "inner door mdq65877102.xlsx|setting sheet|23lgc007 @ 2||2|23lgc007",
+   "setup_id": "23LGC007 @ 2",
+   "source": "inner door MDQ65877102.xlsx",
+   "machine_id": "2",
+   "mold_id": "23LGC007",
+   "product_id": "",
+   "date": "16/11/2026",
+   "status": "",
+   "deleted_at": "19/12/2026 20:15",
+   "deleted_by": "محمد"
+  }
  ]
 }
