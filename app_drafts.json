@@ -43,6 +43,50 @@
     "nm_spec_قطر_داخلة": ""
    },
    "draft": true
+  },
+  {
+   "id": "d2cffe045",
+   "kind": "mold",
+   "step": "بيانات الاسطمبة والمواصفات",
+   "title": "اسطمبة MAM660179",
+   "updated": "2026-12-20 11:51",
+   "rev": 1,
+   "data": {
+    "nm_spec_الثلاجات": "",
+    "nm_spec_نوع_السخان": "",
+    "nm_spec_نوع_البلوف": "",
+    "nm_spec_وصلات_خارجة": "",
+    "nm_mat_mb": "",
+    "nm_cavities": 1,
+    "nm_spec_سخانات": "",
+    "nm_spec_حساس": "",
+    "nm_spec_قطر_الفلانشة_cm_": "",
+    "nm_spec_ارتفاع_cm_": "",
+    "nm_machine": "37",
+    "nm_spec_طول_cm_": "",
+    "nm_product": "MAM66017906",
+    "nm_mat_dh": "",
+    "nm_mat_type": "",
+    "nm_spec_عرض_cm_": "",
+    "nm_spec_وصلات_داخلة": "",
+    "nm_notes": "كل الماكينة متوصلة chiller ما عدا خط 5 و 6 و7و ١١ غلاية",
+    "nm_product_desc": "Base,Tub(inner)",
+    "nm_client": "Lg",
+    "nm_spec_قطر_نبل_الزيت": "",
+    "nm_spec_قطر_خارجة": "",
+    "nm_mat_code": "",
+    "nm_code": "MAM660179",
+    "nm_mat_mbp": "",
+    "nm_spec_plugs": "",
+    "nm_mat_dt": "",
+    "nm_mat_scrap": "",
+    "nm_spec_طول_الخرطوم_m_": "",
+    "nm_spec_نصف_قطر_Nozzle_mm_": "",
+    "nm_spec_بلوف": "",
+    "nm_spec_طواريد": "",
+    "nm_spec_قطر_داخلة": ""
+   },
+   "draft": true
   }
  ]
 }
