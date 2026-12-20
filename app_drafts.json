@@ -165,6 +165,50 @@
     "e_water_SLIDER_pipe_dia": ""
    },
    "draft": true
+  },
+  {
+   "id": "d42b5d126",
+   "kind": "mold",
+   "step": "بيانات الاسطمبة والمواصفات",
+   "title": "اسطمبة MDQ65877101",
+   "updated": "2026-12-20 09:39",
+   "rev": 1,
+   "data": {
+    "nm_spec_الثلاجات": "",
+    "nm_spec_نوع_السخان": "",
+    "nm_spec_نوع_البلوف": "",
+    "nm_spec_وصلات_خارجة": "",
+    "nm_mat_mb": "",
+    "nm_cavities": 1,
+    "nm_spec_سخانات": "",
+    "nm_spec_حساس": "",
+    "nm_spec_قطر_الفلانشة_cm_": "",
+    "nm_spec_ارتفاع_cm_": "",
+    "nm_machine": "42",
+    "nm_spec_طول_cm_": "",
+    "nm_product": "MDQ65877102",
+    "nm_mat_dh": "",
+    "nm_mat_type": "",
+    "nm_spec_عرض_cm_": "",
+    "nm_spec_وصلات_داخلة": "",
+    "nm_notes": "السخان رقم ١ خاص ب  G3 والسخان رقم ٣ خاص ب G1",
+    "nm_product_desc": "Frame Door(inner)",
+    "nm_client": "Lg",
+    "nm_spec_قطر_نبل_الزيت": "",
+    "nm_spec_قطر_خارجة": "",
+    "nm_mat_code": "",
+    "nm_code": "MDQ65877101",
+    "nm_mat_mbp": "",
+    "nm_spec_plugs": "",
+    "nm_mat_dt": "",
+    "nm_mat_scrap": "",
+    "nm_spec_طول_الخرطوم_m_": "",
+    "nm_spec_نصف_قطر_Nozzle_mm_": "",
+    "nm_spec_بلوف": "",
+    "nm_spec_طواريد": "",
+    "nm_spec_قطر_داخلة": ""
+   },
+   "draft": true
   }
  ]
 }
