@@ -9599,7 +9599,7 @@
      "group": "times",
      "stage": "",
      "param_name": "cooling_time",
-     "value": "30",
+     "value": "25",
      "unit": "s",
      "min": "",
      "max": "",
@@ -9670,160 +9670,6 @@
      "min": "",
      "max": "",
      "sort_order": "68",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "1",
-     "param_name": "SET",
-     "value": "240",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "69",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "1",
-     "param_name": "ACTUAL",
-     "value": "240",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "70",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "2",
-     "param_name": "SET",
-     "value": "235",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "71",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "2",
-     "param_name": "ACTUAL",
-     "value": "235",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "72",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "3",
-     "param_name": "SET",
-     "value": "230",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "73",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "3",
-     "param_name": "ACTUAL",
-     "value": "230",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "74",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "4",
-     "param_name": "SET",
-     "value": "225",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "75",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "4",
-     "param_name": "ACTUAL",
-     "value": "225",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "76",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "5",
-     "param_name": "SET",
-     "value": "220",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "77",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "5",
-     "param_name": "ACTUAL",
-     "value": "220",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "78",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "6",
-     "param_name": "SET",
-     "value": "185",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "79",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "6",
-     "param_name": "ACTUAL",
-     "value": "185",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "80",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "نوزل طويل",
-     "param_name": "SET",
-     "value": "29",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "81",
-     "category": ""
-    },
-    {
-     "group": "heaters",
-     "stage": "نوزل طويل",
-     "param_name": "ACTUAL",
-     "value": "33",
-     "unit": "C",
-     "min": "",
-     "max": "",
-     "sort_order": "82",
      "category": ""
     },
     {
@@ -10036,6 +9882,160 @@
      "category": ""
     },
     {
+     "group": "heaters",
+     "stage": "1",
+     "param_name": "SET",
+     "value": "240",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "69",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "1",
+     "param_name": "ACTUAL",
+     "value": "240",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "70",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "2",
+     "param_name": "SET",
+     "value": "235",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "71",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "2",
+     "param_name": "ACTUAL",
+     "value": "235",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "72",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "3",
+     "param_name": "SET",
+     "value": "230",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "73",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "3",
+     "param_name": "ACTUAL",
+     "value": "230",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "74",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "4",
+     "param_name": "SET",
+     "value": "225",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "75",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "4",
+     "param_name": "ACTUAL",
+     "value": "225",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "76",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "5",
+     "param_name": "SET",
+     "value": "220",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "77",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "5",
+     "param_name": "ACTUAL",
+     "value": "220",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "78",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "6",
+     "param_name": "SET",
+     "value": "185",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "79",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "6",
+     "param_name": "ACTUAL",
+     "value": "185",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "80",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "نوزل طويل",
+     "param_name": "SET",
+     "value": "29",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "81",
+     "category": ""
+    },
+    {
+     "group": "heaters",
+     "stage": "نوزل طويل",
+     "param_name": "ACTUAL",
+     "value": "33",
+     "unit": "C",
+     "min": "",
+     "max": "",
+     "sort_order": "82",
+     "category": ""
+    },
+    {
      "group": "acceptance",
      "stage": "",
      "param_name": "G1 قيمة 1",
@@ -10165,7 +10165,10 @@
     }
    ],
    "source": "تسجيل من الموبايل",
-   "form_note": [],
+   "form_note": [
+    "تعديل بارامتر 2026-12-21 13:47: 1 قيمة اتغيرت — ظبط المقاسات",
+    "اتحدّث بعد الاعتماد — راجع القيم المعتمدة قبل ما تعتمد عليه."
+   ],
    "images": [
     {
      "slot": "acc_5",
@@ -10258,7 +10261,29 @@
      "path": "images/M2-MDQ65877102-10/run_9.jpg",
      "kb": 155
     }
-   ]
+   ],
+   "_pairs": [],
+   "aliases": [],
+   "review_notes": [],
+   "machines": [],
+   "steps": [],
+   "edits": [
+    {
+     "at": "2026-12-21 13:47",
+     "reason": "ظبط المقاسات",
+     "changes": [
+      {
+       "group": "times",
+       "stage": "",
+       "param_name": "cooling_time",
+       "old": "30",
+       "new": "25"
+      }
+     ],
+     "photo": ""
+    }
+   ],
+   "updated": "2026-12-21 13:47"
   },
   {
    "date": "20/12/2026",
