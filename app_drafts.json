@@ -236,10 +236,10 @@
   {
    "id": "d45f9fd90",
    "kind": "entry",
-   "step": "بيانات التشغيل — الماكينة",
+   "step": "بيانات التشغيل — الاسطمبة والخامة",
    "title": "37 · BN63-21468A003 · 22/12/2026",
-   "updated": "2026-12-22 12:12",
-   "rev": 3,
+   "updated": "2026-12-22 12:14",
+   "rev": 4,
    "data": {
     "e_run_note_6": "",
     "e_h_mb_color": "No",
@@ -269,7 +269,7 @@
     "e_notes": "",
     "e_h_mb_pct": "No",
     "e_h_model": "Wintec",
-    "e_h_quality_handling": "",
+    "e_h_quality_handling": "Ahmed Badr",
     "e_h_robot_time": "25.1",
     "e_n_mold_open": 1,
     "e_mold": "BN63-21468A003",
@@ -281,7 +281,7 @@
     "e_acc_cmt_9": "",
     "e_machine": "37",
     "e_water_ثابت_boiler_type": "",
-    "e_h_purge_in_out": "",
+    "e_h_purge_in_out": "10/10",
     "e_g_1_type": "",
     "e_run_note_3": "",
     "e_g_n": 1,
@@ -308,7 +308,7 @@
     "e_water_ثابت_pipe_dia": "",
     "e_t_cycle_time": 40.28,
     "e_water_JAW_boiler_type": "",
-    "e_h_hr_type": "",
+    "e_h_hr_type": "J",
     "e_n_mold_close": 1,
     "e_n_ejector_fwd": 1,
     "e_n_injection": 1,
@@ -331,7 +331,7 @@
     "e_water_JAW_lines": "",
     "e_h_weight_g": "410",
     "e_water_SLIDER_boiler_type": "",
-    "e_h_hot_runner_count": ""
+    "e_h_hot_runner_count": "33"
    },
    "draft": true
   }
