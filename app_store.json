@@ -343,6 +343,41 @@
    "source": "تسجيل من الموبايل",
    "_row": null,
    "product_name": "TOP-DOOR-TOP-COV-D70-AF-BF"
+  },
+  {
+   "mold_code": "BN63-21468A003",
+   "client": "Samsung",
+   "aliases": [],
+   "review_notes": [],
+   "_pairs": [
+    [
+     "كود الاسطمبة",
+     "BN63-21468A003"
+    ],
+    [
+     "العميل",
+     "Samsung"
+    ],
+    [
+     "كود المنتج",
+     "BN63-21468B"
+    ],
+    [
+     "وصف المنتج",
+     "CVR-DECO-58U8000FBABSED18"
+    ],
+    [
+     "الماكينة",
+     "37"
+    ],
+    [
+     "عدد العيون",
+     "4"
+    ]
+   ],
+   "source": "تسجيل من الموبايل",
+   "_row": null,
+   "product_name": "CVR-DECO-58U8000FBABSED18"
   }
  ],
  "materials": [
