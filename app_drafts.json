@@ -232,6 +232,50 @@
     "e_client": "Beko "
    },
    "draft": true
+  },
+  {
+   "id": "deb502106",
+   "kind": "mold",
+   "step": "بيانات الاسطمبة والمواصفات",
+   "title": "اسطمبة BN63-21468A003",
+   "updated": "2026-12-22 10:58",
+   "rev": 1,
+   "data": {
+    "nm_mat_code": "",
+    "nm_mat_scrap": "",
+    "nm_spec_طول_cm_": "",
+    "nm_spec_سخانات": "",
+    "nm_spec_الثلاجات": "",
+    "nm_spec_نوع_السخان": "",
+    "nm_spec_plugs": "",
+    "nm_product": "BN63-21468B",
+    "nm_spec_حساس": "",
+    "nm_spec_قطر_نبل_الزيت": "",
+    "nm_spec_نصف_قطر_Nozzle_mm_": "",
+    "nm_spec_طواريد": "",
+    "nm_spec_نوع_البلوف": "",
+    "nm_cavities": 4,
+    "nm_mat_dh": "",
+    "nm_machine": "37",
+    "nm_mat_mb": "",
+    "nm_spec_قطر_داخلة": "",
+    "nm_mat_type": "",
+    "nm_client": "Samsung ",
+    "nm_spec_قطر_الفلانشة_cm_": "",
+    "nm_product_desc": "CVR-DECO-58U8000FBABSED18",
+    "nm_code": "BN63-21468A003",
+    "nm_spec_عرض_cm_": "",
+    "nm_spec_وصلات_خارجة": "",
+    "nm_spec_قطر_خارجة": "",
+    "nm_spec_ارتفاع_cm_": "",
+    "nm_mat_mbp": "",
+    "nm_mat_dt": "",
+    "nm_spec_بلوف": "",
+    "nm_spec_طول_الخرطوم_m_": "",
+    "nm_spec_وصلات_داخلة": "",
+    "nm_notes": ""
+   },
+   "draft": true
   }
  ]
 }
