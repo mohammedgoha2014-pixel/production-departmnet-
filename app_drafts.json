@@ -232,6 +232,50 @@
     "e_client": "Beko "
    },
    "draft": true
+  },
+  {
+   "id": "de36e6b28",
+   "kind": "mold",
+   "step": "بيانات الاسطمبة والمواصفات",
+   "title": "اسطمبة B240521",
+   "updated": "2026-12-24 07:30",
+   "rev": 1,
+   "data": {
+    "nm_product": "2800952-005",
+    "nm_spec_طول_cm_": "",
+    "nm_notes": "",
+    "nm_code": "B240521",
+    "nm_spec_نوع_البلوف": "",
+    "nm_spec_نصف_قطر_Nozzle_mm_": "",
+    "nm_spec_وصلات_خارجة": "",
+    "nm_spec_ارتفاع_cm_": "",
+    "nm_spec_قطر_خارجة": "",
+    "nm_cavities": 1,
+    "nm_mat_dt": "",
+    "nm_mat_mb": "",
+    "nm_spec_الثلاجات": "",
+    "nm_spec_حساس": "",
+    "nm_spec_قطر_نبل_الزيت": "",
+    "nm_mat_code": "",
+    "nm_spec_نوع_السخان": "",
+    "nm_spec_عرض_cm_": "",
+    "nm_mat_mbp": "",
+    "nm_product_desc": "Chassis-EF 18K",
+    "nm_spec_طول_الخرطوم_m_": "",
+    "nm_spec_plugs": "",
+    "nm_mat_dh": "",
+    "nm_spec_قطر_الفلانشة_cm_": "",
+    "nm_spec_قطر_داخلة": "",
+    "nm_spec_وصلات_داخلة": "",
+    "nm_spec_سخانات": "",
+    "nm_mat_scrap": "",
+    "nm_mat_type": "",
+    "nm_spec_طواريد": "",
+    "nm_machine": "34",
+    "nm_client": "Carrier ",
+    "nm_spec_بلوف": ""
+   },
+   "draft": true
   }
  ]
 }
