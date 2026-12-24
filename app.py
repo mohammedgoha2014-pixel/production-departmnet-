@@ -14,6 +14,8 @@ import hashlib
 import html
 import json
 import os
+import tempfile
+import zipfile
 import re
 import urllib.error
 import urllib.parse
@@ -47,7 +49,8 @@ def _writable(path):
 
 
 # الداتا والصور بيتولدوا وقت التشغيل. لو فولدر المشروع مش قابل للكتابة، بنستخدم /tmp.
-DATA_ROOT = BASE if _writable(BASE) else "/tmp/factory_app_data"
+_TMP_ROOT = tempfile.gettempdir() if "tempfile" in globals() else "/tmp"
+DATA_ROOT = BASE if _writable(BASE) else os.path.join(_TMP_ROOT, "factory_app_data")
 DATA_DIR = os.path.join(DATA_ROOT, "data")
 DATA_PATH = os.path.join(DATA_DIR, "app_data.json")
 ASSETS = os.path.join(DATA_ROOT, "assets")
@@ -2426,7 +2429,7 @@ def merge_bundles(setups, state):
                        "product": head.get("product_name", ""), "mold": mold, "machine": mach,
                        "resin": head.get("resin_type", ""), "date": head.get("date", ""),
                        "params": len(params), "sops": [x["title"] for x in sops], "note": "؛ ".join(notes)})
-        print("%-22s %-20s ماكينة %-4s %3d بارامتر  %d SOP  %s" % (fn[:22], mold, mach, len(params), len(sops), "; ".join(notes)))
+        _log("%-22s %-20s ماكينة %-4s %3d بارامتر  %d SOP  %s" % (fn[:22], mold, mach, len(params), len(sops), "; ".join(notes)))
     # نفس الاسطمبة والماكينة في ملف منتج وفي الشيت السريع: بنسيب ملف المنتج
     # (ده الفورم الكامل ببارامتراته) وبنشيل صف الشيت السريع، وناخد منه الـSOP
     # والتقرير لو ملف المنتج مفيهوش.
@@ -2448,6 +2451,12 @@ def merge_bundles(setups, state):
             setups.remove(q)
     state["settings_rows"] = state.get("settings_rows", 0)
     return issues
+
+
+def _log(*a, **k):
+    """لوج صامت: مفيش طبع في وش المستخدم. للتصحيح: FACTORY_DEBUG=1."""
+    if os.environ.get("FACTORY_DEBUG"):
+        print(*a, **k)
 
 
 def build_data():
@@ -2474,7 +2483,7 @@ def build_data():
         rows, hdrs, _ = read_table(wb[sheet], TABLE_FIELDS[key])
         recs[key] = rows
         headers[key] = [h for _, h in hdrs]
-        print("%-10s %-18s %3d صف" % (key, sheet, len(rows)))
+        _log("%-10s %-18s %3d صف" % (key, sheet, len(rows)))
 
     # المكن بقى من شيت DATA OF MACHINE (44 عمود) لو موجود، والحالة بتتاخد من الملف الأساسي
     _mdm = next((c for c in repo_files()
@@ -2509,9 +2518,9 @@ def build_data():
                             _r["tiebar_h"] = txt(_p1)
                             _r["tiebar_v"] = txt(_p2)
                     recs["machines"] = _mrows
-                    print("%-10s %-18s %3d صف (DATA OF MACHINE)" % ("machines", _ms, len(_mrows)))
+                    _log("%-10s %-18s %3d صف (DATA OF MACHINE)" % ("machines", _ms, len(_mrows)))
         except Exception as _e:
-            print("DATA OF MACHINE: مقدرتش أقراه (%s) — رجعنا لشيت المكن" % type(_e).__name__)
+            _log("DATA OF MACHINE: مقدرتش أقراه (%s) — رجعنا لشيت المكن" % type(_e).__name__)
         finally:
             if _wb2 is not None:
                 try:
@@ -2531,7 +2540,7 @@ def build_data():
         sop = parse_sop(wb[real], real, label, slug)
         if sop:
             sops.append(sop)
-            print("%-18s %3d خطوة  %2d صورة" % (sheet, len(sop["steps"]),
+            _log("%-18s %3d خطوة  %2d صورة" % (sheet, len(sop["steps"]),
                   sum(len(s["images"]) for s in sop["steps"])))
 
     # الشيتات التانية (SOP_Sheets.xlsx): لو موجودة بتحل محل تشحيم الورك بوك
@@ -2561,7 +2570,7 @@ def build_data():
                     seen_sop.add(_s["sheet"])
                     lub_sops.append(_s)
     for x in short:
-        print("SOP_Sheets.xlsx     %-18s %d خطوة بس — سيبنا الورقة القديمة زي ما هي"
+        _log("SOP_Sheets.xlsx     %-18s %d خطوة بس — سيبنا الورقة القديمة زي ما هي"
               % (x["sheet"], len(x["steps"])))
     _ded_resin = [x for x in extra_sops if x.get("dedicated_resin")]
     if _ded_resin:
@@ -2569,7 +2578,7 @@ def build_data():
         sops = [x for x in sops if norm(x["sheet"]) != norm("SOP RESIN")]
         extra_sops = [x for x in extra_sops if x.get("dedicated_resin")
                       or norm(x["sheet"]) != norm("SOP RESIN")]
-        print("SOP RESIN          اتقرا من ملف الخامة المخصص: %d خطوة" % len(_ded_resin[0]["steps"]))
+        _log("SOP RESIN          اتقرا من ملف الخامة المخصص: %d خطوة" % len(_ded_resin[0]["steps"]))
     if extra_sops:
         # ورقة جديدة من غير صور مش بتحل محل ورقة شغالة فيها صور
         keep_master = set()
@@ -2579,13 +2588,13 @@ def build_data():
             for old_s in sops:
                 if old_s["sheet"] == x["sheet"] and sum(len(st["images"]) for st in old_s["steps"]):
                     keep_master.add(x["sheet"])
-                    print("%-18s نسخة من غير صور — سيبنا النسخة اللي فيها صور" % x["sheet"])
+                    _log("%-18s نسخة من غير صور — سيبنا النسخة اللي فيها صور" % x["sheet"])
                     break
         extra_sops = [x for x in extra_sops if x["sheet"] not in keep_master]
         names = set(x["sheet"] for x in extra_sops)
         sops = [x for x in sops if x["sheet"] not in names]
         sops.extend(extra_sops)
-        print("ملفات SOP          %3d ورقة  %3d خطوة" % (
+        _log("ملفات SOP          %3d ورقة  %3d خطوة" % (
             len(extra_sops), sum(len(x["steps"]) for x in extra_sops)))
 
     if lub_sops:
@@ -2601,9 +2610,9 @@ def build_data():
             if _codes:
                 _s["machines"] = _codes
                 _s["applies_to"] = " / ".join(_codes)
-            print("LUBRICATION %-8s %d ماكينة" % (_b, len(_codes)))
+            _log("LUBRICATION %-8s %d ماكينة" % (_b, len(_codes)))
         sops.extend(lub_sops)
-        print("LUBRICATION         %d ماركة  %d خطوة  %d صورة" % (
+        _log("LUBRICATION         %d ماركة  %d خطوة  %d صورة" % (
             len(lub_sops), sum(len(x["steps"]) for x in lub_sops),
             sum(len(st["images"]) for x in lub_sops for st in x["steps"])))
 
@@ -2647,7 +2656,7 @@ def build_data():
     brand_short = [x for x in brand if len(x["steps"]) < MIN_SOP_STEPS]
     if brand_short:
         for x in brand_short:
-            print("%-18s %d خطوة بس — مش بنعرضها، وسيبنا شيت التشحيم القديم كله"
+            _log("%-18s %d خطوة بس — مش بنعرضها، وسيبنا شيت التشحيم القديم كله"
                   % (x["sheet"], len(x["steps"])))
         gone = set(x["sheet"] for x in brand_short)
         sops = [x for x in sops if x["sheet"] not in gone]
@@ -2655,14 +2664,14 @@ def build_data():
         have = set(norm(x["sheet"]) for x in brand)
         missing = BRAND_SOP_NORM - have
         if brand_short or missing:
-            print("تشحيم الماركات      %d ورقة — سيبنا شيت التشحيم القديم (ناقص: %s)"
+            _log("تشحيم الماركات      %d ورقة — سيبنا شيت التشحيم القديم (ناقص: %s)"
                   % (len(brand), ", ".join(sorted(missing)) or "ورقة قصيرة"))
         else:
             sops = [x for x in sops if norm(x["sheet"]) != norm("SOP LUBRICATION")]
-            print("تشحيم الماركات      %d ورقة — شيت التشحيم القديم اتشال" % len(brand))
+            _log("تشحيم الماركات      %d ورقة — شيت التشحيم القديم اتشال" % len(brand))
     if len(lub_sops) >= 5 and any(norm(x["sheet"]) == norm("SOP LUBRICATION") for x in sops):
         sops = [x for x in sops if norm(x["sheet"]) != norm("SOP LUBRICATION")]
-        print("LUBRICATION         %d ماركة — شيت التشحيم القديم اتشال" % len(lub_sops))
+        _log("LUBRICATION         %d ماركة — شيت التشحيم القديم اتشال" % len(lub_sops))
 
     # عميل كل اسطمبة من ملف Data Of Mold (اسم الشيت = العميل)
     mold_clients = {}
@@ -2681,12 +2690,12 @@ def build_data():
                 break
     except Exception:
         mold_clients = {}
-    print("mold clients        %d اسطمبة" % len(mold_clients))
+    _log("mold clients        %d اسطمبة" % len(mold_clients))
 
     flags = apply_flags(recs, sops)
 
     setups, param_defs, settings_state = build_setups(wb)
-    print("settings            %3d إعداد  %3d بارامتر  %3d تعريف"
+    _log("settings            %3d إعداد  %3d بارامتر  %3d تعريف"
           % (settings_state["settings_rows"], settings_state["parameter_rows"], settings_state["def_rows"]))
 
     bundle_issues = merge_bundles(setups, settings_state)
@@ -2712,8 +2721,8 @@ def build_data():
     }
     with open(DATA_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
-    print("\nتم: %s (%.0f KB)" % (DATA_PATH, os.path.getsize(DATA_PATH) / 1024))
-    print("صور: %d ملف" % sum(len(fs) for _, _, fs in os.walk(os.path.join(ASSETS, "sop"))))
+    _log("\nتم: %s (%.0f KB)" % (DATA_PATH, os.path.getsize(DATA_PATH) / 1024))
+    _log("صور: %d ملف" % sum(len(fs) for _, _, fs in os.walk(os.path.join(ASSETS, "sop"))))
 
 
 # ------------------------------------------------------------------ data
@@ -3752,7 +3761,7 @@ def bundle_sections(s):
                         '<tbody>%s</tbody></table>' % rows, unsafe_allow_html=True)
 
 
-def open_print(sid):
+def open__log(sid):
     st.session_state["print_id"] = sid
     go_page("print")
 
@@ -4981,11 +4990,9 @@ def _store_read_uncached(repo, path, branch, token):
 @st.cache_data(ttl=1800, show_spinner=False)
 def _store_read(repo, path, branch, token):
     """قراءة للعرض بس (ممكن تكون قديمة 120 ثانية). الحفظ مش بيستخدمها."""
-    try:
-        doc, _sha = _store_read_uncached(repo, path, branch, token)
-        return doc or {}
-    except Exception:
-        return {}
+    # مفيش try/except هنا: الفشل لازم يوصل للمستخدم (Store.read بيحوّله لرسالة واضحة)
+    doc, _sha = _store_read_uncached(repo, path, branch, token)
+    return doc or {}
 
 
 _LAST_GH = {}
@@ -5077,6 +5084,17 @@ def _gh_secret(kind):
     return ""
 
 
+_STORE_FAIL = {}
+
+
+def store_warn():
+    """لما قراءة المخزن تفشل: رسالة واضحة بدل ما الصفحة تقول «مفيش تسجيلات»."""
+    if not _STORE_FAIL:
+        return
+    st.warning("مش قادر أوصل لبيانات المخزن (%s) — اللي بتشوفه تحت ناقص، مش معناه إن تسجيلاتك راحت. "
+               "جرّب زرار «حدّث الداتا»، ولو كملت المشكلة قولي." % (_STORE_FAIL.get("msg") or "خطأ اتصال"))
+
+
 class Store:
     """التخزين: ملف JSON صغير في الريبو. لو GH_TOKEN أو GH_REPO مش متظبطين، الحفظ مقفول والباقي شغال."""
 
@@ -5096,8 +5114,11 @@ class Store:
         if not self.enabled():
             return {}
         try:
-            return _store_read(self.repo, self.path, self.branch, self.token) or {}
-        except Exception:
+            doc = _store_read(self.repo, self.path, self.branch, self.token) or {}
+            _STORE_FAIL.clear()
+            return doc
+        except Exception as e:
+            _STORE_FAIL.update({"msg": type(e).__name__, "at": datetime.now().strftime("%H:%M")})
             return {}
 
     def read_fresh(self):
@@ -5748,6 +5769,66 @@ def safe_doc(doc):
     return out
 
 
+def _merge_store_molds(sheet_molds, store_molds):
+    """لو نفس كود الاسطمبة موجود في الشيت وفي المخزن: سجل واحد.
+    سطر الشيت هو الأساس، وسجل المخزن يكمّل أي خانة ناقصة (منتج، ماكينة، بيانات)."""
+    rows = list(sheet_molds)
+    by_code = {}
+    for i, mm in enumerate(rows):
+        by_code.setdefault(code_key(mm.get("mold_code", "")), []).append(i)
+    used = set()
+    for sm in store_molds:
+        if not isinstance(sm, dict):
+            continue
+        code = code_key(sm.get("mold_code", ""))
+        cand = [i for i in by_code.get(code, []) if i not in used]
+        if not cand:
+            rows.append(sm)          # اسطمبة مسجلة من الموبايل وملها سطر في الشيت
+            continue
+        mach = ""
+        for k, v in (sm.get("_pairs") or []):
+            if norm(k) == norm("الماكينة"):
+                mach = txt(v)
+                break
+        target = cand[0]
+        if mach:
+            for i in cand:
+                pr = {norm(k): txt(v) for k, v in (rows[i].get("_pairs") or [])}
+                if norm(mach) == norm(pr.get("الماكينة", "")):
+                    target = i
+                    break
+        used.add(target)
+        base = dict(rows[target])
+        pairs = [list(pp) for pp in (base.get("_pairs") or [])]
+        have = {norm(k) for k, v in pairs if txt(v) != ""}
+        for k, v in (sm.get("_pairs") or []):
+            if txt(v) != "" and norm(k) not in have:
+                pairs.append([k, v])
+                have.add(norm(k))
+        base["_pairs"] = pairs
+        specs = dict(base.get("specs") or {})
+        for k, v in (sm.get("_pairs") or []):
+            if txt(v) != "" and norm(k) not in {norm(x) for x in specs}:
+                specs[k] = v
+        if specs:
+            base["specs"] = specs
+        for k, v in sm.items():
+            if k in ("_pairs", "mold_code", "specs", "aliases", "review_notes"):
+                continue
+            if k not in base or base.get(k) in (None, "", [], {}):
+                base[k] = v
+        for k in ("aliases", "review_notes"):
+            cur = list(base.get(k) or [])
+            for v in (sm.get(k) or []):
+                if v not in cur:
+                    cur.append(v)
+            if cur:
+                base[k] = cur
+        base["store_merged"] = True
+        rows[target] = base
+    return rows
+
+
 def apply_store(data, store):
     """يضيف الاسطمبات وإعدادات التشغيل المحفوظة من الموبايل على داتا الملفات."""
     if not store.enabled():
@@ -5764,7 +5845,7 @@ def apply_store(data, store):
         out["setups"] = [r for r in (data.get("setups") or []) if setup_sig(r) not in _del_sigs]
         return out
     out = dict(data)
-    out["molds"] = list(data.get("molds", [])) + molds
+    out["molds"] = _merge_store_molds(list(data.get("molds", [])), molds)
     # مواصفات الاسطمبة المسجلة من التطبيق (خطوة 1 في تسجيل بيانات الاسطمبة) — كانت بتتحفظ ومش بتظهر
     if spec_rows:
         by_code = {}
@@ -6265,7 +6346,7 @@ def pdf_font_path():
     for rel in ("fonts/Amiri-Regular.ttf", "Amiri-Regular.ttf"):
         if os.path.exists(rel) and os.path.getsize(rel) > 100000:
             return rel
-    out = "/tmp/amiri_ar.ttf"
+    out = os.path.join(tempfile.gettempdir(), "amiri_ar.ttf")
     if os.path.exists(out) and os.path.getsize(out) > 100000:
         return out
     try:
@@ -8092,6 +8173,15 @@ def file_label(name):
     return n[:-5] if n.lower().endswith(".xlsx") else n
 
 
+def disp_name(name):
+    """اسم الملف للعرض بس — من غير الهاش اللي بيتحط في آخر الاسم وقت الرفع.
+    الملف نفسه على الريبو زي ما هو."""
+    n = str(name or "")
+    base, ext = os.path.splitext(n)
+    base = re.sub(r"-[0-9a-fA-F]{8}$", "", base)
+    return base + ext
+
+
 # --------------------------------------- تعليمات قراءة البيانات: المربعات الحمرا اللي في الشيت
 def _x_sheet_metrics(z, sheet_path):
     """(عرض كل عمود، ارتفاع كل صف) من شيت الاكسل — عشان نحوّل مكان الصور والمربعات لنفس المقياس."""
@@ -8387,6 +8477,48 @@ def read_doc_text(path, size=0, mtime=0):
     return None, "نوع الملف مش مدعوم"
 
 
+DOC_IMG_DIR = "general_tables"
+DOC_IMG_PREFIX = {"injection جداول": "injection_tables_p"}
+
+
+def _doc_images(f):
+    """صور صفحات ملف PDF (لما الملف يكون صور ممسوحة) من فولدر general_tables."""
+    base = _nrm(os.path.splitext(disp_name(f["name"]))[0])
+    prefix = ""
+    for k, v in DOC_IMG_PREFIX.items():
+        if _nrm(k) in base:
+            prefix = v
+            break
+    if not prefix:
+        return []
+    # 1) ملف zip في الروت (injection_tables.zip) — بنفك الصور منه في الذاكرة
+    zip_name = prefix[:-2] + ".zip" if prefix.endswith("_p") else prefix + ".zip"
+    for d in (BASE, os.path.join(BASE, DOC_IMG_DIR)):
+        zp = os.path.join(d, zip_name)
+        if not os.path.isfile(zp):
+            continue
+        try:
+            with zipfile.ZipFile(zp) as z:
+                inside = sorted(n for n in z.namelist()
+                                if n.lower().endswith(".png") and not n.startswith("__MACOSX"))
+                if inside:
+                    return [z.read(n) for n in inside]
+        except Exception:
+            pass
+    # 2) صور مفردة: فولدر general_tables الأول، وبعده الروت
+    for d in (os.path.join(BASE, DOC_IMG_DIR), BASE):
+        if not os.path.isdir(d):
+            continue
+        try:
+            names = sorted(n for n in os.listdir(d)
+                           if n.lower().startswith(prefix) and n.lower().endswith(".png"))
+        except OSError:
+            continue
+        if names:
+            return [os.path.join(d, n) for n in names]
+    return []
+
+
 def render_doc_file(f):
     """عرض نص ملف Word/PDF بنفس شكل الصفحات التانية."""
     st.markdown('<div class="sec">%s</div>' % esc(file_label(f["name"])), unsafe_allow_html=True)
@@ -8395,7 +8527,15 @@ def render_doc_file(f):
         st.markdown('<div class="warnbox">مقدرتش أقرا الملف (%s).</div>' % esc(err or ""),
                     unsafe_allow_html=True)
         return
+    imgs = _doc_images(f)
     if not txt.strip():
+        if imgs:
+            st.markdown('<div class="sec">صور الجداول (%d صفحة)</div>' % len(imgs),
+                        unsafe_allow_html=True)
+            for i, pp in enumerate(imgs, 1):
+                st.caption("صفحة %d" % i)
+                st.image(pp, width="stretch")
+            return
         st.markdown('<div class="info">الملف مفيهوش نص مقروء — ممكن يكون صور بس.</div>',
                     unsafe_allow_html=True)
         return
@@ -9209,20 +9349,78 @@ def _menu_lub_service(data, links):
 MACHINE_CHECK_KW = ("قوايم فحص الماكينات", "قايمة فحص الماكينة", "machine check", "check list machine")
 
 
-def _machine_checklists():
-    """قوايم فحص الماكينات اللي هتتضاف — بنشوف لو فيه شيت مخصص ليها في أي ملف."""
-    kws = [norm(x) for x in MACHINE_CHECK_KW]
+def _nrm(x):
+    return re.sub(r"[^0-9a-z\u0600-\u06FF]+", "", str(x or "").lower())
+
+
+MACHINE_CHECK_FILES = ("chiller", "compressor", "cooling tower", "dryer", "crusher", "mixer",
+                       "shredder", "WINTEC", "LS", "LISONG", "HAITIAN", "BOLE", "LM")
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _checklist_sheets():
+    """قوايم الفحص اللي جوه ملفات الماكينات نفسها:
+    شيت اسمه «check list of X تشغيل» أو «... صيانه»، وكمان الشيتات اللي عنوانها
+    جواها كلمة checklist واسمها مش واضح (زي Sheet1 في WINTEC)."""
+    allowed = {_nrm(x) for x in MACHINE_CHECK_FILES}
+    general = {(_nrm(f["path"]), _nrm(sh)) for f, sh, _l in _general_checklists()}
     out = []
     for f in repo_files():
+        lbl = _nrm(os.path.splitext(file_label(f["name"]))[0])
+        if lbl not in allowed:
+            continue
         try:
             meta = _file_meta(f["path"], f["size"], f["mtime"])
         except Exception:
             continue
-        for m in meta:
-            n = norm(m["name"])
-            if any(k and k in n for k in kws):
-                out.append((f, m["name"]))
+        hits = [m["name"] for m in meta if "checklist" in _nrm(m["name"])]
+        if not hits:
+            try:
+                wb = openpyxl.load_workbook(f["path"], read_only=True, data_only=True)
+                try:
+                    for nm in wb.sheetnames:
+                        ws = wb[nm]
+                        found = ""
+                        for row in ws.iter_rows(min_row=1, max_row=10, values_only=True):
+                            for v in row:
+                                if isinstance(v, str) and ("checklist" in v.lower()
+                                                           or "check list" in v.lower()):
+                                    found = v
+                                    break
+                            if found:
+                                break
+                        if found:
+                            hits.append(nm)
+                finally:
+                    try:
+                        wb.close()
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+        for sh in hits:
+            if (_nrm(f["path"]), _nrm(sh)) in general:
+                continue
+            out.append((f, sh))
     return out
+
+
+def _machine_label_from_sheet(sheet):
+    """اسم الماكينة من اسم الشيت: check list of chiller تشغيل → chiller."""
+    n = str(sheet or "")
+    n = re.sub(r"(?i)check\s*list(\s*of)?", "", n)
+    n = re.sub(r"(تشغيل|صيانه|صيانة)", "", n)
+    n = re.sub(r"[_\-]+", " ", n).strip(" -_")
+    return n.strip()
+
+
+def _checklist_kind(sheet):
+    n = norm(sheet)
+    if norm("تشغيل") in n:
+        return "تشغيل"
+    if norm("صيانه") in n or norm("صيانة") in n:
+        return "صيانه"
+    return ""
 
 
 def _general_checklists():
@@ -9255,7 +9453,7 @@ def _general_checklists():
 def _menu_checklists(data, links):
     """قوايم الفحص: العامة من Main injection parameter، وقوايم فحص الماكينات لما تترفع."""
     general = _general_checklists()
-    found = _machine_checklists()
+    found = _checklist_sheets()
     cur = st.session_state.get("cl_sheet")
     if cur is not None:
         st.button("→ رجوع للقايمة", key="cl_back", width="stretch",
@@ -9283,16 +9481,29 @@ def _menu_checklists(data, links):
                       key="gcl_btn_%d" % i, width="stretch",
                       on_click=lambda a=f, b=sh: st.session_state.update(
                           {"cl_sheet": "%s|%s" % (a["path"], b)}))
-    st.markdown('<div class="sec">قوايم فحص الماكينات</div>', unsafe_allow_html=True)
     if not found:
+        st.markdown('<div class="sec">قوايم فحص الماكينات</div>', unsafe_allow_html=True)
         st.markdown('<div class="info">قوايم فحص الماكينات <b>لسه مش مضافة</b>. '
                     'أول ما ترفع شيتاتها هتلاقيها هنا، ماكينة ماكينة.</div>', unsafe_allow_html=True)
         return
-    for i, (f, sh) in enumerate(found):
-        st.button("\u2066%s\u2069 — \u2066%s\u2069" % (sh, file_label(f["name"])),
-                  key="cl_btn_%d" % i, width="stretch",
-                  on_click=lambda a=f, b=sh: st.session_state.update(
-                      {"cl_sheet": "%s|%s" % (a["path"], b)}))
+    groups = [("تشغيل", "قوايم فحص التشغيل", "🧾"), ("صيانه", "قوايم فحص الصيانة", "🛠"),
+              ("", "قوايم فحص عامة", "📋")]
+    for kind, title, icon in groups:
+        rows = [(f, sh) for f, sh in found if _checklist_kind(sh) == kind]
+        if not rows:
+            continue
+        st.markdown('<div class="sec">%s</div>' % title, unsafe_allow_html=True)
+        for f, sh in rows:
+            _fl = file_label(f["name"]).rsplit(".", 1)[0]
+            _ml = _machine_label_from_sheet(sh)
+            if not _ml or _nrm(_ml) in ("sheet1", "sheet", "ورقة1", "ورقه1"):
+                _ml = _fl
+            lbl = _ml
+            st.button("%s %s — %s" % (icon, lbl, kind or "فحص"),
+                      key="cl_btn_%s_%s" % (kind or "g", _nrm(sh)[:20] + _nrm(f["name"])[-8:]),
+                      width="stretch",
+                      on_click=lambda a=f, b=sh: st.session_state.update(
+                          {"cl_sheet": "%s|%s" % (a["path"], b)}))
 
 
 def _read_help_sheet():
@@ -9398,7 +9609,7 @@ def _menu_op_sops(data, links):
     st.markdown('<div class="sec">جداول عامة (Word / PDF)</div>', unsafe_allow_html=True)
     if docs:
         for i, f in enumerate(docs):
-            nav_button("📄 %s" % file_label(f["name"]), "doc", f["path"], "docb_%d" % i)
+            nav_button("📄 %s" % disp_name(f["name"]), "doc", f["path"], "docb_%d" % i)
     else:
         st.markdown('<div class="info">مفيش ملفات Word أو PDF في الريبو لسه.</div>',
                     unsafe_allow_html=True)
@@ -9426,10 +9637,16 @@ def _menu_maint_sops(data, links):
 
 
 def _menu_catalog(data, links):
-    """الكتالوج: مكان جاهز لحد ما المانيوالز تترفع."""
+    """الكتالوج: المانيوالز (Word / PDF) اللي في فولدر التطبيق."""
     st.markdown('<div class="sec">الكتالوج</div>', unsafe_allow_html=True)
-    st.markdown('<div class="info">المكان ده جاهز للمانيوالز. أول ما ترفع أي ملف PDF أو Word '
-                'في فولدر التطبيق هيظهر هنا تلقائيًا مع تعليمات التشغيل.</div>', unsafe_allow_html=True)
+    docs = [f for f in doc_files()]
+    if docs:
+        for i, f in enumerate(docs):
+            nav_button("📄 %s" % disp_name(f["name"]), "doc", f["path"], "catb_%d" % i)
+    else:
+        st.markdown('<div class="info">المكان ده جاهز للمانيوالز. أول ما ترفع أي ملف PDF أو Word '
+                    'في فولدر التطبيق هيظهر هنا تلقائيًا مع تعليمات التشغيل.</div>',
+                    unsafe_allow_html=True)
 
 
 def _find_file(label):
@@ -9794,6 +10011,7 @@ def main():
     else:
         data = empty_data()
     data = apply_store(data, store)
+    store_warn()
     links = build_links(data)
     items = build_index(data)
 
@@ -9929,6 +10147,10 @@ def main():
     if st.button("🔄 حدّث الداتا (امسح الكاش وأعد بناء الملفات)", key="refresh_data", width="stretch"):
         try:
             st.cache_data.clear()
+        except Exception:
+            pass
+        try:
+            st.cache_resource.clear()
         except Exception:
             pass
         try:
