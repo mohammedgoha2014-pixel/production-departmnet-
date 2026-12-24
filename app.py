@@ -5095,6 +5095,10 @@ def store_warn():
                "جرّب زرار «حدّث الداتا»، ولو كملت المشكلة قولي." % (_STORE_FAIL.get("msg") or "خطأ اتصال"))
 
 
+_SAVE_OFF_MSG = ("الحفظ متوقف — التطبيق مش متظبط للحفظ: GH_TOKEN و/أو GH_REPO مش موجودين في Secrets. "
+                 "اللي كتبته مش محفوظ في الريبو. قول للمسؤول يظبطهم وبعدين احفظ تاني.")
+
+
 class Store:
     """التخزين: ملف JSON صغير في الريبو. لو GH_TOKEN أو GH_REPO مش متظبطين، الحفظ مقفول والباقي شغال."""
 
@@ -5471,7 +5475,7 @@ def draft_save(kind, step, snapshot, title="", draft_id=None, loaded_rev=None):
     لو تاب تاني عدّل نفس المسودة بعد ما فتحتها، بيرفض بدل ما يكتب فوق شغله."""
     st_ = drafts_store()
     if not st_.enabled():
-        return False, "الحفظ مش مفعّل", None
+        return False, ("المسودة مش محفوظة — الحفظ متوقف: GH_TOKEN و/أو GH_REPO مش موجودين في Secrets."), None
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     did = draft_id or ("d" + os.urandom(4).hex())
     holder = {"conflict": False}
@@ -7475,7 +7479,7 @@ def render_new_mold(data, links, store):
                     st.error(STORE_READ_MSG + " — الحفظ اتوقف." if err == STORE_READ_MSG
                          else "الحفظ فشل: %s — %s" % (_LAST_GH.get("status") or "؟", err))
         else:
-            st.session_state["nm_saved"] = True
+            st.error(_SAVE_OFF_MSG)
 
 
     if code.strip():
@@ -7792,6 +7796,8 @@ def render_entry(data, links, store):
         if errs:
             for e in errs:
                 st.error(e)
+        elif not store.enabled():
+            st.error(_SAVE_OFF_MSG)
         elif store.enabled():
             rec = setup_record(data, head, params)
             _upd = (_mode == "update" and _same)
