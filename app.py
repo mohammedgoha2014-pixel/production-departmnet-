@@ -8876,6 +8876,7 @@ MENU = [
         {"label": "أجزاء مضافة من التطبيق", "kind": "added_parts", "add_page": "newpart"},
     ]},
     {"label": "كل الملفات", "kind": "files"},
+    {"label": "التشخيص", "kind": "diag"},
     {"label": "الإعدادات المحذوفة", "kind": "deleted"},
 ]
 
@@ -9642,6 +9643,131 @@ def _menu_maint_sops(data, links):
         st.markdown('<div class="info">مفيش تزييت مسجل لسه.</div>', unsafe_allow_html=True)
 
 
+def _menu_diag(data, links):
+    """التشخيص: تعليمات كل ماكينة، الملفات اللي اتقرت واتخطت، والناقص في البيانات."""
+    machines = data.get("machines") or []
+    sops = data.get("sops") or []
+
+    def _n(x):
+        return norm(x.get("sheet", ""))
+
+    def has(pred, code, brand=""):
+        """مربوط بالماكينة بكودها أو بماركتها/نوعها — زي الصيانة والتزييت بالظبط."""
+        b = norm(brand)
+        for x in sops:
+            if not pred(x):
+                continue
+            if code in (x.get("machines") or []):
+                return True
+            if b and b in _n(x):
+                return True
+        return False
+
+    is_op = lambda x: norm("تشغيل") in _n(x)
+    is_mt = lambda x: _n(x).startswith(norm("MAINTENANCE "))
+    is_lb = lambda x: _n(x).startswith(norm("LUBRICATION "))
+    cl_brands = set()
+    try:
+        for _f, _sh in _checklist_sheets():
+            cl_brands.add(_nrm(file_label(_f["name"])))
+    except Exception:
+        pass
+
+    cols = [("op", "تشغيل"), ("mt", "صيانة"), ("lb", "تزييت"), ("cl", "فحص"), ("sop", "SOP")]
+    try:
+        general_tables = bool(doc_files())
+    except Exception:
+        general_tables = False
+    rows = []
+    for m in machines:
+        code = str(m.get("machine_no") or "").strip()
+        if not code:
+            continue
+        brand = str(m.get("model") or "").strip().split()[0].upper() if str(m.get("model") or "").strip() else ""
+        _own = has(is_op, code, brand)
+        rows.append({"code": code, "brand": brand,
+                     "op": ("✓" if _own else ("◐" if general_tables else "✗")),
+                     "mt": has(is_mt, code, brand), "lb": has(is_lb, code, brand),
+                     "cl": _nrm(brand) in cl_brands, "sop": has(lambda x: True, code, brand)})
+    def ok(r, k):
+        return (r[k] == "✓") if k == "op" else bool(r[k])
+
+    full = [r for r in rows if all(ok(r, k) for k, _l in cols)]
+    miss = {k: sum(1 for r in rows if not ok(r, k)) for k, _l in cols}
+    op_cnt = {v: sum(1 for r in rows if r["op"] == v) for v in ("✓", "◐", "✗")}
+    worst = max(miss, key=lambda k: miss[k]) if miss else None
+
+    st.markdown('<div class="sec">ملخص</div>', unsafe_allow_html=True)
+    st.markdown('<span class="chip ok">ماكينات كاملة: %d</span><span class="chip">ناقصة: %d</span>'
+                % (len(full), len(rows) - len(full)), unsafe_allow_html=True)
+    st.caption("%d ماكينة — %d عندها كل التعليمات، %d ناقصة حاجة." % (len(rows), len(full), len(rows) - len(full)))
+    if worst and miss.get(worst):
+        st.caption("أكتر حاجة ناقصة: %s — %d ماكينة من غيرها." % (dict(cols)[worst], miss[worst]))
+    st.markdown('<span class="chip ok">تشغيل ✓ خاصة: %d</span><span class="chip">◐ عامة بس: %d</span>'
+                '<span class="chip">✗ مفيش: %d</span>' % (op_cnt["✓"], op_cnt["◐"], op_cnt["✗"]),
+                unsafe_allow_html=True)
+    st.caption(" | ".join("%s: %d ناقص" % (lbl, miss[k]) for k, lbl in cols if k != "op")
+               + " | تشغيل: %d ناقص" % miss["op"])
+
+    st.markdown('<div class="sec">ماكينة ماكينة</div>', unsafe_allow_html=True)
+    st.caption("مرتبة بالأقل تعليمات الأول — ✓ موجودة، ◐ تعليمات عامة بس، ✗ ناقصة.")
+    for r in sorted(rows, key=lambda x: (sum(1 for k, _l in cols if ok(x, k)), x["code"])):
+        marks = " ".join("%s %s" % (lbl, r[k] if k == "op" else ("✓" if r[k] else "✗"))
+                         for k, lbl in cols)
+        st.markdown('<div class="info" style="padding:.45rem .7rem"><b>%s</b> · %s<br>%s</div>'
+                    % (esc(r["code"]), esc(r["brand"] or "—"), esc(marks)), unsafe_allow_html=True)
+
+    st.markdown('<div class="sec">الملفات</div>', unsafe_allow_html=True)
+    files = repo_files()
+    allx = []
+    for root, dirs, fs in os.walk(BASE):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in SKIP_DIRS]
+        for n in fs:
+            if n.lower().endswith(".xlsx") and not n.startswith("~$"):
+                allx.append(n)
+    skipped = [n for n in allx if _skipped_file(n)]
+    docs = doc_files()
+    st.caption("%d ملف إكسل — التطبيق بيقرا %d، وبيتخطى %d%s. و%d ملف Word/PDF."
+               % (len(allx), len(files), len(skipped),
+                  (" (" + "، ".join(skipped) + ")") if skipped else "", len(docs)))
+    notes = [x for x in (data.get("bundle_issues") or []) if isinstance(x, dict) and x.get("note")]
+    if notes:
+        st.caption("ملاحظات بناء البيانات: %d ملف — زي: %s"
+                   % (len(notes), "؛ ".join("%s: %s" % (x.get("file", ""), x.get("note", "")) for x in notes[:3])))
+
+    st.markdown('<div class="sec">شيتات بنفس الاسم في أكتر من ملف</div>', unsafe_allow_html=True)
+    seen = {}
+    for f in files:
+        try:
+            meta = _file_meta(f["path"], f["size"], f["mtime"])
+        except Exception:
+            continue
+        for mm in meta:
+            seen.setdefault(_nrm(mm["name"]), []).append(f["name"])
+    dups = {k: v for k, v in seen.items() if k and len(v) > 1}
+    if not dups:
+        st.caption("مفيش شيتات مكررة.")
+    else:
+        st.caption("%d اسم شيت متكرر — التطبيق بياخد نسخة واحدة (اللي فيها صور لو موجودة)." % len(dups))
+        for k, v in list(dups.items())[:10]:
+            st.markdown("- **%s** — في: %s" % (esc(k[:40]), esc("، ".join(v[:4]))), unsafe_allow_html=True)
+
+    st.markdown('<div class="sec">ناقص في البيانات</div>', unsafe_allow_html=True)
+    molds = data.get("molds") or []
+    setups = data.get("setups") or []
+    setup_molds = {code_key(x.get("mold_id", "")) for x in setups}
+    no_setup = [m.get("mold_code") for m in molds if m.get("mold_code") and code_key(m.get("mold_code")) not in setup_molds]
+    st.markdown("- اسطمبات من غير أي إعداد تشغيل: %d من %d" % (len(no_setup), len(molds)), unsafe_allow_html=True)
+    if no_setup:
+        st.caption("أول 10: " + "، ".join(str(x) for x in no_setup[:10]))
+    if miss.get("mt"):
+        st.markdown("- ماكينات من غير صيانة: %d" % miss["mt"], unsafe_allow_html=True)
+    if miss.get("cl"):
+        st.markdown("- ماكينات من غير قايمة فحص: %d" % miss["cl"], unsafe_allow_html=True)
+    if miss.get("lb"):
+        st.markdown("- ماكينات من غير تزييت: %d" % miss["lb"], unsafe_allow_html=True)
+
+
 def _menu_catalog(data, links):
     """الكتالوج: المانيوالز (Word / PDF) اللي في فولدر التطبيق."""
     st.markdown('<div class="sec">الكتالوج</div>', unsafe_allow_html=True)
@@ -9703,6 +9829,9 @@ def _menu_leaf(data, links, node):
     st.markdown('<div class="rec-title">%s</div>' % esc(node["label"]), unsafe_allow_html=True)
     if kind == "files":
         view_files(data, links)
+        return
+    if kind == "diag":
+        _menu_diag(data, links)
         return
     if kind == "deleted":
         render_deleted(data, links)
