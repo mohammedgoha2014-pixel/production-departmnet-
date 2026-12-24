@@ -378,6 +378,41 @@
    "source": "تسجيل من الموبايل",
    "_row": null,
    "product_name": "CVR-DECO-58U8000FBABSED18"
+  },
+  {
+   "mold_code": "B240521",
+   "client": "Carrier",
+   "aliases": [],
+   "review_notes": [],
+   "_pairs": [
+    [
+     "كود الاسطمبة",
+     "B240521"
+    ],
+    [
+     "العميل",
+     "Carrier"
+    ],
+    [
+     "كود المنتج",
+     "2800952-005"
+    ],
+    [
+     "وصف المنتج",
+     "Chassis-EF18k"
+    ],
+    [
+     "الماكينة",
+     "34"
+    ],
+    [
+     "عدد العيون",
+     "1"
+    ]
+   ],
+   "source": "تسجيل من الموبايل",
+   "_row": null,
+   "product_name": "Chassis-EF18k"
   }
  ],
  "materials": [
