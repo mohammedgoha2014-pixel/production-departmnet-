@@ -283,7 +283,7 @@
    "step": "بيانات التشغيل — الاسطمبة والخامة",
    "title": "34 · B240521 · 24/12/2026",
    "updated": "2026-12-24 08:02",
-   "rev": 3,
+   "rev": 4,
    "data": {
     "e_n_ejector_bwd": 1,
     "e_h_weight_g": "",
@@ -296,7 +296,7 @@
     "e_water_ثابت_pipe_dia": "",
     "e_h_scrap_ratio": "",
     "e_run_note_10": "",
-    "e_h_hr_type": "24",
+    "e_h_hr_type": "J",
     "e_reason": "",
     "e_h_mb_pct": "",
     "e_n_suck_back": 1,
