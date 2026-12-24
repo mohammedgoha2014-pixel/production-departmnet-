@@ -8521,7 +8521,7 @@ def _doc_images(f):
 
 def render_doc_file(f):
     """عرض نص ملف Word/PDF بنفس شكل الصفحات التانية."""
-    st.markdown('<div class="sec">%s</div>' % esc(file_label(f["name"])), unsafe_allow_html=True)
+    st.markdown('<div class="sec">%s</div>' % esc(disp_name(f["name"])), unsafe_allow_html=True)
     txt, err = read_doc_text(f["path"], f.get("size", 0), f.get("mtime", 0))
     if txt is None:
         st.markdown('<div class="warnbox">مقدرتش أقرا الملف (%s).</div>' % esc(err or ""),
