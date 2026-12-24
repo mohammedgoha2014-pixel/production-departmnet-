@@ -4964,7 +4964,7 @@ def _store_read_uncached(repo, path, branch, token):
     """قراءة المخزن من غير كاش. بترجع (doc, sha).
     doc = None يعني الملف لسه مش موجود (أول تشغيل) — مسموح نكتب.
     أي فشل تاني (شبكة، 500، JSON بايظ) بيرفع استثناء، عشان الحفظ ما يكتبش فوق الداتا."""
-    code, res = _gh("GET", "http://127.0.0.1:8899/repos/%s/contents/%s?ref=%s" % (repo, _ghp(path), branch), token)
+    code, res = _gh("GET", "https://api.github.com/repos/%s/contents/%s?ref=%s" % (repo, _ghp(path), branch), token)
     if code == 404:
         return None, None
     if code != 200:
@@ -5107,7 +5107,7 @@ class Store:
         return (doc or {}), sha
 
     def _put(self, doc, sha):
-        url = "http://127.0.0.1:8899/repos/%s/contents/%s" % (self.repo, _ghp(self.path))
+        url = "https://api.github.com/repos/%s/contents/%s" % (self.repo, _ghp(self.path))
         body = {"message": "app: حفظ من الموبايل %s" % datetime.now().strftime("%Y-%m-%d %H:%M"),
                 "branch": self.branch,
                 "content": base64.b64encode(json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8")).decode()}
@@ -5326,7 +5326,7 @@ class Store:
         """يحفظ صورة في مجلد الصور في نفس الريبو."""
         if not self.enabled():
             return False, "الحفظ مش مفعّل (GH_TOKEN / GH_REPO)"
-        url = "http://127.0.0.1:8899/repos/%s/contents/%s" % (self.repo, _ghp(path))
+        url = "https://api.github.com/repos/%s/contents/%s" % (self.repo, _ghp(path))
         body = {"message": "app: صورة %s" % path.split("/")[-1], "branch": self.branch,
                 "content": base64.b64encode(data).decode()}
         try:
@@ -5346,7 +5346,7 @@ class Store:
         if not self.enabled() or not path:
             return None
         try:
-            code, res = _gh("GET", "http://127.0.0.1:8899/repos/%s/contents/%s?ref=%s"
+            code, res = _gh("GET", "https://api.github.com/repos/%s/contents/%s?ref=%s"
                             % (self.repo, _ghp(path), self.branch), self.token)
             if code == 200 and isinstance(res, dict) and res.get("content"):
                 return base64.b64decode(res["content"])
@@ -5578,7 +5578,7 @@ def draft_done():
 # ------------------------------------------------------------------ صور غير مستخدمة في الريبو
 def _repo_blob_paths(store, prefix="images/"):
     """كل مسارات الملفات تحت images/ في الريبو."""
-    code, res = _gh("GET", "http://127.0.0.1:8899/repos/%s/git/trees/%s?recursive=1"
+    code, res = _gh("GET", "https://api.github.com/repos/%s/git/trees/%s?recursive=1"
                     % (store.repo, store.branch), store.token)
     if code != 200:
         return None, (res.get("message") or ("HTTP %s" % code))
@@ -5611,7 +5611,7 @@ def repo_delete_paths(store, paths, message):
     لو أي خطوة قبله فشلت مفيش حذف خالص."""
     if not paths:
         return False, "مفيش حاجة تتحذف"
-    base = "http://127.0.0.1:8899/repos/%s" % store.repo
+    base = "https://api.github.com/repos/%s" % store.repo
     code, ref = _gh("GET", base + "/git/ref/heads/" + store.branch, store.token)
     if code != 200:
         return False, "مش قادر أجيب آخر كوميت (%s)" % code
@@ -6083,7 +6083,7 @@ def repo_image_index(store):
     if not store or not store.enabled():
         return {}
     try:
-        code, res = _gh("GET", "http://127.0.0.1:8899/repos/%s/git/trees/%s?recursive=1"
+        code, res = _gh("GET", "https://api.github.com/repos/%s/git/trees/%s?recursive=1"
                         % (store.repo, store.branch), store.token)
     except Exception:
         return {}
