@@ -3094,14 +3094,18 @@ def render_machine(data, links, m):
         src = str(x.get("source", "") or "")
         if src and src not in my_files:
             my_files.append(src)
-    checks = []
+    _brand = ""
+    if str(m.get("model") or "").strip():
+        _brand = str(m.get("model")).strip().split()[0].upper()
+    brand_checks = _checklist_map().get(_nrm(_brand), []) if _brand else []
+    setup_checks = []
     for src in my_files:
         cf = next((c for c in repo_files() if norm(file_label(c["name"])) == norm(file_label(src))), None)
         if cf is None:
             continue
         for cm in _file_meta(cf["path"], cf["size"], cf["mtime"]):
-            if "check" in norm(cm["name"]) and (cf["path"], cm["name"]) not in [(a["path"], b) for a, b in checks]:
-                checks.append((cf, cm["name"]))
+            if "check" in norm(cm["name"]) and (cf["path"], cm["name"]) not in [(a["path"], b) for a, b in setup_checks]:
+                setup_checks.append((cf, cm["name"]))
     def _short(t, n=14):
         t = str(t or "").strip()
         return t if len(t) <= n else t[:n - 1] + "…"
@@ -3121,9 +3125,11 @@ def render_machine(data, links, m):
     for x in mine:
         icons.append(("⚙️ إعداد", _short(x.get("version") or x.get("setup_id"), 12), "setup",
                       x.get("setup_id", ""), "ic_g_%s_%s" % (digits or code, x.get("setup_id", ""))))
-    for i, (cf, csh) in enumerate(checks):
-        icons.append(("✅ فحص", _short("%s · %s" % (file_label(cf["name"]), csh), 40), "checksheet",
-                      "%s|%s" % (cf["path"], csh), "ic_c_%d_%s" % (i, digits or code)))
+    for i, (cf, csh) in enumerate(brand_checks):
+        _ck = _checklist_kind(csh)
+        icons.append(("✅ فحص نوع", _short("%s%s" % (file_label(cf["name"]),
+                                                     (" — " + _ck) if _ck else ""), 34), "checksheet",
+                      "%s|%s" % (cf["path"], csh), "ic_bc_%d_%s" % (i, digits or code)))
     _mf, _blk = _maintenance_block_for(code)
     _brand_maint = [x for x in data["sops"]
                     if norm(x.get("sheet", "")).startswith(norm("MAINTENANCE "))
@@ -3136,6 +3142,14 @@ def render_machine(data, links, m):
         st.caption("%d حاجة مرتبطة بالماكينة — دوس على أي واحدة تفتحها." % len(icons))
         for emo, lab, kk, kv, wkey in icons:
             nav_button("%s %s" % (emo, lab), kk, kv, wkey)
+    if not brand_checks:
+        st.caption("مفيش قايمة فحص مسجلة للنوع ده%s."
+                   % ((" (%s)" % _brand) if _brand else ""))
+    if setup_checks:
+        with st.expander("قوايم فحص جوه ملفات الإعدادات (%d) — مش قوايم نوع الماكينة" % len(setup_checks)):
+            for _i, (cf, csh) in enumerate(setup_checks):
+                nav_button("✅ %s · %s" % (file_label(cf["name"]), csh), "checksheet",
+                           "%s|%s" % (cf["path"], csh), "ic_sc_%d_%s" % (_i, digits or code))
     if _blk is None:
         _covered = []
         if _mf is not None:
@@ -3183,9 +3197,9 @@ def render_machine(data, links, m):
         setup_buttons(mine, "hm_" + code)
 
     # قوايم الفحص: من ملفات المنتجات اللي بتشتغل على الماكينة دي
-    if checks:
+    if setup_checks:
         st.markdown('<div class="sec">قوايم الفحص</div>', unsafe_allow_html=True)
-        for i, (f, sh) in enumerate(checks):
+        for i, (f, sh) in enumerate(setup_checks):
             st.button("\u2066%s\u2069 — \u2066%s\u2069" % (sh, file_label(f["name"])),
                       key="hchk_%d_%s" % (i, digits or code),
                       on_click=go, args=("checksheet", "%s|%s" % (f["path"], sh)))
@@ -4683,6 +4697,7 @@ def view_parts(data, links):
             trs = []
             for p in items:
                 mb, _n = _mb_of(links, p.get("resin_code", ""))
+                mb = txt(p.get("mb_code", "")).strip() or mb
                 cells = [txt(p.get("client", "")).strip() or "بدون عميل", p.get("part_code", ""),
                          p.get("part_name", ""), p.get("mold_code", ""), p.get("resin_code", ""), mb or "غير مسجل"]
                 trs.append("<tr>%s</tr>" % "".join('<td dir="ltr" style="text-align:right">%s</td>' % esc(c) for c in cells))
@@ -5841,8 +5856,9 @@ def apply_store(data, store):
     molds, setups = doc.get("molds") or [], doc.get("setups") or []
     mats = doc.get("materials") or []
     spec_rows = doc.get("mold_specs") or []
+    new_parts = doc.get("new_parts") or []
     _del_sigs = {d.get("sig") for d in (doc.get(DELETED_KEY) or []) if isinstance(d, dict) and d.get("sig")}
-    if not molds and not setups and not mats and not spec_rows:
+    if not molds and not setups and not mats and not spec_rows and not new_parts:
         if not _del_sigs:
             return data
         out = dict(data)
@@ -5921,6 +5937,27 @@ def apply_store(data, store):
     out["setups"] = merged
     if mats:
         out["resins"] = list(data.get("resins", [])) + mats
+    if new_parts:
+        # أجزاء اتسجلت من التطبيق: بتظهر في قايمة الأجزاء بنفس أعمدة شيت Main Data
+        _parts = list(out.get("parts") or [])
+        _seen = {(code_key(p.get("part_code", "")), norm(p.get("mold_code", ""))) for p in _parts}
+        for _i, _x in enumerate(new_parts):
+            _pc = txt(_x.get("part_code", "")).strip()
+            if not _pc:
+                continue
+            _k = (code_key(_pc), norm(_x.get("mold_code", "")))
+            if _k in _seen:
+                continue
+            _seen.add(_k)
+            _parts.append({"client": txt(_x.get("client", "") or _x.get("vendor", "")).strip(),
+                           "part_code": _pc,
+                           "part_name": txt(_x.get("part_name", "")).strip(),
+                           "mold_code": txt(_x.get("mold_code", "")).strip(),
+                           "resin_code": txt(_x.get("resin_code", "")).strip(),
+                           "mb_code": txt(_x.get("mb_code", "")).strip(),
+                           "_row": "app-%d" % (_i + 1),
+                           "_source": "تسجيل من التطبيق"})
+        out["parts"] = _parts
     return out
 
 
@@ -7390,6 +7427,12 @@ def render_new_mold(data, links, store):
     if store.enabled() and dropped_secret_chars():
         st.caption("تشخيص: اتشال من إعدادات GitHub حرف مش ASCII — %s. الحفظ شغال عادي."
                    % "، ".join("%s: %s" % (k, v) for k, v in dropped_secret_chars().items()))
+    _pre = st.session_state.pop("mold_prefill", None)
+    if _pre:
+        for _pk, _pv in (("nm_code", _pre.get("mold")), ("nm_client", _pre.get("client")),
+                         ("nm_product", _pre.get("product")), ("nm_mat_code", _pre.get("resin"))):
+            if _pv and not (st.session_state.get(_pk) or "").strip():
+                st.session_state[_pk] = str(_pv)
     code = st.text_input("كود الاسطمبة *", key="nm_code")
     client = st.text_input("العميل", key="nm_client")
     product = st.text_input("كود المنتج / الجزء", key="nm_product")
@@ -8080,6 +8123,278 @@ def view_settings_by_client(data, links):
                 st.caption("معروض أول 80 من %d." % len(rows))
 
 
+def render_add_part_menu(data, links, store):
+    """«إضافة جزء»: جزء جديد، أو تكملة أي عملية ناقصة."""
+    st.markdown('<div class="sec">إضافة جزء</div>', unsafe_allow_html=True)
+    st.button("➕ إضافة جزء جديد", key="ap_new", width="stretch",
+              on_click=go_page, args=("newpart", None))
+    st.caption("لو هتسجل جزء لأول مرة: العميل وكود الاسطمبة وكود المنتج واسمه وكود الخامة والماستر باتش.")
+    _g = _incomplete_items(data, links, store)
+    _n = sum(len(v) for v in _g.values())
+    st.button("🩹 تكملة إضافة%s" % ((" (%d)" % _n) if _n else ""), key="ap_resume", width="stretch",
+              on_click=go_page, args=("resume", None))
+    st.caption("أي عملية ناقصة: فورم وقف في النص، جزء لسه محتاج اسطمبة أو خامة، "
+               "اسطمبة أو خامة مسجلة ناقصة، أو setting sheet مش معتمد.")
+
+
+def _open_draft(d):
+    """يفتح مسودة من «تكملة إضافة» ويكمّل من نفس الخطوة اللي وقفت."""
+    kind = d.get("kind") or "mold"
+    draft_restore(kind, d.get("data") or {})
+    st.session_state["_draft_id"] = d.get("id")
+    st.session_state["_draft_rev"] = d.get("rev")
+    st.session_state["_draft_step"] = d.get("step")
+    st.session_state["_draft_kind"] = kind
+    go_page("entry" if kind == "entry" else "newmold", None)
+
+
+def _incomplete_items(data, links, store):
+    """كل عملية ناقصة: مسودة، جزء، اسطمبة/خامة، أو setting sheet."""
+    g = {"drafts": [], "parts": [], "setups": [], "molds": [], "materials": [],
+         "setup_molds": [], "setup_resins": []}
+    try:
+        g["drafts"] = drafts_list()
+    except Exception:
+        g["drafts"] = []
+    try:
+        doc = safe_doc(store.read() or {}) if store.enabled() else {}
+    except Exception:
+        doc = {}
+    _molds_ck = {code_key(m.get("mold_code", "")) for m in (data.get("molds") or [])}
+    _resins_ck = {code_key(r.get("resin_code", "")) for r in (data.get("resins") or [])}
+    # كل الأجزاء — القديمة اللي من شيت Main Data والمسجلة من التطبيق — بنفس المسار
+    for rec in data.get("parts") or []:
+        mc = txt(rec.get("mold_code", "")).strip()
+        rc = txt(rec.get("resin_code", "")).strip()
+        miss, miss_mold, miss_resin = [], "", ""
+        if mc and code_key(mc) not in _molds_ck:
+            miss.append("الاسطمبة %s مش مسجلة" % mc)
+            miss_mold = mc
+        if rc and code_key(rc) not in _resins_ck:
+            miss.append("الخامة %s مش مسجلة" % rc)
+            miss_resin = rc
+        if miss:
+            g["parts"].append({"rec": rec, "miss": miss, "mold": miss_mold, "resin": miss_resin})
+    for s in data.get("setups") or []:
+        sn = txt(s.get("status_norm", "")).strip()
+        if sn and sn != STATUS_OK:
+            g["setups"].append(s)
+    for m in doc.get("molds") or []:
+        code = txt(m.get("mold_code", "")).strip()
+        if not code:
+            continue
+        miss = []
+        _cl = txt(m.get("client", "")).strip()
+        _pr = txt(m.get("product_id", "") or m.get("product", "")).strip()
+        if not _cl and not _pr:
+            miss.append("العميل وكود المنتج")
+        if miss:
+            g["molds"].append({"code": code, "client": txt(m.get("client", "")).strip(), "miss": miss})
+    for r in doc.get("materials") or []:
+        code = txt(r.get("resin_code", "")).strip()
+        if not code:
+            continue
+        miss = []
+        if not txt(r.get("resin_type", "")).strip():
+            miss.append("النوع")
+        if not txt(r.get("dry_hours", "")).strip() and not txt(r.get("dry_temp", "")).strip():
+            miss.append("التجفيف")
+        if miss:
+            g["materials"].append({"code": code, "miss": miss})
+    # اسطمبات وخامات مستخدمة في شيتات الإعدادات ومش مسجلة في شيتاتها
+    _listed_molds = {code_key(x["mold"]) for x in g["parts"] if x.get("mold")}
+    _listed_resins = {code_key(x["resin"]) for x in g["parts"] if x.get("resin")}
+    _sm, _sr = {}, {}
+    for st_rec in data.get("setups") or []:
+        _mc = txt(st_rec.get("mold_id", "")).strip()
+        _rc = txt(st_rec.get("material_id", "")).strip()
+        if _mc and code_key(_mc) and code_key(_mc) not in _molds_ck and code_key(_mc) not in _listed_molds:
+            _sm.setdefault(code_key(_mc), {"code": _mc, "client": txt(st_rec.get("client", "")).strip()})
+        if _rc and code_key(_rc) and code_key(_rc) not in _resins_ck and code_key(_rc) not in _listed_resins:
+            _sr.setdefault(code_key(_rc), {"code": _rc})
+    g["setup_molds"] = list(_sm.values())
+    g["setup_resins"] = list(_sr.values())
+    return g
+
+
+def render_resume_page(data, links, store):
+    """تكملة إضافة: كل عملية ناقصة وطريقة تكميلها من مكانها."""
+    st.markdown('<div class="rec-title">تكملة إضافة</div>', unsafe_allow_html=True)
+    st.button("→ رجوع", key="rs_back", width="stretch", on_click=go_page, args=("", None))
+    g = _incomplete_items(data, links, store)
+    total = sum(len(v) for v in g.values())
+    if not total:
+        st.markdown('<div class="info">مفيش أي عملية ناقصة — كله مكتمل.</div>', unsafe_allow_html=True)
+        return
+    st.markdown('<span class="chip">%d عملية ناقصة</span>' % total, unsafe_allow_html=True)
+    st.caption("كل واحدة بتفتح من مكانها بالبيانات اللي اتكتبت قبل كده.")
+
+    if g["drafts"]:
+        st.markdown('<div class="sec">فورم وقف في النص (%d)</div>' % len(g["drafts"]), unsafe_allow_html=True)
+        for i, d in enumerate(g["drafts"][:20]):
+            c1, c2 = st.columns([3, 1])
+            with c1:
+                st.caption("**%s** · وقفت عند: %s · آخر حفظ %s"
+                           % (d.get("title") or d.get("id"), d.get("step") or "—", d.get("updated") or "—"))
+            with c2:
+                st.button("افتح", key="rs_d_%d" % i, width="stretch", on_click=_open_draft, args=(d,))
+
+    if g["parts"]:
+        st.markdown('<div class="sec">أجزاء لسه محتاجة تسجيل (%d)</div>' % len(g["parts"]), unsafe_allow_html=True)
+        st.caption("كل الأجزاء — القديمة اللي في شيت Main Data والمسجلة من التطبيق — اللي اسطمبتها أو خامتها مش مسجلة.")
+        for i, it in enumerate(g["parts"][:25]):
+            rec = it["rec"]
+            st.markdown('<div class="info"><b>%s</b>%s<br>%s</div>'
+                        % (esc(rec.get("part_code") or "—"),
+                           (" — " + esc(rec.get("part_name"))) if rec.get("part_name") else "",
+                           esc(" · ".join(it["miss"]))), unsafe_allow_html=True)
+            if it.get("mold"):
+                st.button("🧱 سجل الاسطمبة %s" % it["mold"], key="rs_pm_%d" % i, width="stretch",
+                          on_click=_go_new_mold,
+                          args=({"mold": it["mold"], "client": rec.get("client", ""),
+                                 "product": rec.get("part_code", ""),
+                                 "resin": rec.get("resin_code", "")},))
+            if it.get("resin"):
+                st.button("🧪 سجل الخامة %s" % it["resin"], key="rs_pr_%d" % i, width="stretch",
+                          on_click=_go_new_material,
+                          args=({"code": it["resin"], "mb": rec.get("mb_code", "")},))
+        if len(g["parts"]) > 25:
+            st.caption("معروض أول 25 من %d." % len(g["parts"]))
+
+    if g["setup_molds"]:
+        st.markdown('<div class="sec">اسطمبات في شيتات الإعدادات ومش في شيت الاسطمبات (%d)</div>'
+                    % len(g["setup_molds"]), unsafe_allow_html=True)
+        for i, m in enumerate(g["setup_molds"][:25]):
+            st.markdown('<div class="info"><b>%s</b>%s</div>'
+                        % (esc(m["code"]), (" — " + esc(m["client"])) if m.get("client") else ""),
+                        unsafe_allow_html=True)
+            st.button("🧱 سجل الاسطمبة %s" % m["code"], key="rs_sm_%d" % i, width="stretch",
+                      on_click=_go_new_mold, args=({"mold": m["code"], "client": m.get("client", "")},))
+        if len(g["setup_molds"]) > 25:
+            st.caption("معروض أول 25 من %d." % len(g["setup_molds"]))
+
+    if g["setup_resins"]:
+        st.markdown('<div class="sec">خامات في شيتات الإعدادات ومش في شيت الخامات (%d)</div>'
+                    % len(g["setup_resins"]), unsafe_allow_html=True)
+        for i, r in enumerate(g["setup_resins"][:25]):
+            st.markdown('<div class="info"><b>%s</b></div>' % esc(r["code"]), unsafe_allow_html=True)
+            st.button("🧪 سجل الخامة %s" % r["code"], key="rs_sr_%d" % i, width="stretch",
+                      on_click=_go_new_material, args=({"code": r["code"]},))
+        if len(g["setup_resins"]) > 25:
+            st.caption("معروض أول 25 من %d." % len(g["setup_resins"]))
+
+    if g["setups"]:
+        st.markdown('<div class="sec">إعدادات تشغيل مش مكتملة (%d)</div>' % len(g["setups"]),
+                    unsafe_allow_html=True)
+        st.caption("الحالة مش «%s» — افتح الإعداد وكمّل اللي ناقص." % STATUS_OK)
+        for i, s in enumerate(g["setups"][:40]):
+            label = "⚙️ %s — %s · %s" % (s.get("setup_id") or "—", s.get("product_id") or s.get("product_name") or "—",
+                                         s.get("status") or s.get("status_norm") or "—")
+            nav_button(label, "setup", s.get("setup_id"), "rs_s_%d" % i)
+        if len(g["setups"]) > 40:
+            st.caption("معروض أول 40 من %d." % len(g["setups"]))
+
+    if g["molds"]:
+        st.markdown('<div class="sec">اسطمبات مسجلة من التطبيق وناقصة (%d)</div>' % len(g["molds"]),
+                    unsafe_allow_html=True)
+        for i, m in enumerate(g["molds"][:20]):
+            st.markdown('<div class="info"><b>%s</b><br>ناقص: %s</div>'
+                        % (esc(m["code"]), esc("، ".join(m["miss"]))), unsafe_allow_html=True)
+            st.button("افتح مواصفات الاسطمبة", key="rs_m_%d" % i, width="stretch",
+                      on_click=go_page, args=("moldspecs", {"mold": m["code"], "client": m["client"]}))
+
+    if g["materials"]:
+        st.markdown('<div class="sec">خامات مسجلة من التطبيق وناقصة (%d)</div>' % len(g["materials"]),
+                    unsafe_allow_html=True)
+        for m in g["materials"][:20]:
+            st.markdown('<div class="info"><b>%s</b><br>ناقص: %s</div>'
+                        % (esc(m["code"]), esc("، ".join(m["miss"]))), unsafe_allow_html=True)
+        st.caption("بيانات الخامة بتتكتب من «إضافة إعدادات تشغيل» ← تسجيل اسطمبة (قسم الخامة).")
+
+
+def _go_new_material(pre):
+    """يفتح تسجيل خامة جديدة ومعاه الكود اللي ناقص."""
+    st.session_state["material_prefill"] = pre or {}
+    go_page("newmaterial", None)
+
+
+def render_new_material(data, links, store):
+    """تسجيل خامة جديدة — نفس خانات قسم الخامة اللي في تسجيل الاسطمبة."""
+    st.markdown('<div class="rec-title">تسجيل خامة جديدة</div>', unsafe_allow_html=True)
+    st.button("→ رجوع", key="nmat_back", width="stretch", on_click=go_page, args=("", None))
+    if not store.enabled():
+        st.markdown('<div class="warnbox">⚠ الحفظ في الريبو مش مفعّل لسه، فالخامة مش هتتسجل في الدليل.</div>',
+                    unsafe_allow_html=True)
+    st.caption(store_diag_line(store))
+    _pre = st.session_state.pop("material_prefill", None) or {}
+    st.text_input("كود الخامة *", key="nmat_code", value=_pre.get("code", ""))
+    c1, c2 = st.columns(2)
+    with c1:
+        st.text_input("نوع الخامة", key="nmat_type")
+    with c2:
+        st.text_input("نسبة الكسر (%)", key="nmat_scrap")
+    c1, c2 = st.columns(2)
+    with c1:
+        st.text_input("زمن التجفيف (ساعة)", key="nmat_dh")
+    with c2:
+        st.text_input("حرارة التجفيف (C)", key="nmat_dt")
+    c1, c2 = st.columns(2)
+    with c1:
+        st.text_input("كود الماستر باتش", key="nmat_mb", value=_pre.get("mb", ""))
+    with c2:
+        st.text_input("نسبة الماستر باتش", key="nmat_mbp")
+    if st.button("احفظ الخامة", key="nmat_save", width="stretch", type="primary"):
+        _code = (st.session_state.get("nmat_code") or "").strip()
+        if not _code:
+            st.error("اكتب كود الخامة الأول.")
+        elif _code_taken(data, store, "material", _code):
+            st.markdown('<div class="info">الخامة <b>%s</b> موجودة بالفعل في الدليل — مفيش داعي لتسجيلها تاني.</div>'
+                        % esc(_code), unsafe_allow_html=True)
+        else:
+            _followup_save(store, "materials", "كود الخامة",
+                           material_record(_code, (st.session_state.get("nmat_type") or "").strip(),
+                                           (st.session_state.get("nmat_dh") or "").strip(),
+                                           (st.session_state.get("nmat_dt") or "").strip(),
+                                           (st.session_state.get("nmat_scrap") or "").strip(),
+                                           (st.session_state.get("nmat_mb") or "").strip(), "",
+                                           (st.session_state.get("nmat_mbp") or "").strip()),
+                           "اتسجلت الخامة %s — بقت في شيت الخامات." % _code)
+
+
+def _go_new_mold(pre):
+    """يفتح تسجيل اسطمبة جديدة ومعاه بيانات الجزء اللي اتسجل."""
+    st.session_state["mold_prefill"] = pre or {}
+    go_page("newmold", None)
+
+
+def _part_next_steps(data, links, store, rec):
+    """بعد تسجيل الجزء: تسجيل الاسطمبة لو مش مسجلة، وبعدها الخامة لو مش مسجلة."""
+    mold_code = (rec.get("mold_code") or "").strip()
+    resin_code = (rec.get("resin_code") or "").strip()
+    st.markdown('<div class="sec">الخطوة اللي بعدها</div>', unsafe_allow_html=True)
+    st.caption("آخر جزء اتسجل من هنا: %s%s." % (rec.get("part_code") or "—",
+               (" — %s" % rec.get("part_name")) if rec.get("part_name") else ""))
+    if mold_code and not _code_taken(data, store, "mold", mold_code):
+        st.markdown('<div class="info">كود الاسطمبة <b>%s</b> مش مسجل في شيت الاسطمبات — سجله دلوقتي. '
+                    'الفورم هيفتح ومعاه الكود والعميل وكود المنتج وكود الخامة.</div>' % esc(mold_code),
+                    unsafe_allow_html=True)
+        st.button("🧱 تسجيل اسطمبة جديدة", key="np_to_mold", width="stretch",
+                  on_click=_go_new_mold, args=({"mold": mold_code, "client": rec.get("client", ""),
+                                                "product": rec.get("part_code", ""),
+                                                "resin": resin_code},))
+        st.caption("بعد ما تحفظ الاسطمبة، ارجع للصفحة دي — لو كود الخامة لسه مش مسجل هتلاقي خطوة الخامة.")
+        return
+    if resin_code and not _code_taken(data, store, "material", resin_code):
+        st.markdown('<div class="info">كود الخامة <b>%s</b> مش مسجل في شيت الخامات — سجله دلوقتي.</div>'
+                    % esc(resin_code), unsafe_allow_html=True)
+        st.button("🧪 تسجيل خامة جديدة", key="np_to_resin", width="stretch",
+                  on_click=_go_new_material, args=({"code": resin_code, "mb": rec.get("mb_code", "")},))
+        st.caption("الفورم هيفتح ومعاه كود الخامة وكود الماستر باتش.")
+        return
+    st.markdown('<div class="info">الجزء اتسجل، والاسطمبة والخامة موجودين في الدليل — مفيش خطوات ناقصة.</div>',
+                unsafe_allow_html=True)
+
+
 def render_new_part(data, links, store):
     """إضافة جزء جديد من التطبيق — بيتحفظ في مخزن التطبيق، مش في ملفاته."""
     st.markdown('<div class="rec-title">جزء جديد</div>', unsafe_allow_html=True)
@@ -8089,30 +8404,37 @@ def render_new_part(data, links, store):
         st.markdown('<div class="warnbox">⚠ الحفظ في الريبو مش مفعّل لسه — اكتب عادي وهتقدر تنزّل اللي كتبته.</div>',
                     unsafe_allow_html=True)
     st.caption(store_diag_line(store))
-    st.text_input("العميل / Vendor", key="np_vendor")
-    st.text_input("اسم الجزء", key="np_name")
-    st.text_input("كود الجزء", key="np_code")
+    st.text_input("العميل", key="np_client")
     st.text_input("كود الاسطمبة", key="np_mold")
+    st.text_input("كود المنتج", key="np_code")
+    st.text_input("اسم المنتج", key="np_name")
     st.text_input("كود الخامة", key="np_resin")
+    st.text_input("كود الماستر باتش", key="np_mb")
     if st.button("حفظ الجزء", key="np_save", width="stretch", type="primary"):
-        rec = {"vendor": (st.session_state.get("np_vendor") or "").strip(),
-               "part_name": (st.session_state.get("np_name") or "").strip(),
-               "part_code": (st.session_state.get("np_code") or "").strip(),
+        rec = {"client": (st.session_state.get("np_client") or "").strip(),
                "mold_code": (st.session_state.get("np_mold") or "").strip(),
+               "part_code": (st.session_state.get("np_code") or "").strip(),
+               "part_name": (st.session_state.get("np_name") or "").strip(),
                "resin_code": (st.session_state.get("np_resin") or "").strip(),
+               "mb_code": (st.session_state.get("np_mb") or "").strip(),
                "added_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
                "status": "تجريبي"}
-        if not (rec["part_name"] or rec["part_code"]):
-            st.error("اكتب اسم الجزء أو كوده على الأقل.")
+        if not (rec["part_code"] or rec["part_name"]):
+            st.error("اكتب كود المنتج أو اسمه على الأقل.")
         elif not store.enabled():
             st.markdown('<div class="info">الجزء اتسجل على الشاشة بس. الحفظ في الريبو محتاج GH_TOKEN و GH_REPO.</div>',
                         unsafe_allow_html=True)
         else:
             ok, msg = store.add("new_parts", rec)
             if ok:
-                st.success("تم حفظ الجزء.")
+                st.session_state["np_last"] = rec
+                st.success("تم حفظ الجزء — هتلاقيه في «الأجزاء» ← «BOM التشغيل» تحت العميل %s."
+                           % (rec["client"] or "بدون عميل"))
             else:
                 st.error("الحفظ فشل: %s — %s" % (_LAST_GH.get("status") or "؟", msg))
+    _last = st.session_state.get("np_last")
+    if _last:
+        _part_next_steps(data, links, store, _last)
 
 
 def render_print_page(data, links):
@@ -8872,11 +9194,9 @@ MENU = [
          "sheet": "Resin", "subheader": True, "gallery": True},
     ]},
     {"label": "الأجزاء", "children": [
-        {"label": "BOM التشغيل", "kind": "parts_client", "add_page": "newpart"},
-        {"label": "أجزاء مضافة من التطبيق", "kind": "added_parts", "add_page": "newpart"},
+        {"label": "BOM التشغيل", "kind": "parts_client"},
     ]},
     {"label": "كل الملفات", "kind": "files"},
-    {"label": "التشخيص", "kind": "diag"},
     {"label": "الإعدادات المحذوفة", "kind": "deleted"},
 ]
 
@@ -9065,10 +9385,23 @@ def _menu_molds(data, links):
         client = base.get("client", "")
         parts = len(links["parts_by_mold"].get(k, []))
         ok = _mold_ready(data, code)
-        mark = ('<span style="color:#166534;font-weight:700">OK</span>' if ok
-                else '<span style="color:#b91c1c;font-weight:700">NO</span>')
-        st.markdown('<div class="sec">%s · &#129521; %s — %s · %d جزء</div>'
-                    % (mark, esc(code), esc(client or "غير مسجل"), parts), unsafe_allow_html=True)
+        mark = ('<span style="color:#166534;font-weight:700">فيه إعداد</span>' if ok
+                else '<span style="color:#b91c1c;font-weight:700">من غير إعداد</span>')
+        _prods = []
+        for _p in links["parts_by_mold"].get(k, []):
+            _pc = txt(_p.get("part_code", "")).strip()
+            if _pc and norm(_pc) not in [norm(x) for x in _prods]:
+                _prods.append(_pc)
+        for _s in setups:
+            if norm(_s.get("mold_id", "")) == norm(code):
+                _pc = txt(_s.get("product_id", "")).strip()
+                if _pc and norm(_pc) not in [norm(x) for x in _prods]:
+                    _prods.append(_pc)
+        _prod = "غير مسجل"
+        if _prods:
+            _prod = _prods[0] + ((" (+%d)" % (len(_prods) - 1)) if len(_prods) > 1 else "")
+        st.markdown('<div class="sec">%s · %s · %s</div>'
+                    % (mark, esc(code), esc(_prod)), unsafe_allow_html=True)
         entries = [r for r in recs if r.get("source") == "تسجيل من الموبايل"]
         by_machine, morder = {}, []
         for r in entries:
@@ -9412,6 +9745,20 @@ def _checklist_sheets():
     return out
 
 
+def _checklist_map():
+    """ربط نوع/ماركة الماكينة → شيتات قايمة الفحص بتاعتها (من ملفات المكن)."""
+    out = {}
+    for f, sh in _checklist_sheets():
+        keys = {_nrm(file_label(f["name"])), _nrm(_machine_label_from_sheet(sh))}
+        for k in keys:
+            if not k:
+                continue
+            bucket = out.setdefault(k, [])
+            if (f["path"], sh) not in [(x["path"], y) for x, y in bucket]:
+                bucket.append((f, sh))
+    return out
+
+
 def _machine_label_from_sheet(sheet):
     """اسم الماكينة من اسم الشيت: check list of chiller تشغيل → chiller."""
     n = str(sheet or "")
@@ -9493,22 +9840,17 @@ def _menu_checklists(data, links):
         st.markdown('<div class="info">قوايم فحص الماكينات <b>لسه مش مضافة</b>. '
                     'أول ما ترفع شيتاتها هتلاقيها هنا، ماكينة ماكينة.</div>', unsafe_allow_html=True)
         return
-    groups = [("تشغيل", "قوايم فحص التشغيل", "🧾"), ("صيانه", "قوايم فحص الصيانة", "🛠"),
-              ("", "قوايم فحص عامة", "📋")]
-    for kind, title, icon in groups:
-        rows = [(f, sh) for f, sh in found if _checklist_kind(sh) == kind]
-        if not rows:
-            continue
-        st.markdown('<div class="sec">%s</div>' % title, unsafe_allow_html=True)
-        for f, sh in rows:
-            _fl = file_label(f["name"]).rsplit(".", 1)[0]
-            _ml = _machine_label_from_sheet(sh)
-            if not _ml or _nrm(_ml) in ("sheet1", "sheet", "ورقة1", "ورقه1"):
-                _ml = _fl
-            lbl = _ml
-            st.button("%s %s — %s" % (icon, lbl, kind or "فحص"),
-                      key="cl_btn_%s_%s" % (kind or "g", _nrm(sh)[:20] + _nrm(f["name"])[-8:]),
-                      width="stretch",
+    st.markdown('<div class="sec">قوايم فحص الماكينات — لكل نوع/ماركة</div>', unsafe_allow_html=True)
+    cmap = _checklist_map()
+    for key in sorted(cmap):
+        items = cmap[key]
+        _title = file_label(items[0][0]["name"])
+        st.markdown('<div class="sub">%s</div>' % esc(_title), unsafe_allow_html=True)
+        for _i, (f, sh) in enumerate(items):
+            _kind = _checklist_kind(sh)
+            _ic = {"تشغيل": "🧾", "صيانه": "🛠"}.get(_kind, "📋")
+            st.button("%s %s" % (_ic, _kind or "قايمة فحص"),
+                      key="cl_btn_%s_%d" % (_nrm(key)[:14], _i), width="stretch",
                       on_click=lambda a=f, b=sh: st.session_state.update(
                           {"cl_sheet": "%s|%s" % (a["path"], b)}))
 
@@ -9612,6 +9954,23 @@ def _menu_op_sops(data, links):
                        "sop", x["sheet"], "ops_%d" % i)
     else:
         st.markdown('<div class="info">مفيش SOP تشغيل مسجل لسه.</div>', unsafe_allow_html=True)
+    gf = _find_file("Injection_Moulding_Tables_Guide")
+    st.markdown('<div class="sec">جداول كتاب الحقن (Excel)</div>', unsafe_allow_html=True)
+    if gf is None:
+        st.markdown('<div class="info">ملف <b dir="ltr">Injection_Moulding_Tables_Guide.xlsx</b> '
+                    'مش موجود في الريبو لسه.</div>', unsafe_allow_html=True)
+    else:
+        st.caption("فهرس جداول كتاب Injection Moulding — دوس على الشيت تشوفه.")
+        meta = _file_meta(gf["path"], gf["size"], gf["mtime"])
+        cur = st.session_state.get("guide_sheet")
+        if cur and any(m["name"] == cur for m in meta):
+            st.button("→ رجوع لشيتات الملف", key="gd_back", width="stretch",
+                      on_click=lambda: st.session_state.update({"guide_sheet": None}))
+            _file_sheet_view(gf, cur, group=False, key_prefix="gd_")
+        else:
+            for i, m in enumerate(meta):
+                st.button("%s — %d صف" % (m["name"], m["rows"]), key="gd_s_%d" % i, width="stretch",
+                          on_click=lambda n=m["name"]: st.session_state.update({"guide_sheet": n}))
     docs = [f for f in doc_files()]
     st.markdown('<div class="sec">جداول عامة (Word / PDF)</div>', unsafe_allow_html=True)
     if docs:
@@ -9641,131 +10000,6 @@ def _menu_maint_sops(data, links):
                        "sop", x["sheet"], "lbs_%d" % i)
     else:
         st.markdown('<div class="info">مفيش تزييت مسجل لسه.</div>', unsafe_allow_html=True)
-
-
-def _menu_diag(data, links):
-    """التشخيص: تعليمات كل ماكينة، الملفات اللي اتقرت واتخطت، والناقص في البيانات."""
-    machines = data.get("machines") or []
-    sops = data.get("sops") or []
-
-    def _n(x):
-        return norm(x.get("sheet", ""))
-
-    def has(pred, code, brand=""):
-        """مربوط بالماكينة بكودها أو بماركتها/نوعها — زي الصيانة والتزييت بالظبط."""
-        b = norm(brand)
-        for x in sops:
-            if not pred(x):
-                continue
-            if code in (x.get("machines") or []):
-                return True
-            if b and b in _n(x):
-                return True
-        return False
-
-    is_op = lambda x: norm("تشغيل") in _n(x)
-    is_mt = lambda x: _n(x).startswith(norm("MAINTENANCE "))
-    is_lb = lambda x: _n(x).startswith(norm("LUBRICATION "))
-    cl_brands = set()
-    try:
-        for _f, _sh in _checklist_sheets():
-            cl_brands.add(_nrm(file_label(_f["name"])))
-    except Exception:
-        pass
-
-    cols = [("op", "تشغيل"), ("mt", "صيانة"), ("lb", "تزييت"), ("cl", "فحص"), ("sop", "SOP")]
-    try:
-        general_tables = bool(doc_files())
-    except Exception:
-        general_tables = False
-    rows = []
-    for m in machines:
-        code = str(m.get("machine_no") or "").strip()
-        if not code:
-            continue
-        brand = str(m.get("model") or "").strip().split()[0].upper() if str(m.get("model") or "").strip() else ""
-        _own = has(is_op, code, brand)
-        rows.append({"code": code, "brand": brand,
-                     "op": ("✓" if _own else ("◐" if general_tables else "✗")),
-                     "mt": has(is_mt, code, brand), "lb": has(is_lb, code, brand),
-                     "cl": _nrm(brand) in cl_brands, "sop": has(lambda x: True, code, brand)})
-    def ok(r, k):
-        return (r[k] == "✓") if k == "op" else bool(r[k])
-
-    full = [r for r in rows if all(ok(r, k) for k, _l in cols)]
-    miss = {k: sum(1 for r in rows if not ok(r, k)) for k, _l in cols}
-    op_cnt = {v: sum(1 for r in rows if r["op"] == v) for v in ("✓", "◐", "✗")}
-    worst = max(miss, key=lambda k: miss[k]) if miss else None
-
-    st.markdown('<div class="sec">ملخص</div>', unsafe_allow_html=True)
-    st.markdown('<span class="chip ok">ماكينات كاملة: %d</span><span class="chip">ناقصة: %d</span>'
-                % (len(full), len(rows) - len(full)), unsafe_allow_html=True)
-    st.caption("%d ماكينة — %d عندها كل التعليمات، %d ناقصة حاجة." % (len(rows), len(full), len(rows) - len(full)))
-    if worst and miss.get(worst):
-        st.caption("أكتر حاجة ناقصة: %s — %d ماكينة من غيرها." % (dict(cols)[worst], miss[worst]))
-    st.markdown('<span class="chip ok">تشغيل ✓ خاصة: %d</span><span class="chip">◐ عامة بس: %d</span>'
-                '<span class="chip">✗ مفيش: %d</span>' % (op_cnt["✓"], op_cnt["◐"], op_cnt["✗"]),
-                unsafe_allow_html=True)
-    st.caption(" | ".join("%s: %d ناقص" % (lbl, miss[k]) for k, lbl in cols if k != "op")
-               + " | تشغيل: %d ناقص" % miss["op"])
-
-    st.markdown('<div class="sec">ماكينة ماكينة</div>', unsafe_allow_html=True)
-    st.caption("مرتبة بالأقل تعليمات الأول — ✓ موجودة، ◐ تعليمات عامة بس، ✗ ناقصة.")
-    for r in sorted(rows, key=lambda x: (sum(1 for k, _l in cols if ok(x, k)), x["code"])):
-        marks = " ".join("%s %s" % (lbl, r[k] if k == "op" else ("✓" if r[k] else "✗"))
-                         for k, lbl in cols)
-        st.markdown('<div class="info" style="padding:.45rem .7rem"><b>%s</b> · %s<br>%s</div>'
-                    % (esc(r["code"]), esc(r["brand"] or "—"), esc(marks)), unsafe_allow_html=True)
-
-    st.markdown('<div class="sec">الملفات</div>', unsafe_allow_html=True)
-    files = repo_files()
-    allx = []
-    for root, dirs, fs in os.walk(BASE):
-        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in SKIP_DIRS]
-        for n in fs:
-            if n.lower().endswith(".xlsx") and not n.startswith("~$"):
-                allx.append(n)
-    skipped = [n for n in allx if _skipped_file(n)]
-    docs = doc_files()
-    st.caption("%d ملف إكسل — التطبيق بيقرا %d، وبيتخطى %d%s. و%d ملف Word/PDF."
-               % (len(allx), len(files), len(skipped),
-                  (" (" + "، ".join(skipped) + ")") if skipped else "", len(docs)))
-    notes = [x for x in (data.get("bundle_issues") or []) if isinstance(x, dict) and x.get("note")]
-    if notes:
-        st.caption("ملاحظات بناء البيانات: %d ملف — زي: %s"
-                   % (len(notes), "؛ ".join("%s: %s" % (x.get("file", ""), x.get("note", "")) for x in notes[:3])))
-
-    st.markdown('<div class="sec">شيتات بنفس الاسم في أكتر من ملف</div>', unsafe_allow_html=True)
-    seen = {}
-    for f in files:
-        try:
-            meta = _file_meta(f["path"], f["size"], f["mtime"])
-        except Exception:
-            continue
-        for mm in meta:
-            seen.setdefault(_nrm(mm["name"]), []).append(f["name"])
-    dups = {k: v for k, v in seen.items() if k and len(v) > 1}
-    if not dups:
-        st.caption("مفيش شيتات مكررة.")
-    else:
-        st.caption("%d اسم شيت متكرر — التطبيق بياخد نسخة واحدة (اللي فيها صور لو موجودة)." % len(dups))
-        for k, v in list(dups.items())[:10]:
-            st.markdown("- **%s** — في: %s" % (esc(k[:40]), esc("، ".join(v[:4]))), unsafe_allow_html=True)
-
-    st.markdown('<div class="sec">ناقص في البيانات</div>', unsafe_allow_html=True)
-    molds = data.get("molds") or []
-    setups = data.get("setups") or []
-    setup_molds = {code_key(x.get("mold_id", "")) for x in setups}
-    no_setup = [m.get("mold_code") for m in molds if m.get("mold_code") and code_key(m.get("mold_code")) not in setup_molds]
-    st.markdown("- اسطمبات من غير أي إعداد تشغيل: %d من %d" % (len(no_setup), len(molds)), unsafe_allow_html=True)
-    if no_setup:
-        st.caption("أول 10: " + "، ".join(str(x) for x in no_setup[:10]))
-    if miss.get("mt"):
-        st.markdown("- ماكينات من غير صيانة: %d" % miss["mt"], unsafe_allow_html=True)
-    if miss.get("cl"):
-        st.markdown("- ماكينات من غير قايمة فحص: %d" % miss["cl"], unsafe_allow_html=True)
-    if miss.get("lb"):
-        st.markdown("- ماكينات من غير تزييت: %d" % miss["lb"], unsafe_allow_html=True)
 
 
 def _menu_catalog(data, links):
@@ -9830,14 +10064,8 @@ def _menu_leaf(data, links, node):
     if kind == "files":
         view_files(data, links)
         return
-    if kind == "diag":
-        _menu_diag(data, links)
-        return
     if kind == "deleted":
         render_deleted(data, links)
-        return
-    if kind == "added_parts":
-        render_added_parts(data, links)
         return
     if kind == "sopfile":
         _sf = _find_file(node.get("file", ""))
@@ -9948,23 +10176,9 @@ def _menu_leaf(data, links, node):
                   on_click=lambda: st.session_state.update({"f_sheet": None}))
         _file_sheet_view(f, cur, group=False, row_photos=True)
         return
-    add_page = node.get("add_page")
-    if add_page:
-        st.button("إضافة جزء جديد", key="m_add_part", width="stretch",
-                  on_click=go_page, args=(add_page, None))
     _file_sheet_view(f, node.get("sheet", ""), subheader=node.get("subheader", False),
                      group=node.get("group", True), gallery=node.get("gallery", False),
                      row_photos=node.get("row_photos", False))
-    if add_page:
-        added = safe_doc(get_store().read() or {}).get("new_parts") or []
-        if added:
-            st.markdown('<div class="sec">أجزاء مضافة من التطبيق (%d)</div>' % len(added),
-                        unsafe_allow_html=True)
-            heads = ["العميل", "اسم الجزء", "كود الجزء", "كود الاسطمبة", "كود الخامة", "الحالة", "وقت الإضافة"]
-            rows = [[x.get("vendor", ""), x.get("part_name", ""), x.get("part_code", ""),
-                     x.get("mold_code", ""), x.get("resin_code", ""), x.get("status", ""),
-                     x.get("added_at", "")] for x in added]
-            st.markdown(_list_table(heads, rows), unsafe_allow_html=True)
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -10064,23 +10278,6 @@ def render_sop_file_page(f, title):
               on_click=lambda: st.session_state.update({"sf_sheet": None}))
     st.markdown('<div class="rec-title">%s</div>' % esc(cur), unsafe_allow_html=True)
     _sop_steps_view(f, cur)
-
-
-def render_added_parts(data, links):
-    """الأجزاء اللي اتضافت من التطبيق — محفوظة في مخزن التطبيق، مش في أي ملف إكسل."""
-    st.markdown('<div class="sec">أجزاء مضافة من التطبيق</div>', unsafe_allow_html=True)
-    st.button("إضافة جزء جديد", key="m_add_part", width="stretch",
-              on_click=go_page, args=("newpart", None))
-    added = safe_doc(get_store().read() or {}).get("new_parts") or []
-    if not added:
-        st.markdown('<div class="info">مفيش أجزاء اتضافت من التطبيق لسه.</div>', unsafe_allow_html=True)
-        return
-    st.caption("%d جزء. كلهم محفوظين في مخزن التطبيق." % len(added))
-    heads = ["العميل", "اسم الجزء", "كود الجزء", "كود الاسطمبة", "كود الخامة", "الحالة", "وقت الإضافة"]
-    rows = [[x.get("vendor", ""), x.get("part_name", ""), x.get("part_code", ""),
-             x.get("mold_code", ""), x.get("resin_code", ""), x.get("status", ""),
-             x.get("added_at", "")] for x in added]
-    st.markdown(_list_table(heads, rows), unsafe_allow_html=True)
 
 
 def _registration_block(data):
@@ -10203,11 +10400,17 @@ def main():
     if page == "newpart":
         render_new_part(data, links, store)
         return
+    if page == "resume":
+        render_resume_page(data, links, store)
+        return
+    if page == "newmaterial":
+        render_new_material(data, links, store)
+        return
     if page == "print":
         render_print_page(data, links)
         return
 
-    SECS = ["بحث", "تشغيل", "إضافة"]
+    SECS = ["بحث", "تشغيل", "إضافة جزء", "إضافة إعدادات تشغيل"]
     # القسم اللي كان مفتوح بيتحفظ في session_state عشان "رجوع" يرجّعه للقايمة اللي قبلها
     if st.session_state.get("sec") not in SECS:
         st.session_state["sec"] = "بحث"
@@ -10224,8 +10427,13 @@ def main():
                     unsafe_allow_html=True)
         st.markdown('<div class="sec">القوايم</div>', unsafe_allow_html=True)
         for _i, _child in enumerate(MENU):
-            st.button(_child["label"], key="hm_btn_%d_%s" % (_i, _child["label"][:12]), width="stretch",
-                      on_click=_menu_push, args=(_child["label"],))
+            _ck = "hm_btn_%d_%s" % (_i, _child["label"][:12])
+            if _child.get("page"):
+                st.button(_child["label"], key=_ck, width="stretch",
+                          on_click=go_page, args=(_child["page"], None))
+            else:
+                st.button(_child["label"], key=_ck, width="stretch",
+                          on_click=_menu_push, args=(_child["label"],))
         _registration_block(data)
         counts = [("مكن", len(data["machines"])), ("اسطمبات", len(data["molds"])), ("أجزاء", len(data["parts"])),
                   ("خامات", len(data["resins"])), ("خلطات", len(data["mixes"])), ("SOP", len(data["sops"])),
@@ -10259,8 +10467,10 @@ def main():
         view_mixes(data, links)
     elif sel == "تشغيل":
         view_settings_by_client(data, links)
-    elif sel == "إضافة":
-        st.markdown('<div class="sec">إضافة</div>', unsafe_allow_html=True)
+    elif sel == "إضافة جزء":
+        render_add_part_menu(data, links, store)
+    elif sel == "إضافة إعدادات تشغيل":
+        st.markdown('<div class="sec">إضافة إعدادات تشغيل</div>', unsafe_allow_html=True)
         st.button("🧱 تسجيل اسطمبة جديدة", key="add_mold", width="stretch",
                   on_click=go_page, args=("newmold", None))
         st.button("⚙️ setting sheet جديد", key="add_entry", width="stretch",
