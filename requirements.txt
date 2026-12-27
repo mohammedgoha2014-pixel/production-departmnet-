@@ -6,3 +6,4 @@ uharfbuzz==0.56.4
 python-docx==1.2.0
 pypdf==7.1.0
 pymupdf==1.28.2
+qrcode==8.3.1

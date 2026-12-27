@@ -1212,8 +1212,15 @@ def sheet_images_block(f, sheet, key_prefix=""):
     total = sum(len(v) for v in imgs.values())
     if not total:
         return 0
+    _cap = 12
     st.markdown('<div class="sec">صور الشيت (%d صورة)</div>' % total, unsafe_allow_html=True)
-    st.caption("كل صورة تحت عنوان الصف اللي هي فيه — مفيش صورة متشالة.")
+    if total > _cap:
+        st.caption("أول %d صورة معروضة، والباقي جوه «باقي الصور». كل صورة تحت عنوان صفها."
+                   % _cap)
+    else:
+        st.caption("كل صورة تحت عنوان الصف اللي هي فيه — مفيش صورة متشالة.")
+    _shown = {"n": 0}
+    _rest = []
     tbl = None
     for row in sorted(imgs):
         first = ""
@@ -1224,11 +1231,27 @@ def sheet_images_block(f, sheet, key_prefix=""):
                 first = (tbl["rows"][row - 1][0] or "").strip()
         except Exception:
             first = ""
-        st.markdown('<div class="sub">\u2066%s\u2069</div>' % esc(first or ("صف %d" % row)), unsafe_allow_html=True)
+        _head = first or ("صف %d" % row)
         for pp in imgs[row]:
             full = os.path.join(ASSETS, pp)
-            if os.path.exists(full):
-                st.image(full, width="stretch")
+            if not os.path.exists(full):
+                continue
+            if _shown["n"] < _cap:
+                if _shown["n"] == 0 or imgs[row].index(pp) == 0:
+                    st.markdown('<div class="sub">\u2066%s\u2069</div>' % esc(_head),
+                                unsafe_allow_html=True)
+                st.image(full, width=320)
+                _shown["n"] += 1
+            else:
+                _rest.append((_head, full))
+    if _rest:
+        with st.expander("باقي الصور (%d)" % len(_rest)):
+            _last = None
+            for _h, _fp in _rest:
+                if _h != _last:
+                    st.markdown('<div class="sub">\u2066%s\u2069</div>' % esc(_h), unsafe_allow_html=True)
+                    _last = _h
+                st.image(_fp, width=320)
     return total
 
 
@@ -1912,12 +1935,28 @@ def _code_set(which):
 
 
 def _code_ok(which, v):
-    """مقارنة الكود بالسر بمقارنة ثابتة الزمن (hmac.compare_digest)."""
+    """مقارنة الكود بالسر بمقارنة ثابتة الزمن (hmac.compare_digest).
+    الكود الصح بيفتح التعديل/الحذف للجلسة دي 15 دقيقة — مش بديل عن كلمة سر المسؤول."""
     v = str(v or "").strip()
     secret = str(_secret_code(which) or "")
     if not v or not secret:
         return False
-    return hmac.compare_digest(v.encode("utf-8"), secret.encode("utf-8"))
+    ok = hmac.compare_digest(v.encode("utf-8"), secret.encode("utf-8"))
+    if ok:
+        try:
+            st.session_state["_code_ok_at"] = time.time()
+        except Exception:
+            pass
+    return ok
+
+
+def _code_session_ok():
+    """اتأكد كود صح في الجلسة دي قريب؟"""
+    try:
+        _t = float(st.session_state.get("_code_ok_at") or 0)
+    except Exception:
+        _t = 0
+    return bool(_t) and (time.time() - _t) < 900
 
 
 def approve_code_set():
@@ -2674,7 +2713,9 @@ def parse_form(ws):
 PARSER_VERSION = "bundle-5"
 
 
-SKIP_DIRS = {".git", ".github", "__pycache__", "data", "assets", ".streamlit", ".devcontainer", "node_modules"}
+SKIP_DIRS = {".git", ".github", "__pycache__", "assets", ".streamlit", ".devcontainer", "node_modules"}
+# فولدر data/ و docs/ بيتقروا عادي (الملفات بتنقل هناك) — والروت لسه بيتقرا كـfallback.
+READ_DIRS_FIRST = ("data", "docs")
 
 # ملف Data Of Vendor اتشال من التطبيق: مش بيتقرا ومش بيظهر في قايمة الملفات،
 # حتى لو الملف لسه موجود في الريبو.
@@ -2930,7 +2971,11 @@ def merge_bundles(setups, state):
             if tol is not None and v is not None and not p["min"]:
                 p["min"], p["max"] = ("%g" % round(v - tol, 2)), ("%g" % round(v + tol, 2))
         rec = {k: head.get(k, "") for k in HEADER_KEYS + ["machine_id", "mold_id", "resin_type"]}
-        rec.update({"setup_id": sid, "product_id": "", "material_id": head.get("resin_type", ""),
+        _ct, _conv = _clamp_ton(head.get("clamp_force"))
+        if _conv:
+            notes.append("قوة القفل اتكتبت %s kN في الشيت — اتعرضت %s طن (÷10)." % (txt(head.get("clamp_force")), _ct))
+            head["clamp_force"] = _ct
+        rec.update({"setup_id": sid, "product_id": "", "material_id": _material_code(head.get("resin_type", "")),
                     "version": "", "status": "", "status_norm": "", "approved_by": "", "approved_date": "",
                     "sop_ref": "", "notes": "", "_row": None, "params": params, "sops": sops, "report": report,
                     "source": fn, "form_note": notes})
@@ -2963,6 +3008,31 @@ def merge_bundles(setups, state):
             "البارامترات من ملف المنتج %s. فيه صف قديم في الشيت السريع لنفس الاسطمبة والماكينة." % x.get("source"))
         if q in setups:
             setups.remove(q)
+    # مكرر تاني (ملفين منتج/شيت سريع مش quick_settings): بنسيب السجل الأكمل — الأكتر بارامترات،
+    # ولو متساويين اللي فيه زمن فتح وقفل الاسطمبة. والباقي بيتشال مع ملاحظة.
+    _groups = {}
+    for x in setups:
+        if x.get("source") == "quick_settings":
+            continue
+        _k = (code_key(x.get("mold_id", "")), code_key(x.get("machine_id", "")))
+        if _k[0]:
+            _groups.setdefault(_k, []).append(x)
+
+    def _full(r):
+        _names = {str(p.get("param_name")) for p in (r.get("params") or []) if isinstance(p, dict)}
+        return (len(r.get("params") or []),
+                1 if ("mold_open_time" in _names and "mold_close_time" in _names) else 0)
+    for _k, _rs in _groups.items():
+        if len(_rs) < 2:
+            continue
+        _rs_sorted = sorted(_rs, key=_full, reverse=True)
+        _keep = _rs_sorted[0]
+        for _drop in _rs_sorted[1:]:
+            _keep.setdefault("form_note", []).append(
+                "اتشال سجل مكرر من %s (بارامترات أقل) — الأصل %s."
+                % (_drop.get("source"), _keep.get("source")))
+            if _drop in setups:
+                setups.remove(_drop)
     state["settings_rows"] = state.get("settings_rows", 0)
     return issues
 
@@ -3270,20 +3340,95 @@ def file_sha256(path):
     return digest
 
 
+APP_DATA_REPO_PATHS = ("data/app_data.json", "app_data.json")
+
+
+def _fetch_app_data_from_repo():
+    """تنزيل app_data.json من الريبو بدل بناء 235 ميجا من أول وجديد.
+    بيرجع True لو الملف اتكتب. لو الريبو مش متاح، بيرجع False وبنبني عادي."""
+    st_ = get_store()
+    if not st_.repo:
+        return False
+    try:
+        for _p in APP_DATA_REPO_PATHS:
+            code, res = _gh("GET", "https://api.github.com/repos/%s/contents/%s?ref=%s"
+                            % (st_.repo, _ghp(_p), st_.branch), st_.token)
+            if code == 200 and isinstance(res, dict) and res.get("content"):
+                raw = base64.b64decode(res["content"])
+                json.loads(raw.decode("utf-8"))          # لازم يكون JSON سليم قبل ما نكتبه
+                os.makedirs(DATA_DIR, exist_ok=True)
+                with open(DATA_PATH, "wb") as fh:
+                    fh.write(raw)
+                return True
+    except Exception:
+        return False
+    return False
+
+
 @st.cache_resource(show_spinner="جاري تحميل البيانات...")
+def _iter_sop_images(doc):
+    """كل مسارات صور الـSOP في الداتا: steps و blocks و extra_images."""
+    for s in (doc.get("sops") or []):
+        for x in (s.get("extra_images") or []):
+            yield x
+        for stp in (s.get("steps") or []):
+            for x in (stp.get("images") or []):
+                yield x
+        for blk in (s.get("blocks") or []):
+            for x in (blk.get("images") or []):
+                yield x
+
+
+def _data_images_missing(doc, limit=5):
+    """فيه صور SOP مطلوبة في الداتا ومش موجودة على السيرفر؟"""
+    miss = 0
+    for _x in _iter_sop_images(doc):
+            p = _x.get("path") if isinstance(_x, dict) else str(_x)
+            if not p:
+                continue
+            try:
+                if (os.path.exists(p) or os.path.exists(os.path.join(ASSETS, p))
+                        or os.path.exists(os.path.join(DATA_ROOT, p))):
+                    continue
+            except Exception:
+                continue
+            miss += 1
+            if miss >= limit:
+                return True
+    return False
+
+
 def load_data():
-    """يقرا app_data.json، ولو مش موجود أو الاكسل اتغير، يبنيه من الأول."""
-    if not os.path.exists(master_xlsx()):
-        st.error("ملف SOP_Workbook_Final.xlsx مش موجود. ارفعه في نفس فولدر app.py أو جوه أي فولدر جواه.")
-        st.stop()
+    """يقرا app_data.json الجاهز من الريبو، ولو مش موجود أو الإكسل اتغير بيبني من الاكسل."""
+    _master = master_xlsx()
+    _have_master = os.path.exists(_master)
+    if not os.path.exists(DATA_PATH):
+        # الكولد ستارت: نزّل الملف الجاهز من الريبو الأول — مش مربوط بوجود الإكسل
+        _fetch_app_data_from_repo()
     need = not os.path.exists(DATA_PATH)
     if not need:
         try:
             with open(DATA_PATH, encoding="utf-8") as f:
                 old = json.load(f)
-            need = old.get("source_sha256") != sources_sha256()
         except Exception:
+            old = {}
             need = True
+        if not need and _have_master:
+            # بصمة الإكسل اتغيرت؟ يبقى الملف الجاهز قديم وبنبني من جديد
+            try:
+                need = old.get("source_sha256") != sources_sha256()
+            except Exception:
+                need = True
+        if not need and old and _data_images_missing(old):
+            # صور الـSOP مش على السيرفر: نبني تاني عشان تتولّد من ملفات الإكسل
+            if _have_master:
+                need = True
+            else:
+                st.session_state["_img_warn"] = True
+    if need and not _have_master:
+        st.error("ملف SOP_Workbook_Final.xlsx مش موجود، و app_data.json مش موجود كمان. "
+                 "ارفع app_data.json (أو الإكسل) في نفس فولدر app.py أو جوه أي فولدر جواه.")
+        st.stop()
     if need:
         build_data()
     with open(DATA_PATH, encoding="utf-8") as f:
@@ -3375,6 +3520,7 @@ TYPE_MICO = {
 }
 
 MENU_ICO = {
+    "الأعطال": TYPE_MICO["maint"],
     "الماكينات": TYPE_MICO["machine"],
     "الاسطمبات": TYPE_MICO["mold"],
     "الخامات": TYPE_MICO["resin"],
@@ -3472,11 +3618,12 @@ def _build_index_impl(data):
         code = r.get("resin_code", "")
         items.append({
             "type": "resin",
-            "key": r.get("mix_code", ""),
+            "key": resin_key(r),
             "title": code,
-            "sub": " · ".join(x for x in [r.get("resin_type"), "خلطة " + r.get("mix_code", "")] if x),
+            "sub": " · ".join(x for x in [r.get("resin_type"), r.get("supplier"),
+                                          ("خلطة " + r.get("mix_code", "")) if r.get("mix_code") else ""] if x),
             "keys": [code, r.get("mix_code", "")],
-            "blob": blob_of(r, ["resin_type", "mb_code", "mb_color"]),
+            "blob": blob_of(r, ["resin_type", "mb_code", "mb_color", "resin_desc", "supplier"]),
         })
     for x in data["mixes"]:
         items.append({
@@ -3513,15 +3660,116 @@ def _build_index_impl(data):
     return items
 
 
+# كلمات السؤال اللي مش بتساعد البحث: بتتشال قبل المطابقة
+ASK_STOP = {norm(w) for w in (
+    "الخامة خامة خامه الخامه الخامات مواصفات مواصفاتها مواصفاته بيانات معلومات تفاصيل سجل ورقة "
+    "ايه إيه ازاي إزاي اعداد إعداد اعدادات إعدادات تشغيل ماكينة ماكينه الماكينة الماكينه "
+    "اسطمبة اسطمبه الاسطمبة الاسطمبه اسطمبات جزء الجزء خلطة خلطه العميل عميل كام اذكر عرفني "
+    "اعرف قولي عايز عاوز هو هي على علي عن في من مع كل حاجة حاجه بتاعة بتاع اللي اللي؟ ده دي "
+    "جزء الجزء اسطمبات ماكينات خلطات خامات اعدادات").split()}
+SEARCH_STOP = ASK_STOP
+
+
+def _code_hit(code, key):
+    """مطابقة كود واحد على مفتاح سجل — مطابقة تامة أو بادئة أو رقم ماكينة (34 = IN 34)."""
+    c = re.sub(r"[-_/.\s]", "", code)
+    k = re.sub(r"[-_/.\s]", "", key)
+    if not c or not k:
+        return 0
+    if k == c:
+        return 100
+    if c.isdigit():
+        if len(c) < 2:
+            return 0
+        _n = str(int(c))
+        if k == "in" + _n or k == _n:
+            return 95
+        if re.match(r"^in0*%s$" % re.escape(_n), k):
+            return 95
+        if re.match(r"^m0*%s-" % re.escape(_n), k):
+            return 85           # إعداد تشغيل ماكينة رقمها كذا
+        return 0
+    if k.startswith(c) or c.startswith(k):
+        return 80
+    if len(c) >= 3 and c in k:
+        return 60
+    return 0
+
+
+# أسماء البوليمرات بالعربي → الكود اللي في الشيتات
+POLYMER_AR = {
+    "بولي بروبيلين": "pp", "بوليبروبيلين": "pp", "بروبيلين": "pp",
+    "بولي ايثيلين": "pe", "بولي اثيلين": "pe", "ايثيلين": "pe",
+    "بولي ستايرين": "ps", "بوليسترين": "ps", "ستايرين": "ps",
+    "اكريلونيتريل بيوتادايين ستايرين": "abs", "ايه بي اس": "abs", "abs": "abs",
+    "بولي كربونات": "pc", "كربونات": "pc",
+    "بولي اميد": "pa", "نايلون": "pa", "بولي امايد": "pa",
+    "بولي اوكسي ميثيلين": "pom", "اسيتال": "pom", "بولي اسيتال": "pom",
+    "بولي فينيل كلوريد": "pvc", "بي في سي": "pvc",
+    "هاي امباكت": "hips", "هايبس": "hips",
+    "بولي ايثيلين تيريفثاليت": "pet", "بي اي تي": "pet",
+    "بولي استر": "pet", "بوليستر": "pet",
+}
+
+
+def _word_hit(w, text):
+    """كلمة في نص: الكلمات القصيرة (PP / LG) بحدود كلمة، والطويلة بالاحتواء."""
+    if not w or not text:
+        return False
+    if len(w) <= 3:
+        return re.search(r"(?<![0-9A-Za-z\u0600-\u06FF])" + re.escape(w)
+                         + r"(?![0-9A-Za-z\u0600-\u06FF])", text) is not None
+    return w in text
+
+
+def _search_terms(q):
+    """يفكّك السؤال لأكواد وكلمات: «الخامة 0103-012645 مواصفاتها إيه؟» → كود واحد."""
+    codes, words = [], []
+    for raw in re.findall(r"[A-Za-z0-9][A-Za-z0-9\-_/.]*", q or ""):
+        t = norm(raw).strip("-_/.")
+        if not t:
+            continue
+        if any(ch.isdigit() for ch in t):
+            codes.append(t)
+        elif len(t) >= 2:
+            words.append(t)
+    for w in re.split(r"[^0-9A-Za-z\u0600-\u06FF]+", norm(q or "")):
+        w = w.strip("؟?،,.!؛;:ـ")
+        if not w or len(w) < 2 or w in ASK_STOP or any(ch.isdigit() for ch in w):
+            continue
+        words.append(w)
+
+    # أسماء البوليمرات بالعربي بتتحول لكودها (بولي بروبيلين → pp)
+    _nq = " " + norm(q or "") + " "
+    _extra = []
+    for _ph, _code in POLYMER_AR.items():
+        if " " + norm(_ph) + " " in _nq:
+            _extra.append(_code)
+            words = [w for w in words if w not in norm(_ph).split()]
+    words += _extra
+
+    def _uniq(x):
+        out = []
+        for i in x:
+            if i not in out:
+                out.append(i)
+        return out
+    return _uniq(codes), _uniq(words)
+
+
 def search(items, query, limit_per_type=8):
+    """بحث على ٣ طبقات: مطابقة السؤال كله، وكل كود لوحده، وبعدين الكلمات."""
     qn = norm(query)
     if not qn:
         return {}
     qc = qn.replace(" ", "")
+    codes, words = _search_terms(query)
     scored = []
     for it in items:
         keys = [norm(k) for k in it["keys"] if k]
+        kc_keys = [k.replace(" ", "") for k in keys]
         best = 0
+        # ١) مطابقة السؤال كله زي ما هي (بكود واحد النتيجة زي الأول بالظبط)
         for k in keys:
             kc = k.replace(" ", "")
             if k == qn or kc == qc:
@@ -3530,11 +3778,25 @@ def search(items, query, limit_per_type=8):
                 best = max(best, 80)
             elif qn in k or (len(qc) > 2 and qc in kc):
                 best = max(best, 60)
+        # ٢) كل كود في السؤال بيتطابق لوحده، ودرجته الحقيقية بتحافظ على الترتيب
+        for code in codes:
+            _h = max([_code_hit(code, k) for k in keys + kc_keys] or [0])
+            if _h >= 60:
+                best = max(best, _h)
+        # ٣) الكلمات: كلها في الوصف، أو كلمة في مفتاح، أو (سؤال بكلمة واحدة) في الوصف
         if not best and len(qn) >= 2 and qn in it["blob"]:
             best = 35
+        if words:
+            if all(_word_hit(w, it["blob"]) for w in words):
+                best = max(best, 45)
+            elif any(_word_hit(w, k) for w in words for k in keys):
+                best = max(best, 40)
+            elif len(words) == 1 and _word_hit(words[0], it["blob"]):
+                best = max(best, 25)
         if best:
             scored.append((best, it))
-    scored.sort(key=lambda x: (-x[0], TYPE_LABEL[x[1]["type"]], x[1]["title"]))
+    _torder = {"resin": 0, "mix": 1, "mold": 2, "machine": 3, "setup": 4, "part": 5, "sop": 6}
+    scored.sort(key=lambda x: (-x[0], _torder.get(x[1]["type"], 9), x[1]["title"]))
     out = {}
     for score, it in scored:
         out.setdefault(it["type"], []).append(it)
@@ -3702,13 +3964,24 @@ def render_machine(data, links, m):
 
     # كل اللي مرتبط بالماكينة كأيقونات — كل واحدة بتفتح صفحتها
     digits = re.sub(r"\D", "", code)
-    linked = [x for x in data["sops"] if code in x.get("machines", [])
+    # الماكينة اللي رقمها اتغير: القديم بيفضل مربوط بالإعدادات والـSOP بتاعتها
+    _codes = {code}
+    _prev = txt(m.get("_prev_no", "")) or txt(m.get("_orig_no", ""))
+    if _prev:
+        _codes.add(_prev)
+    _digits = {re.sub(r"\D", "", c) for c in _codes} - {""}
+    _link_keys = {norm(c) for c in _codes} | _digits
+
+    def _on_machine(x):
+        return any(c in (x.get("machines") or []) for c in _codes)
+
+    linked = [x for x in data["sops"] if _on_machine(x)
               and not norm(x.get("sheet", "")).startswith(norm("LUBRICATION "))
               and not norm(x.get("sheet", "")).startswith(norm("MAINTENANCE "))]
     lub = [x for x in data["sops"] if norm(x["sheet"]).startswith(norm("LUBRICATION "))
-           and code in x.get("machines", [])]
+           and _on_machine(x)]
     mine = [x for x in data.get("setups", [])
-            if norm(str(x.get("machine_id", ""))) in ({norm(code), digits} - {""})]
+            if norm(str(x.get("machine_id", ""))) in _link_keys]
     my_files = []
     for x in mine:
         src = str(x.get("source", "") or "")
@@ -3830,9 +4103,13 @@ def render_machine(data, links, m):
     mf, msheet = _machines_sheet_for("injection")
     if mf is not None and len(m.get("_pairs") or []) < 30:
         full = _machine_sheet_row(mf["path"], mf["size"], mf["mtime"], msheet, code)
+        if not full and _prev:
+            full = _machine_sheet_row(mf["path"], mf["size"], mf["mtime"], msheet, _prev)
         if full:
             with st.expander("كل أعمدة الشيت (%d خانة)" % len(full)):
                 st.caption("نفس أعمدة شيت %s زي ما هي، من غير أي تحويل." % msheet)
+                if m.get("_edited") or m.get("_prev_no"):
+                    st.caption("القيم فوق دي من الشيت الأصلي قبل تعديلات التطبيق — التعديلات ظاهرة في الكارت.")
                 kv_table(full)
 
     general = [s for s in data["sops"] if not s.get("machines") and not s.get("equipment")]
@@ -4067,6 +4344,276 @@ def render_part(data, links, p):
                 sheet_images_block(_f, _open[1])
 
 
+def _tds_for(code):
+    """صفحات الـPDF اللي فيها كود الخامة — دي مصادر TDS الرسمية لو موجودة."""
+    ck = code_key(code)
+    if not ck or len(ck) < 4:
+        return []
+    d = _pdf_data() or {}
+    pages = d.get("pages") or []
+
+    def _scan():
+        out = []
+        for pg in pages:
+            t = str(pg.get("text") or "")
+            if ck in code_key(t):
+                out.append(pg)
+            if len(out) >= 4:
+                break
+        return out
+    return _memo_get("tds_pages_%s" % ck, _pdf_sig(), _scan)
+
+
+TDS_AI_KEY = "tds_ai"
+TDS_AI_PROMPT = (
+    "انت مهندس بلاستيك في مصنع حقن. عايز بيانات التجفيف الفنية (TDS) للخامة دي.\n"
+    "رجّع JSON بس، من غير أي كلام قبله أو بعده، بالمفاتيح دي بالظبط:\n"
+    '{"polymer":"اسم البوليمر","dry_temp_c":رقم_أو_null,"dry_hours":رقم_أو_null,'
+    '"notes":"جملة قصيرة بالعربي","confidence":"high أو medium أو low"}\n'
+    "dry_temp_c = حرارة التجفيف بالسيلسيوس، dry_hours = عدد ساعات التجفيف.\n"
+    "لو مش متأكد من رقم سيب null وحط confidence low. متخترعش أرقام.\n\n"
+    "بيانات الخامة:\nالكود: %s\nالنوع: %s\nالوصف: %s\nالشركة: %s")
+
+
+def _tds_ai_all(store=None):
+    st_ = store or get_store()
+    try:
+        doc = safe_doc(st_.read() or {}) if st_.enabled() else {}
+    except Exception:
+        doc = {}
+    out = {}
+    for x in (doc.get(TDS_AI_KEY) or []):
+        if isinstance(x, dict) and x.get("resin_code"):
+            out[code_key(x.get("resin_code", ""))] = x
+    return out
+
+
+def _tds_ai_get(code, store=None):
+    try:
+        return _tds_ai_all(store).get(code_key(code))
+    except Exception:
+        return None
+
+
+def _tds_ai_save(store, rec):
+    """يحفظ نتيجة الـAI للخامة (مسودة) في مخزن التطبيق."""
+    def _m(doc):
+        rows = [x for x in (doc.get(TDS_AI_KEY) or []) if isinstance(x, dict)]
+        rows = [x for x in rows if code_key(x.get("resin_code", "")) != code_key(rec.get("resin_code", ""))]
+        rows.append(rec)
+        doc[TDS_AI_KEY] = rows
+        return doc
+    return store.save(_m)
+
+
+def _tds_ai_approve(store, code, by):
+    """يحوّل مسودة الـAI لمعتمدة باسم المعتمد وتاريخه."""
+    def _m(doc):
+        rows = [x for x in (doc.get(TDS_AI_KEY) or []) if isinstance(x, dict)]
+        for x in rows:
+            if code_key(x.get("resin_code", "")) == code_key(code):
+                x["status"] = "approved"
+                x["approved_by"] = by
+                x["approved_at"] = datetime.now().strftime("%d/%m/%Y %H:%M")
+        doc[TDS_AI_KEY] = rows
+        return doc
+    return store.save(_m)
+
+
+def _tds_ai_json(text):
+    """يطلع JSON من رد الـAI: بيشيل أي كلام حواليه أو ```."""
+    t = str(text or "").strip()
+    t = re.sub(r"^```(?:json)?|```$", "", t, flags=re.M).strip()
+    try:
+        return json.loads(t), ""
+    except Exception:
+        pass
+    m = re.search(r"\{.*\}", t, re.S)
+    if m:
+        try:
+            return json.loads(m.group(0)), ""
+        except Exception:
+            pass
+    return None, "الرد مش JSON سليم — مفيش حاجة اتخزنت."
+
+
+def tds_ai_fetch(r):
+    """يسأل الـAI عن بيانات TDS للخامة. بيرجع (dict, رسالة الخطأ, الموديل)."""
+    key = gemini_key()
+    if not key:
+        return None, "مفتاح GEMINI_API_KEY مش متظبط في Secrets — الزرار مش هيشتغل.", ""
+    _d = {}
+    try:
+        avail = ask_model_list(key, _d)
+    except Exception:
+        avail = []
+    if not avail:
+        return None, _ask_no_list_msg(_d), ""
+    want = ext_model()
+    model = want if (want and want in avail) else avail[0]
+    prompt = TDS_AI_PROMPT % (txt(r.get("resin_code", "")), txt(r.get("resin_type", "")),
+                              txt(r.get("resin_desc", "")), txt(r.get("supplier", "")))
+    body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 400,
+                                 "responseMimeType": "application/json"}}
+    try:
+        res = _gemini_call(model, key, body, EXT_TIMEOUT)
+    except urllib.error.HTTPError as e:
+        return None, _ask_err_msg(getattr(e, "code", "")), model
+    except Exception:
+        return None, ASK_SLOW_MSG, model
+    text = ""
+    try:
+        cands = res.get("candidates") or []
+        parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
+        text = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+    except Exception:
+        text = ""
+    data, err = _tds_ai_json(text)
+    if data is None:
+        return None, err, model
+    _poly = txt(data.get("polymer", "")).strip()
+    _conf = norm(txt(data.get("confidence", ""))) or "low"
+    if _conf not in ("high", "medium", "low"):
+        _conf = "low"
+    _dt, _dh = data.get("dry_temp_c"), data.get("dry_hours")
+
+    def _num(v):
+        try:
+            if v in (None, "", "null"):
+                return None
+            f = float(str(v).replace(",", "."))
+            return int(f) if f == int(f) else f
+        except Exception:
+            return None
+    _dt, _dh = _num(_dt), _num(_dh)
+    if not _poly and _dt is None and _dh is None:
+        return None, "الرد مفيهوش بيانات خامة معروفة — مفيش حاجة اتخزنت.", model
+    return ({"polymer": _poly, "dry_temp_c": _dt, "dry_hours": _dh,
+             "notes": txt(data.get("notes", "")).strip()[:300], "confidence": _conf},
+            "", model)
+
+
+def _tds_block(r):
+    """TDS الخامة: المصدر الرسمي من ملفات الريبو، والمسودة متعلّمة إنها مسودة."""
+    code = txt(r.get("resin_code", ""))
+    st.markdown('<div class="sec">TDS — ورقة بيانات الخامة</div>', unsafe_allow_html=True)
+    try:
+        pages = _tds_for(code)
+    except Exception:
+        pages = []
+    if pages:
+        st.markdown('<div class="mcard"><div class="crsname">مصدر رسمي: TDS من ملفات الريبو</div>'
+                    '<div class="lsub">الكود %s لقيناه في %d صفحة. الأرقام الرسمية هي اللي في الصفحات دي — '
+                    'أي رقم تاني في الشاشة دي مسودة.</div></div>' % (esc(code), len(pages)),
+                    unsafe_allow_html=True)
+        for pg in pages:
+            _lines = [_pdf_fix_line(x) for x in str(pg.get("text") or "").split("\n") if x.strip()]
+            _hit = [x for x in _lines if code_key(code) in code_key(x)] or _lines[:4]
+            st.markdown('<div class="crsgrp">%s — صفحة %s</div>%s'
+                        % (esc(pg.get("file", "")), esc(str(pg.get("page", ""))), _crs_ul(_hit[:5])),
+                        unsafe_allow_html=True)
+    else:
+        st.markdown('<div class="info">مفيش ملف TDS رسمي للكود <b>%s</b> في ملفات الريبو لسه. '
+                    'لو رفعت PDF الـTDS هيتقرأ منه ويظهر هنا كمصدر.</div>' % esc(code),
+                    unsafe_allow_html=True)
+    _dh, _dt = txt(r.get("dry_hours", "")), txt(r.get("dry_temp", ""))
+    if not (_dh or _dt):
+        # قيم التجفيف ممكن تكون في سطر الخامة المسجل من التطبيق مش في سطر الشيت
+        try:
+            _st = get_store()
+            _doc = safe_doc(_st.read() or {}) if _st.enabled() else {}
+            _ck = code_key(code)
+            for _m in (_doc.get("materials") or []):
+                if code_key(_m.get("resin_code", "")) == _ck:
+                    _dh = txt(_m.get("dry_hours", "")) or _dh
+                    _dt = txt(_m.get("dry_temp", "")) or _dt
+                    break
+        except Exception:
+            pass
+    if _dh or _dt:
+        _dv = "" if norm(_dt) == "no" else _dt
+        _hv = "" if norm(_dh) == "no" else _dh
+        _v = " · ".join([x for x in [("حرارة %s°" % _dv) if _dv else "",
+                                     ("%s ساعة" % _hv) if _hv else "",
+                                     "مسجلة «لا تجفيف»" if (norm(_dt) == "no" or norm(_dh) == "no") else ""]
+                         if x])
+        st.markdown('<div class="warnbox"><b>مسودة — مش رقم رسمي.</b> قيم التجفيف (%s) جاية من الشيت '
+                    'ومش متأكدة من TDS الشركة. مش بتتحفظ كرقم رسمي ومش بتغذي حساب المجفف — '
+                    'لازم تتأكد من الـTDS قبل ما تعتمدها.</div>' % esc(_v), unsafe_allow_html=True)
+    else:
+        st.markdown('<div class="info">مفيش قيم تجفيف مسجلة للخامة دي — تتاخد من الـTDS الرسمي.</div>',
+                    unsafe_allow_html=True)
+
+    # ---------------- TDS من الـAI ----------------
+    _kk = re.sub(r"[^0-9A-Za-z_]", "_", code_key(code) or "resin")
+    _ai = _tds_ai_get(code)
+    st.markdown('<div class="sec">TDS من الـAI</div>', unsafe_allow_html=True)
+    if _ai:
+        _appr = str(_ai.get("status", "")) == "approved"
+        _vals = []
+        if _ai.get("dry_temp_c") is not None:
+            _vals.append("حرارة %s°" % _ai.get("dry_temp_c"))
+        if _ai.get("dry_hours") is not None:
+            _vals.append("%s ساعة" % _ai.get("dry_hours"))
+        st.markdown('<div class="mcard"><div class="mhead"><div>'
+                    '<div class="crsname">%s</div><div class="lsub">%s</div></div>'
+                    '<span class="chip %s">%s</span></div>%s%s</div>'
+                    % ("بيانات من الـAI" if not _appr else "TDS معتمد (من الـAI)",
+                       esc(" · ".join(_vals) or "مفيش أرقام"),
+                       "ok" if _appr else "warn", "معتمدة" if _appr else "مسودة",
+                       ('<div class="lsub">%s</div>' % esc(_ai.get("notes"))) if _ai.get("notes") else "",
+                       '<div class="extfoot">%s · %s · ثقة %s%s</div>'
+                       % (esc(_ai.get("polymer", "") or "—"), esc(_ai.get("model", "") or "—"),
+                          esc(_ai.get("confidence", "") or "—"),
+                          (" · اعتماد: %s %s" % (esc(_ai.get("approved_by", "")),
+                                                  esc(_ai.get("approved_at", "")))) if _appr else "")),
+                    unsafe_allow_html=True)
+        if not _appr:
+            st.markdown('<div class="warnbox">دي مسودة من الـAI — مش رقم رسمي، ومش بتغذي حساب المجفف. '
+                        'اعتمدها بعد ما تراجعها.</div>', unsafe_allow_html=True)
+            if not approve_code_set():
+                st.caption("كود الاعتماد مش متظبط عند المسؤول (APPROVE_CODE).")
+            else:
+                with st.form("tdsap_" + _kk, clear_on_submit=False):
+                    _who = st.text_input("اسم المعتمد", key="tdsap_w_" + _kk,
+                                         placeholder="اكتب اسم المعتمد")
+                    _cd = st.text_input("كود الاعتماد", type="password", key="tdsap_c_" + _kk)
+                    _okgo = st.form_submit_button("اعتمد بيانات الـTDS", width="stretch", type="primary")
+                if _okgo:
+                    if not txt(_who).strip():
+                        st.error("اكتب اسم المعتمد الأول.")
+                    elif not approval_code_ok(_cd):
+                        st.error("كود الاعتماد مش صح — مفيش حاجة اتغيرت.")
+                    else:
+                        ok, err, _p = _tds_ai_approve(get_store(), code, txt(_who).strip())
+                        if ok:
+                            st.session_state["rs_msg"] = "بيانات TDS للخامة %s بقت معتمدة." % code
+                            st.rerun()
+                        else:
+                            st.error("الاعتماد مش اتحفظ: %s" % err)
+    else:
+        st.caption("مفيش بيانات من الـAI للخامة دي لسه. الزرار بيبعت الكود والنوع والوصف والشركة بس.")
+    if st.button("جيب TDS من الـAI", key="tdsai_" + _kk, width="stretch"):
+        with st.spinner("بيسأل الـAI…"):
+            _data, _err, _model = tds_ai_fetch(r)
+        if _err:
+            st.error(_err)
+        else:
+            _rec = dict(_data)
+            _rec.update({"resin_code": txt(r.get("resin_code", "")),
+                         "resin_type": txt(r.get("resin_type", "")),
+                         "model": _model,
+                         "at": datetime.now().strftime("%d/%m/%Y %H:%M"),
+                         "status": "draft"})
+            _ok, _e2, _p2 = _tds_ai_save(get_store(), _rec)
+            if _ok:
+                st.session_state["rs_msg"] = "بيانات TDS من الـAI اتخزنت كمسودة للخامة %s." % code
+                st.rerun()
+            else:
+                st.error("الحفظ مش ناجح: %s" % _e2)
+
+
 def render_resin(data, links, r):
     code = r.get("resin_code", "")
     ro_banner()
@@ -4080,7 +4627,15 @@ def render_resin(data, links, r):
                 % (esc(r.get("resin_type", "")), esc(r.get("mix_code", ""))), unsafe_allow_html=True)
 
     st.markdown('<div class="sec">بيانات الخامة</div>', unsafe_allow_html=True)
+    _extra = []
+    if txt(r.get("resin_desc")):
+        _extra.append(("وصف الخامة", r.get("resin_desc")))
+    if txt(r.get("supplier")):
+        _extra.append(("المصنع / الشركة", r.get("supplier")))
+    if _extra:
+        kv_table(_extra)
     kv_table(r.get("_pairs", []))
+    _tds_block(r)
 
     st.markdown('<div class="sec">الخلطة</div>', unsafe_allow_html=True)
     nav_button("%s" % r.get("mix_code", ""), "mix", r.get("mix_code", ""),
@@ -4691,20 +5246,22 @@ def sheet_action_block(data, links, s, sid):
             st.markdown('<div class="info">الإعداد ده معتمد بالفعل (%s %s).</div>'
                         % (esc(s.get("approved_by", "")), esc(s.get("approved_date", ""))), unsafe_allow_html=True)
         else:
-            _adm = is_admin()
-            if not _adm and not approve_code_set():
+            if not approve_code_set():
                 st.markdown('<div class="warnbox">كود الاعتماد مش متظبط عند المسؤول. لازم يضيف '
                             '<b dir="ltr">APPROVE_CODE</b> في إعدادات التطبيق (Secrets). مفيش اعتماد '
                             'من غير كود، ومفيش رجوع لكود تاني.</div>', unsafe_allow_html=True)
                 return
-            st.caption("الاعتماد بكود الاعتماد، أو بكلمة سر المسؤول.")
-            who = st.text_input("اسم المعتمد", value="محمد", key="appr_m_who_" + sid)
-            code = "" if _adm else st.text_input("كود الاعتماد", type="password", key="appr_m_code_" + sid)
+            st.caption("الاعتماد بكود الاعتماد دايمًا — حتى لو انت داخل بكلمة سر المسؤول.")
+            who = st.text_input("اسم المعتمد", value="", key="appr_m_who_" + sid,
+                                placeholder="اكتب اسم المعتمد")
+            code = st.text_input("كود الاعتماد", type="password", key="appr_m_code_" + sid)
             if st.button("اعتمد الإعداد", key="appr_m_" + sid, width="stretch"):
-                if not _adm and not approval_code_ok(code):
+                if not approval_code_ok(code):
                     st.error(code_err_msg("الاعتماد"))
+                elif not (who or "").strip():
+                    st.error("اكتب اسم المعتمد الأول — الاعتماد بيتسجل باسم.")
                 else:
-                    ok, err = get_store().approve(sid, (who or "").strip() or "محمد")
+                    ok, err = get_store().approve(sid, who.strip())
                     if ok:
                         st.session_state["sheet_act"] = None
                         st.session_state["appr_msg"] = "تم اعتماد الإعداد %s." % sid
@@ -4859,22 +5416,24 @@ def render_setup(data, links, s):
     if s.get("status_norm") != STATUS_OK:
         st.markdown('<div class="sec">اعتماد</div>', unsafe_allow_html=True)
         _adm = is_admin()
-        if _adm:
-            st.caption("انت داخل بكلمة سر المسؤول — الاعتماد من غير كود.")
-        elif s.get("status_norm") == STATUS_RECHECK_N:
+        if s.get("status_norm") == STATUS_RECHECK_N:
             st.caption("الإعداد ده كان معتمد واتعدّل بعد الاعتماد، فمحتاج إعادة اعتماد. "
                        "اكتب كود الاعتماد عشان يرجع معتمد بالقيم الجديدة.")
         else:
             st.caption("الإعداد ده تجريبي. عشان يبقى معتمد اكتب كود الاعتماد.")
-        who = st.text_input("اسم المعتمد", value="محمد", key="appr_who_" + sid)
-        code = "" if _adm else st.text_input("كود الاعتماد", type="password", key="appr_code_" + sid)
+        st.caption("الاعتماد بكود الاعتماد دايمًا — حتى لو انت داخل بكلمة سر المسؤول.")
+        who = st.text_input("اسم المعتمد", value="", key="appr_who_" + sid,
+                            placeholder="اكتب اسم المعتمد")
+        code = st.text_input("كود الاعتماد", type="password", key="appr_code_" + sid)
         if st.button("اعتمد الإعداد", key="appr_" + sid, width="stretch"):
-            if not _adm and not code.strip():
+            if not code.strip():
                 st.error("اكتب كود الاعتماد الأول — الإعداد فضل تجريبي.")
-            elif not _adm and not approval_code_ok(code):
+            elif not approval_code_ok(code):
                 st.error(code_err_msg("الاعتماد"))
+            elif not (who or "").strip():
+                st.error("اكتب اسم المعتمد الأول — الاعتماد بيتسجل باسم.")
             else:
-                ok, err = get_store().approve(sid, who.strip() or "محمد")
+                ok, err = get_store().approve(sid, who.strip())
                 if ok:
                     st.session_state["appr_msg"] = "تم اعتماد الإعداد %s." % sid
                     st.rerun()
@@ -5226,6 +5785,11 @@ def render_record(data, links):
 # الصفحة دي بتجاوب من داتا المصنع نفسها: بنختار السجلات اللي ليها علاقة بالسؤال بس،
 # وبنبعتها مع السؤال لموديل Gemini. مفيش إرسال للداتا كلها، ومفيش إجابة من غير داتا.
 # مفيش اسم موديل ثابت: بنجيب القايمة من جوجل نفسها، ونختار موديل متاح، ولو الاسم رجّع 404 بنجرب اللي بعده.
+# أسماء موديلات موثّقة في دوكس جوجل (اتأكدت منها 26 ديسمبر 2026 من ai.google.dev/gemini-api/docs/models).
+# دي مش "الحقيقة" — الحقيقة هي اللي بترجعه ListModels. القايمة دي بتتستخدم **بس** لما نداء القايمة نفسه يفشل،
+# وبترتيبها. أي اسم منها بيرجّع 404 بيتعدّى من غير ما يظهر للمستخدم. (gemini-4-argon مش موجود هنا —
+# اتشال من جوجل في 15 ديسمبر 2026.)
+ASK_MODEL_IF_DISCOVERY_FAILS = ["gemini-3.8-flash", "gemini-4-neon", "gemini-helium", "gemini-2.5-flash"]
 ASK_MODEL_SKIP = ("tts", "live", "image", "transcribe", "embedding", "computer-use",
                   "deep-research", "learnlm")
 ASK_MODEL_TRIES = 3
@@ -5270,9 +5834,9 @@ def ask_model_list(key, diag=None):
     names, _total, _gen, _code = [], 0, 0, ""
     _t0 = time.time()
     try:
-        _u = ("https://generativelanguage.googleapis.com/v1beta/models?key=%s&pageSize=1000"
-              % urllib.parse.quote(key))
-        _rq = urllib.request.Request(_u, headers={"Accept": "application/json"})
+        _u = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
+        _rq = urllib.request.Request(_u, headers={"Accept": "application/json",
+                                                 "x-goog-api-key": str(key)})
         with urllib.request.urlopen(_rq, timeout=ASK_LIST_TIMEOUT) as _r:
             _code = str(getattr(_r, "status", "") or getattr(_r, "code", "") or "200")
             _doc = json.loads(_r.read().decode("utf-8", "ignore"))
@@ -5302,13 +5866,17 @@ def ask_model_list(key, diag=None):
     if names:
         st.session_state["ask_models"] = names
         st.session_state["ask_list_diag"] = dict(_d)
-    return names
+        _d["discovery_failed"] = False
+        return names
+    # القايمة نفسها فشلت — بنجرب الأسماء الموثّقة بالترتيب، والسبب الحقيقي بيفضل في diag
+    _d["discovery_failed"] = True
+    return list(ASK_MODEL_IF_DISCOVERY_FAILS)
 
 
 PDF_FILE = "pdf_index.json"
 ASK_CORPUS_BUDGET = 5200      # أقصى حروف من الكورس والملفات في النداء
 ASK_CORPUS_CHUNK = 760        # أقصى حروف للقطعة الواحدة
-ASK_STOP = {"من", "في", "علي", "على", "عن", "اللي", "ايه", "إيه", "هو", "هي", "ده", "دي", "ما", "لا",
+ASK_STOP_WORDS = {"من", "في", "علي", "على", "عن", "اللي", "ايه", "إيه", "هو", "هي", "ده", "دي", "ما", "لا",
             "مع", "او", "أو", "ثم", "كل", "بعد", "قبل", "عند", "يعني", "عايز", "عايزه", "قول",
             "اشرح", "ازاي", "إزاي", "امتي", "إمتي", "ليه", "كام", "هل", "انا", "أنا", "احنا",
             "ده", "كده", "بس", "برضه", "لو", "كان", "كانت", "يكون", "فيه", "فيها", "منه", "منها",
@@ -5323,12 +5891,39 @@ def _pdf_read(path, size, mtime):
         return json.load(fh)
 
 
-def _pdf_sig():
+def _app_base_dir():
     try:
-        base = os.path.dirname(os.path.abspath(__file__))
+        return os.path.dirname(os.path.abspath(__file__))
     except Exception:
-        base = os.getcwd()
-    p = os.path.join(base, PDF_FILE)
+        return os.getcwd()
+
+
+def find_named_file(name):
+    """يدوّر على ملف باسم معيّن: جنب app.py، وبعدين data/ و docs/، وبعدين أي فولدر جواه (مستوى واحد)."""
+    base = _app_base_dir()
+    cands = [os.path.join(base, name)]
+    for d in READ_DIRS_FIRST:
+        cands.append(os.path.join(base, d, name))
+    for p in cands:
+        try:
+            if os.path.isfile(p):
+                return p
+        except Exception:
+            pass
+    try:
+        for d in sorted(os.listdir(base)):
+            p = os.path.join(base, d, name)
+            if os.path.isfile(p):
+                return p
+    except Exception:
+        pass
+    return None
+
+
+def _pdf_sig():
+    p = find_named_file(PDF_FILE)
+    if not p:
+        return None
     try:
         stt = os.stat(p)
         return (p, int(stt.st_size), int(stt.st_mtime))
@@ -5466,7 +6061,7 @@ def _course_chunks(d):
 def _ask_terms(q):
     s = norm(q)
     s = re.sub(r"[^\w\u0600-\u06FF\s]+", " ", s)
-    return [t for t in s.split() if len(t) > 1 and t not in ASK_STOP]
+    return [t for t in s.split() if len(t) > 1 and t not in ASK_STOP_WORDS]
 
 
 def _ask_index():
@@ -5524,6 +6119,53 @@ def _ask_corpus(q, budget):
         if used >= budget * 0.92:
             break
     return "\n".join(out), len(out)
+
+
+CLAMP_KN_MARK = re.compile(r"k\s*n", re.I)
+CLAMP_KN_ABOVE = 4000     # فوق الرقم ده مش معقول يكون طن في المصنع ده — يعني القيمة kN
+
+
+def _clamp_ton(v):
+    """قوة الغلق بالطن. أي قيمة بالـkN بتتقسم على 10 (قرار محمد: 8500 kN = 850 طن).
+    بيرجع (الطن كنص, هل اتحولت من kN). فرق الـ9.81 عن 10 حوالي 2%."""
+    raw = txt(v)
+    if not raw:
+        return "", False
+    m = re.search(r"-?\d+(?:\.\d+)?", raw.replace(",", ""))
+    if not m:
+        return raw, False
+    num = float(m.group(0))
+    if CLAMP_KN_MARK.search(raw) or num >= CLAMP_KN_ABOVE:
+        ton = num / 10.0
+        out = ("%g" % round(ton, 2))
+        return out, True
+    return ("%g" % round(num, 2)) if num == int(num) else ("%g" % num), False
+
+
+def _material_code(v):
+    """كود الخامة من خلية زي «RAA34666401/pp» أو «(RAA34666401)» أو «RAA31426452-PP-Black» أو «pp».
+    بترجع الكود لو فيه حروف+أرقام، وإلا سترينج فاضي (يعني الخلية نوع مش كود)."""
+    s0 = txt(v)
+    if not s0:
+        return ""
+    for part in re.split(r"[/|,،;]", s0):
+        p = part.strip().strip("()[]{}<> ").strip()
+        if not p:
+            continue
+        m = re.match(r"^([A-Za-z]{1,6}[\s\-]?\d[0-9A-Za-z]*)", p)
+        if m:
+            return m.group(1).strip()
+    return ""
+
+
+def _resin_codes(data):
+    return {code_key(r.get("resin_code", "")) for r in (data.get("resins") or []) if r.get("resin_code")}
+
+
+def _mat_unresolved(data, rec):
+    """الخامة اتحادت لكود بس مش موجود في شيت الخامات — بنعلّمها للمراجعة بدل ما نحسبها ناقصة."""
+    c = code_key(txt(rec.get("material_id", "")))
+    return bool(c) and c not in _resin_codes(data)
 
 
 def _ask_rows(kind, key, data, links):
@@ -5606,10 +6248,10 @@ def ask_context(data, links, q):
 
 def _gemini_call(model, key, body, timeout=ASK_CALL_TIMEOUT):
     """نداء generateContent واحد."""
-    _u = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (
-        model, urllib.parse.quote(key))
+    _u = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model
     _rq = urllib.request.Request(_u, data=json.dumps(body).encode("utf-8"),
-                                 headers={"Content-Type": "application/json"})
+                                 headers={"Content-Type": "application/json",
+                                          "x-goog-api-key": str(key)})
     with urllib.request.urlopen(_rq, timeout=timeout) as _r:
         return json.loads(_r.read().decode("utf-8", "ignore"))
 
@@ -5677,7 +6319,8 @@ def gemini_ask(question, ctx):
         return None, _ask_no_list_msg(_d)
     _ok = st.session_state.get("ask_model_ok")
     order = ([_ok] if _ok in avail else []) + [m for m in avail if m != _ok]
-    order = order[:ASK_MODEL_TRIES]
+    _tries = len(ASK_MODEL_IF_DISCOVERY_FAILS) if _d.get("discovery_failed") else ASK_MODEL_TRIES
+    order = order[:max(ASK_MODEL_TRIES, _tries)]
     res, last = None, None
     ph = st.empty()
     for _i, model in enumerate(order):
@@ -5707,8 +6350,8 @@ def gemini_ask(question, ctx):
             break
         last = (model, _code)
         if _code in (404, 500, 502, 503, 504) and _i + 1 < len(order):
-            ph.info("الموديل مش متاح — بجرب موديل تاني…" if _code == 404
-                    else "الخدمة مشغولة (%s) — بجرب موديل تاني…" % _code)
+            if _code != 404:
+                ph.info("الخدمة مشغولة (%s) — بجرب موديل تاني…" % _code)
             continue
         break
     ph.empty()
@@ -5774,7 +6417,10 @@ def _ask_diag_box():
                                                         " (من الكاش)" if _r.get("cached") else "")),
                  ("عدد الموديلات", "%s — منها %s بـ generateContent" % (_r.get("total", 0), _r.get("gen", 0))),
                  ("الموديل المختار", _r.get("model") or "مفيش")]
-        if _r.get("list_err"):
+        if _r.get("discovery_failed"):
+            _rows.append(("ملاحظة", "قايمة جوجل مش رجعت (%s) — اتجربت أسماء موثّقة بالترتيب"
+                          % (_r.get("list_code") or "خطأ")))
+        elif _r.get("list_err"):
             _rows.append(("ملاحظة", "قايمة الموديلات مش رجعت (%s) — مفيش نداء إجابة اتبعت"
                           % (_r.get("list_code") or "خطأ")))
         _rows.append(("نداء الإجابة", "%s مللي — %s" % (_r.get("call_ms", 0), _r.get("call_code", ""))))
@@ -5947,30 +6593,22 @@ def filter_rows(rows, keys, q):
 
 
 def view_machines(data, links):
+    """قايمة الماكينات: كارت لكل ماكينة، وجنبه «⋯» فيه اعتماد · مسح · تعديل."""
     q = st.text_input("تصفية", key="f_mach", placeholder="اكتب موديل أو مكان أو حالة", label_visibility="collapsed")
     rows = filter_rows(data["machines"], ["machine_no", "model", "place", "status", "serial"], q)
-    st.markdown('<p class="pdesc">%d ماكينة — دوس على أي كارت يفتح كل بياناتها.</p>' % len(rows),
-                unsafe_allow_html=True)
-    _cards = ['<div class="mgrid">']
-    for m in rows:
-        _no = str(m.get("machine_no", "") or "")
-        _stt = str(m.get("status", "") or "").strip()
-        _cls = ("ok" if any(k in _stt for k in ("شغال", "يعمل", "سليم", "تمام"))
-                else ("bad" if any(k in _stt for k in ("خطر", "عطل", "واقف", "عاطل")) else "warn"))
-        _href = "?r=machine:" + _qurl(_no)
-        _cards.append('<a class="mcard" href="%s"><div class="mhead"><div><h2 class="mcode" dir="ltr">%s</h2>'
-                      '<div class="lsub">%s</div></div><span class="chip %s">%s</span></div>'
-                      '<div class="spgrid">'
-                      '<div><div class="sk">القوة</div><div class="sv">%s طن</div></div>'
-                      '<div><div class="sk">الموديل</div><div class="sv">%s</div></div>'
-                      '<div><div class="sk">المكان</div><div class="sv">%s</div></div>'
-                      '<div><div class="sk">السيريال</div><div class="sv" dir="ltr">%s</div></div>'
-                      '</div></a>' % (_href, esc(_no), esc(m.get("model", "") or "غير مسجل"), _cls,
-                                      esc(_stt or "غير مسجل"), esc(str(m.get("clamp_ton", "") or "—")),
-                                      esc(str(m.get("model", "") or "—")), esc(str(m.get("place", "") or "—")),
-                                      esc(str(m.get("serial", "") or "—"))))
-    _cards.append('</div>')
-    st.markdown("".join(_cards), unsafe_allow_html=True)
+    rows = sorted(rows, key=_machine_sort_key)
+    st.markdown('<p class="pdesc">%d ماكينة — دوس على رقم الماكينة يفتح كل بياناتها، و«⋯» '
+                'فيه اعتماد · مسح · تعديل.</p>' % len(rows), unsafe_allow_html=True)
+    for i, m in enumerate(rows):
+        label = "%s — %s · %s طن" % (m.get("machine_no", ""), m.get("model", "غير مسجل"),
+                                     m.get("clamp_ton", "?"))
+        _ch = [(m.get("status", "") or "غير مسجل", "status")]
+        if m.get("place"):
+            _ch.append((m.get("place", ""), ""))
+        _ch.append((txt(m.get("approve_status", "")) or "غير معتمد", "status"))
+        row_act(label, "machine", m.get("machine_no", ""), "vm_%s_%d" % (str(m.get("_row")), i),
+                m, chips=_ch)
+    _machines_export()
 
 
 def view_molds(data, links):
@@ -6113,8 +6751,11 @@ def view_resins(data, links):
     def _hit(code, rows):
         if not qn:
             return True
-        return qn in norm(" ".join([str(code)] + [str(x.get("resin_type", "")) for x in rows]
-                                   + [str(x.get("mix_code", "")) for x in rows]))
+        return qn in norm(" ".join([str(code)]
+                                   + [str(x.get("resin_type", "")) for x in rows]
+                                   + [str(x.get("mix_code", "")) for x in rows]
+                                   + [str(x.get("resin_desc", "")) for x in rows]
+                                   + [str(x.get("supplier", "")) for x in rows]))
 
     groups = {}
     unattr = []
@@ -6229,19 +6870,23 @@ def app_password():
     return _secret("APP_PASSWORD")
 
 
+APP_PW_MISSING = "APP_PASSWORD مش متظبط في Secrets — صلاحيات المسؤول مقفولة لحد ما يتظبط"
+
+
 def is_admin():
-    """المسؤول: مفتوح على طول لو APP_PASSWORD مش متظبط، وإلا لازم يكون دخل بكلمة السر."""
+    """المسؤول: لازم APP_PASSWORD متظبط + دخول صح. من غير السر، مفيش مسؤول خالص."""
     if not app_password():
-        return True
+        return False
     return bool(st.session_state.get("admin_ok"))
 
 
 
 def admin_gate(prefix="g", title="الصفحة دي للمسؤول بس"):
     """بوابة صفحات الكتابة. True = كمّل، False = مفيش أي خانة كتابة في الصفحة.
-    لو APP_PASSWORD مش متظبط في Secrets، البوابة مفتوحة ومفيش أي شاشة دخول."""
+    لو APP_PASSWORD مش متظبط في Secrets، الصلاحيات مقفولة (مش مفتوحة)."""
     if not app_password():
-        return True
+        st.markdown('<div class="warnbox">%s</div>' % esc(APP_PW_MISSING), unsafe_allow_html=True)
+        return False
     if st.session_state.get("admin_ok"):
         return True
     st.markdown('<div class="rec-title">%s</div>' % esc(title), unsafe_allow_html=True)
@@ -6281,6 +6926,19 @@ def admin_login_box():
 def _ghp(path):
     """مسار الملف في الريبو — لازم يتشفّر، لأن أسماء الإعدادات فيها مسافات."""
     return urllib.parse.quote(str(path), safe="/")
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _repo_image_cached(repo, path, branch, _tok_sig, _token):
+    """صورة واحدة من الريبو — متخزنة، فالسجل اللي فيه 14 صورة مش بيعمل 14 رحلة كل مرة."""
+    try:
+        code, res = _gh("GET", "https://api.github.com/repos/%s/contents/%s?ref=%s"
+                        % (repo, _ghp(path), branch), _token)
+        if code == 200 and isinstance(res, dict) and res.get("content"):
+            return base64.b64decode(res["content"])
+    except Exception:
+        return None
+    return None
 
 
 def _gh(method, url, token, payload=None):
@@ -6525,9 +7183,9 @@ class Store:
         return ok, err
 
     def update(self, kind, key, value, changes):
-        """التعديل على سطر موجود (اعتماد / إرجاع لتجريبي / حذف) للمسؤول بس."""
-        if not is_admin():
-            return False, "التعديل على إعداد محفوظ للمسؤول بس — ادخل بكلمة السر"
+        """التعديل على سطر موجود (اعتماد / إرجاع لتجريبي / حذف) — مسؤول أو كود صح."""
+        if not (is_admin() or _code_session_ok()):
+            return False, "التعديل على إعداد محفوظ للمسؤول بس — ادخل بكلمة السر أو استخدم الكود"
         hit = {"ok": False}
 
         def _m(doc):
@@ -6573,9 +7231,9 @@ class Store:
         return self.set_status(setup_id, STATUS_OK, who, datetime.now().strftime("%d/%m/%Y"))
 
     def remove(self, kind, key, value):
-        """حذف سطر من ملف الإعدادات — للمسؤول بس."""
-        if not is_admin():
-            return False, ("الحذف للمسؤول بس — اكتب كلمة السر في خانة المسح، "
+        """حذف سطر من ملف الإعدادات — للمسؤول، أو بعد كود مسح صح في الجلسة دي."""
+        if not (is_admin() or _code_session_ok()):
+            return False, ("الحذف للمسؤول بس — اكتب كود المسح، "
                            "أو ادخل من «دخول المسؤول» اللي تحت الصفحة الرئيسية")
         if not self.enabled():
             return False, "الحفظ مش مفعّل"
@@ -6714,17 +7372,15 @@ class Store:
         return False, (msg or ("HTTP %s" % code))
 
     def get_image(self, path):
-        """يرجّع بايتات الصورة من الريبو، أو None."""
+        """يرجّع بايتات الصورة من الريبو، أو None. الكاش بمفتاح (ريبو + مسار + بصمة توكن)."""
         if not self.enabled() or not path:
             return None
         try:
-            code, res = _gh("GET", "https://api.github.com/repos/%s/contents/%s?ref=%s"
-                            % (self.repo, _ghp(path), self.branch), self.token)
-            if code == 200 and isinstance(res, dict) and res.get("content"):
-                return base64.b64decode(res["content"])
+            return _repo_image_cached(self.repo, path, self.branch,
+                                      hashlib.sha256(str(self.token or "").encode()).hexdigest()[:12],
+                                      self.token)
         except Exception:
             return None
-        return None
 
 
 # ------------------------------------------------------------------ مسودات (حفظ خطوة بخطوة)
@@ -7050,7 +7706,10 @@ def orphan_block(store):
 
 
 def store_diag_line(store=None):
-    """سطر واحد بالعربي: الحفظ مفعّل ولا مقفول وليه، وآخر رد من GitHub لو في."""
+    """سطر واحد بالعربي: الحفظ مفعّل ولا مقفول وليه، وآخر رد من GitHub لو في.
+    للمسؤول بس — ومش بيسمّي أي سر."""
+    if not is_admin():
+        return ""
     st_ = store or get_store()
     problems = []
     if not st_.token:
@@ -7066,15 +7725,13 @@ def store_diag_line(store=None):
         else:
             problems.append("GH_REPO مش موجود في secrets")
     if problems:
-        seen = "، ".join(secret_keys_seen()) or "مفيش ولا مفتاح"
-        return "الحفظ مقفول: %s. المفاتيح اللي شايفها: %s" % (" و ".join(problems), seen)
+        return "الحفظ مقفول: %s." % " و ".join(problems)
     parts = ["الحفظ مفعّل — ريبو: %s%s"
              % (st_.repo, (" (من %s)" % _GH_SOURCE["repo"]) if _GH_SOURCE.get("repo") else "")]
     if len(st_.token) < 20:
         parts.append("التوكن قصير (%d حرف) — غالبًا مش توكن حقيقي" % len(st_.token))
     if dropped_secret_chars():
-        parts.append("اتشال حرف مش ASCII من: %s"
-                     % "، ".join("%s %s" % (k, v) for k, v in dropped_secret_chars().items()))
+        parts.append("اتشال حرف مش ASCII من %d مفتاح" % len(dropped_secret_chars()))
     if _LAST_GH.get("status"):
         parts.append("آخر رد من GitHub: %s %s" % (_LAST_GH.get("status"), (_LAST_GH.get("message") or "")[:80]))
     return " — ".join(parts)
@@ -7117,6 +7774,48 @@ def safe_doc(doc):
                 "deleted_setups"):
         if key in out:
             out[key] = [safe_rec(x) for x in (out[key] or []) if isinstance(x, dict)]
+    return out
+
+
+def _mold_dup_key(m):
+    """مفتاح تكرار الاسطمبة: الكود + العميل + الماكينة — من غير حساسية لحالة الحروف أو المسافات."""
+    return (code_key(m.get("mold_code", "")), norm(m.get("client", "")), norm(m.get("machine", "")))
+
+
+def _dedupe_molds(rows):
+    """يشيل تكرار نفس الاسطمبة (نفس الكود والعميل والماكينة) ويدمج اللي ناقص.
+    سطر الشيت بيسبق سطر المخزن، فالعميل بيفضل بكتابة الشيت (LG مش Lg)."""
+    out, seen = [], {}
+    for m in rows:
+        if not isinstance(m, dict):
+            continue
+        k = _mold_dup_key(m)
+        if not k[0]:
+            out.append(m)
+            continue
+        if k not in seen:
+            seen[k] = len(out)
+            out.append(m)
+            continue
+        i = seen[k]
+        base = dict(out[i])
+        for f, v in m.items():
+            if txt(v) and not txt(base.get(f, "")):
+                base[f] = v
+        _pairs = [list(pp) for pp in (base.get("_pairs") or [])]
+        _have = {norm(x[0]) for x in _pairs if len(x) > 1 and txt(x[1])}
+        for kk, vv in (m.get("_pairs") or []):
+            if txt(vv) and norm(kk) not in _have:
+                _pairs.append([kk, vv])
+                _have.add(norm(kk))
+        if _pairs:
+            base["_pairs"] = _pairs
+        _notes = list(base.get("review_notes") or [])
+        _note = "سطر مكرر اتدمج: %s · %s" % (txt(m.get("mold_code", "")), txt(m.get("client", "")))
+        if _note not in _notes:
+            _notes.append(_note)
+        base["review_notes"] = _notes
+        out[i] = base
     return out
 
 
@@ -7177,7 +7876,7 @@ def _merge_store_molds(sheet_molds, store_molds):
                 base[k] = cur
         base["store_merged"] = True
         rows[target] = base
-    return rows
+    return _dedupe_molds(rows)
 
 
 def _filter_hidden(out, hid):
@@ -7214,7 +7913,7 @@ def apply_store(data, store):
         out["setups"] = [r for r in (data.get("setups") or []) if setup_sig(r) not in _del_sigs]
         return _filter_hidden(out, _hid)
     out = dict(data)
-    out["molds"] = _merge_store_molds(list(data.get("molds", [])), molds)
+    out["molds"] = _dedupe_molds(_merge_store_molds(list(data.get("molds", [])), molds))
     # مواصفات الاسطمبة المسجلة من التطبيق (خطوة 1 في تسجيل بيانات الاسطمبة) — كانت بتتحفظ ومش بتظهر
     if spec_rows:
         by_code = {}
@@ -7286,6 +7985,40 @@ def apply_store(data, store):
     out["setups"] = merged
     if mats:
         out["resins"] = list(data.get("resins", [])) + mats
+    _med = [x for x in (doc.get("machine_edits") or []) if isinstance(x, dict)]
+    _mapr = [x for x in (doc.get("machine_approvals") or []) if isinstance(x, dict)]
+    if _med or _mapr:
+        _mm = [dict(x) for x in (out.get("machines") or [])]
+        for _e in _med:
+            _src = code_key(_e.get("machine_no", ""))
+            for _i, _m in enumerate(_mm):
+                if code_key(_m.get("machine_no", "")) != _src:
+                    continue
+                _nm = dict(_m)
+                _nm["_orig_no"] = _m.get("machine_no", "")
+                for _f, _v in (_e.get("fields") or {}).items():
+                    _nm[_f] = _v
+                _nm["_edited"] = _e.get("at", "")
+                _new_no = txt(_nm.get("machine_no", ""))
+                if _new_no and code_key(_new_no) != _src:
+                    # الرقم القديم بيفضل للربط (إعدادات/SOP/صف الشيت)، والجديد هو اللي بيتعرض
+                    _nm["_prev_no"] = _m.get("machine_no", "")
+                # أي خانة اتعدلت بتتحدّث في جدول الشيت كمان — مش في الكارت بس
+                _nm["_pairs"] = _machine_pairs_patch(_nm.get("_pairs"), _e.get("fields") or {})
+                _mm[_i] = _nm
+                break
+        for _a in _mapr:
+            _ak = code_key(_a.get("machine_no", ""))
+            for _i, _m in enumerate(_mm):
+                if code_key(_m.get("machine_no", "")) != _ak:
+                    continue
+                _nm = dict(_m)
+                _nm["approve_status"] = _a.get("status", "") or "معتمد"
+                _nm["approved_by"] = _a.get("by", "")
+                _nm["approved_date"] = _a.get("date", "")
+                _mm[_i] = _nm
+                break
+        out["machines"] = _mm
     if new_parts:
         # أجزاء اتسجلت من التطبيق: بتظهر في قايمة الأجزاء بنفس أعمدة شيت Main Data
         _parts = list(out.get("parts") or [])
@@ -7419,9 +8152,11 @@ def mold_record(code, client="", product="", machine="", notes="", specs=None, p
     return rec
 
 
-def material_record(code, mtype="", dry_hours="", dry_temp="", scrap="", mb_code="", mb_color="", mb_pct=""):
+def material_record(code, mtype="", dry_hours="", dry_temp="", scrap="", mb_code="", mb_color="", mb_pct="",
+                    resin_desc="", supplier=""):
     return {"resin_code": code, "resin_type": mtype, "dry_hours": dry_hours, "dry_temp": dry_temp,
             "scrap_pct": scrap, "mb_code": mb_code, "mb_color": mb_color, "mb_pct": mb_pct,
+            "resin_desc": resin_desc, "supplier": supplier,
             "mix_code": "", "source": "تسجيل من الموبايل", "_row": None}
 
 
@@ -7743,28 +8478,85 @@ PARAM_AR = {"speed": "سرعة %", "pressure": "ضغط bar", "position": "مسا
             "cycle_time": "زمن الدورة s"}
 
 
-@st.cache_resource(show_spinner=False)
+PDF_SYS_FONTS = ("/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+                 "/usr/share/fonts/truetype/noto/NotoSansArabic-Medium.ttf",
+                 "/usr/share/fonts/truetype/freefont/FreeSerif.ttf",
+                 "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+                 "/usr/share/fonts/truetype/amiri/Amiri-Regular.ttf",
+                 "/usr/share/fonts/truetype/gentium/GentiumPlus-Regular.ttf")
+_FONT_DL_TRIED = {"done": False}
+
+
 def pdf_font_path():
-    """ملف خط عربي للـPDF: من الريبو لو موجود، وإلا ينزّله مرة واحدة ويحتفظ بيه."""
-    import os
+    """خط عربي للـPDF: من الريبو، وإلا من خطوط السيرفر، وإلا بيحاول ينزّله مرة واحدة.
+    الفشل مش بيتخزن في الكاش — أول ما الخط يبقى متاح الطباعة العربية ترجع لوحدها."""
     import urllib.request
-    for rel in ("fonts/Amiri-Regular.ttf", "Amiri-Regular.ttf"):
-        if os.path.exists(rel) and os.path.getsize(rel) > 100000:
-            return rel
+    for rel in ("fonts/Amiri-Regular.ttf", "Amiri-Regular.ttf",
+                "fonts/NotoNaskhArabic-Regular.ttf", "NotoNaskhArabic-Regular.ttf"):
+        for p in (find_named_file(rel), rel):
+            try:
+                if p and os.path.exists(p) and os.path.getsize(p) > 100000:
+                    return p
+            except Exception:
+                pass
+    for p in PDF_SYS_FONTS:
+        try:
+            if os.path.exists(p) and os.path.getsize(p) > 100000:
+                return p
+        except Exception:
+            pass
     out = os.path.join(tempfile.gettempdir(), "amiri_ar.ttf")
-    if os.path.exists(out) and os.path.getsize(out) > 100000:
-        return out
     try:
-        urllib.request.urlretrieve(AMIRI_URL, out)
         if os.path.exists(out) and os.path.getsize(out) > 100000:
             return out
     except Exception:
         pass
+    if not _FONT_DL_TRIED["done"]:
+        _FONT_DL_TRIED["done"] = True
+        try:
+            with urllib.request.urlopen(AMIRI_URL, timeout=6) as _r:
+                _raw = _r.read()
+            if len(_raw) > 100000:
+                with open(out, "wb") as _fh:
+                    _fh.write(_raw)
+                return out
+        except Exception:
+            pass
     return None
 
 
+def _pdf_ascii(s):
+    """نص آمن للخطوط المدمجة: بيشيل أي حرف مش لاتيني بدل ما الطباعة تفشل."""
+    out = "".join(ch if ord(ch) < 256 else " " for ch in str(s or ""))
+    return re.sub(r"\s+", " ", out).strip()
+
+
+def _pdf_fallback(pdf):
+    """لو مفيش خط عربي: نطبع بخط مدمج، وأي نص عربي بيتشال بدل ما الصفحة تفشل."""
+    for _m in ("cell", "multi_cell", "text"):
+        _fn = getattr(pdf, _m, None)
+        if _fn is None:
+            continue
+        def _wrap(_orig, _name):
+            def _inner(*a, **kw):
+                a = list(a)
+                for _i, _v in enumerate(a):
+                    if isinstance(_v, str):
+                        a[_i] = _pdf_ascii(_v)
+                for _k in ("text", "txt"):
+                    if isinstance(kw.get(_k), str):
+                        kw[_k] = _pdf_ascii(kw[_k])
+                return _orig(*a, **kw)
+            return _inner
+        setattr(pdf, _m, _wrap(_fn, _m))
+    return pdf
+
+
 def _pdf_font(pdf, size=10):
-    pdf.set_font(PDF_FONT, size=size)
+    try:
+        pdf.set_font(PDF_FONT, size=size)
+    except Exception:
+        pdf.set_font("Helvetica", size=size)
 
 
 def _pdf_title(pdf, text, size=14):
@@ -7940,16 +8732,18 @@ def build_setup_pdf(rec):
     except Exception:
         return None, "مكتبة PDF مش متوفرة (fpdf2)"
     font = pdf_font_path()
-    if not font:
-        return None, "خط الطباعة العربي مش موجود — محتاج نت مرة واحدة عشان ينزّل"
     pdf = FPDF(format="A4")
     pdf.set_auto_page_break(True, margin=12)
     pdf.set_margins(12, 12, 12)
-    pdf.add_font(PDF_FONT, "", font)
-    try:
-        pdf.set_text_shaping(True)
-    except Exception:
-        pass
+    if font:
+        pdf.add_font(PDF_FONT, "", font)
+        try:
+            pdf.set_text_shaping(True)
+        except Exception:
+            pass
+    else:
+        # مفيش خط عربي: نطبع بخط مدمج ونشيل العربي بدل ما نرفض الطباعة
+        _pdf_fallback(pdf)
     pdf.add_page()
 
     _pdf_title(pdf, "setting sheet — %s" % rec.get("setup_id", ""), 15)
@@ -8825,6 +9619,11 @@ def render_new_mold(data, links, store):
         msc = st.text_input("نسبة الكسر (%)", key="nm_mat_scrap")
     c1, c2 = st.columns(2)
     with c1:
+        st.text_input("وصف الخامة", key="nm_mat_desc")
+    with c2:
+        st.text_input("المصنع / الشركة", key="nm_mat_supplier")
+    c1, c2 = st.columns(2)
+    with c1:
         mdh = st.text_input("زمن التجفيف (ساعة)", key="nm_mat_dh")
     with c2:
         mdt = st.text_input("حرارة التجفيف (C)", key="nm_mat_dt")
@@ -8874,7 +9673,9 @@ def render_new_mold(data, links, store):
                             (st.session_state.get("nm_mat_dt") or "").strip(),
                             (st.session_state.get("nm_mat_scrap") or "").strip(),
                             (st.session_state.get("nm_mat_mb") or "").strip(), "",
-                            (st.session_state.get("nm_mat_mbp") or "").strip()))
+                            (st.session_state.get("nm_mat_mbp") or "").strip(),
+                            resin_desc=(st.session_state.get("nm_mat_desc") or "").strip(),
+                            supplier=(st.session_state.get("nm_mat_supplier") or "").strip()))
                     else:
                         _mok, _merr = True, ""
                     if _known:
@@ -8922,7 +9723,12 @@ def _followup_save(store, kind, key_label, rec, ok_msg):
         return
     ok, err = store.add(kind, rec)
     if ok:
-        st.success(ok_msg)
+        try:
+            st.cache_data.clear()
+        except Exception:
+            pass
+        st.session_state["rs_msg"] = ok_msg      # الرسالة بتتعرض بعد الـrerun
+        st.rerun()
     else:
         st.error(STORE_READ_MSG + " — الحفظ اتوقف." if err == STORE_READ_MSG
                  else "الحفظ فشل: %s — %s" % (_LAST_GH.get("status") or "؟", err))
@@ -9842,31 +10648,31 @@ def act_menu(kind, key, rec=None, label="", where=""):
     cur = st.session_state.get(ACT_KEY) or {}
     if isinstance(cur, dict) and cur.get("kind") == kind and str(cur.get("key")) == str(key):
         return
-    if st.button("⋯", key="am_o_" + k, width="content", help="مسح · تعديل · فتح للقراءة فقط"):
+    if st.button("⋯", key="am_o_" + k, width="content"):
         st.session_state[ACT_KEY] = {"kind": kind, "key": str(key), "mode": "choose"}
         st.rerun()
 
 
 def _act_choices(kind, key, rec, k):
-    """التلات اختيارات: مسح بكود، تعديل بكود، فتح للقراءة فقط من غير كود."""
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        if st.button("مسح", key="ac_d_" + k, width="stretch"):
-            st.session_state[ACT_KEY] = {"kind": kind, "key": str(key), "mode": "del"}
-            st.rerun()
-    with c2:
-        if st.button("تعديل", key="ac_e_" + k, width="stretch"):
-            st.session_state[ACT_KEY] = {"kind": kind, "key": str(key), "mode": "edit"}
-            st.rerun()
-    with c3:
-        if st.button("قراءة فقط", key="ac_r_" + k, width="stretch"):
-            set_ro(True)
-            st.session_state.pop(ACT_KEY, None)
-            if kind in ("setup", "mold", "part", "resin", "mix", "machine", "sop"):
-                go(kind, key)
-            elif kind == "moldspecs":
-                go_page("moldspecs", {"mold": (rec or {}).get("mold_code", "")})
-            st.rerun()
+    """الاختيارات: اعتماد (للماكينات) · مسح · تعديل · فتح للقراءة فقط."""
+    _items = []
+    if kind == "machine":
+        _items.append(("اعتماد", "approve"))
+    _items += [("مسح", "del"), ("تعديل", "edit"), ("قراءة فقط", "ro")]
+    _cols = st.columns(len(_items))
+    for _col, (_lab, _mode) in zip(_cols, _items):
+        with _col:
+            if st.button(_lab, key="ac_%s_%s" % (_mode, k), width="stretch"):
+                if _mode == "ro":
+                    set_ro(True)
+                    st.session_state.pop(ACT_KEY, None)
+                    if kind in ("setup", "mold", "part", "resin", "mix", "machine", "sop"):
+                        go(kind, key)
+                    elif kind == "moldspecs":
+                        go_page("moldspecs", {"mold": (rec or {}).get("mold_code", "")})
+                else:
+                    st.session_state[ACT_KEY] = {"kind": kind, "key": str(key), "mode": _mode}
+                st.rerun()
 
 
 def act_panel(kind, key, rec=None, where=""):
@@ -9892,10 +10698,14 @@ def act_panel(kind, key, rec=None, where=""):
                         'ومفيش رجوع لكود تاني.</div>', unsafe_allow_html=True)
         else:
             st.caption("المسح محتاج كود المسح، وبعدين تأكيد.")
-            code = st.text_input("كود المسح", type="password", key="ap_c_" + k)
-            chk = st.checkbox("أكد إنك عايز تمسح العنصر ده", key="ap_k_" + k)
-            if st.button("امسح", key="ap_g_" + k, width="stretch", type="primary", disabled=not chk):
-                if not delete_code_ok(code):
+            with st.form("delf_" + k, clear_on_submit=False):
+                code = st.text_input("كود المسح", type="password", key="ap_c_" + k)
+                chk = st.checkbox("أكد إنك عايز تمسح العنصر ده", key="ap_k_" + k)
+                _go = st.form_submit_button("امسح", width="stretch", type="primary")
+            if _go:
+                if not chk:
+                    st.error("علّم خانة التأكيد الأول — مفيش حاجة اتغيرت.")
+                elif not delete_code_ok(code):
                     st.error("كود المسح مش صح — مفيش حاجة اتغيرت.")
                 else:
                     ok, msg = act_delete(kind, key, rec)
@@ -9906,9 +10716,38 @@ def act_panel(kind, key, rec=None, where=""):
                         st.rerun()
                     else:
                         st.error(msg)
+    elif mode == "approve":
+        st.markdown('<div class="sec">اعتماد — %s</div>' % esc(label), unsafe_allow_html=True)
+        if not approve_code_set():
+            st.markdown('<div class="warnbox">كود الاعتماد مش متظبط عند المسؤول. لازم يضيف '
+                        '<b dir="ltr">APPROVE_CODE</b> في إعدادات التطبيق (Secrets).</div>',
+                        unsafe_allow_html=True)
+        else:
+            _cur = txt(rec.get("approve_status", "")) or "غير معتمد"
+            st.caption("حالة الاعتماد الحالية: %s" % _cur)
+            with st.form("apprf_" + k, clear_on_submit=False):
+                who = st.text_input("اسم المعتمد", value="", key="ap_aw_" + k,
+                                    placeholder="اكتب اسم المعتمد")
+                code = st.text_input("كود الاعتماد", type="password", key="ap_ac_" + k)
+                _go = st.form_submit_button("اعتمد الماكينة", width="stretch", type="primary")
+            if _go:
+                if not txt(who).strip():
+                    st.error("اكتب اسم المعتمد الأول — الاعتماد بيتسجل باسم.")
+                elif not approval_code_ok(code):
+                    st.error("كود الاعتماد مش صح — مفيش حاجة اتغيرت.")
+                else:
+                    ok, msg = _machine_approve_do(get_store(), str(key), txt(who).strip())()
+                    if ok:
+                        st.session_state.pop(ACT_KEY, None)
+                        st.session_state["rs_msg"] = msg
+                        st.rerun()
+                    else:
+                        st.error(msg)
     elif mode == "edit":
         st.markdown('<div class="sec">تعديل — %s</div>' % esc(label), unsafe_allow_html=True)
-        if kind not in ("setup", "mold", "moldspecs"):
+        if kind == "machine":
+            _machine_edit_form(k, key, rec)
+        elif kind not in ("setup", "mold", "moldspecs"):
             st.markdown('<div class="info">العنصر ده بياناته جاية من شيت الإكسل، ومفيش شاشة تعديل ليه في التطبيق — '
                         'عدّله في الشيت نفسه والتطبيق هيقراه أول ما ترفعه.</div>', unsafe_allow_html=True)
         elif not edit_code_set():
@@ -10025,7 +10864,8 @@ def _incomplete_items(data, links, store):
         if _mc and code_key(_mc) and code_key(_mc) not in _molds_ck and code_key(_mc) not in _listed_molds:
             _sm.setdefault(code_key(_mc), {"code": _mc, "client": txt(st_rec.get("client", "")).strip()})
         if _rc and code_key(_rc) and code_key(_rc) not in _resins_ck and code_key(_rc) not in _listed_resins:
-            _sr.setdefault(code_key(_rc), {"code": _rc})
+            _sr.setdefault(code_key(_rc), {"code": _rc, "review": True,
+                                           "raw": txt(st_rec.get("resin_type", ""))})
     g["setup_molds"] = list(_sm.values())
     g["setup_resins"] = list(_sr.values())
     return g
@@ -10153,6 +10993,160 @@ def _go_new_material(pre):
     _go_new("material", pre)
 
 
+QR_COLS, QR_ROWS = 3, 6
+QR_MARGIN = 10.0          # مم
+QR_PAGE_W, QR_PAGE_H = 210.0, 297.0
+
+
+def _qr_png(url, box=6, border=2):
+    """صورة QR كـPNG في الذاكرة. تصحيح خطأ عالي عشان الاستيكر لو اتخدش يفضل يتقرا."""
+    try:
+        import qrcode
+        from qrcode.constants import ERROR_CORRECT_H
+    except Exception:
+        return None
+    try:
+        qr = qrcode.QRCode(error_correction=ERROR_CORRECT_H, box_size=box, border=border)
+        qr.add_data(url)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="black", back_color="white").convert("RGB")
+        bio = BytesIO()
+        img.save(bio, format="PNG")
+        bio.seek(0)
+        return bio
+    except Exception:
+        return None
+
+
+def qr_items(data):
+    """كل ماكينة وكل اسطمبة في البيانات — الجديد بيدخل هنا أوتوماتيك لأنه من نفس المصدر."""
+    out = []
+    for m in sorted(data.get("machines") or [], key=_machine_sort_key):
+        _c = txt(m.get("machine_no"))
+        if _c:
+            out.append({"kind": "machine", "code": _c, "label": "ماكينة",
+                        "sub": txt(m.get("model")), "url": qr_target("machine", _c)})
+    for m in (data.get("molds") or []):
+        _c = txt(m.get("mold_code"))
+        if _c:
+            out.append({"kind": "mold", "code": _c, "label": "اسطمبة",
+                        "sub": txt(m.get("client")), "url": qr_target("mold", _c)})
+    return out
+
+
+def build_qr_pdf(items):
+    """A4: 3×6 في الصفحة، كل استيكر فيه QR + الكود بخط لاتيني كبير + وصف عربي صغير، وعلامات قص."""
+    try:
+        from fpdf import FPDF
+    except Exception:
+        return None, "مكتبة PDF مش متوفرة (fpdf2)"
+    try:
+        import qrcode  # noqa: F401
+    except Exception:
+        return None, "مكتبة qrcode مش متوفرة — ضيفها في requirements.txt"
+    # العربي لو الخط متاح على السيرفر؛ لو مش متاح بنطبع الليبل بالإنجليزي — الصفحة بتطلع في الحالتين.
+    font = None
+    try:
+        font = pdf_font_path()
+    except Exception:
+        font = None
+    pdf = FPDF(format="A4")
+    pdf.set_margins(QR_MARGIN, QR_MARGIN, QR_MARGIN)
+    pdf.set_auto_page_break(False)
+    if font:
+        pdf.add_font(PDF_FONT, "", font)
+        try:
+            pdf.set_text_shaping(True)
+        except Exception:
+            pass
+    else:
+        _pdf_fallback(pdf)
+    cell_w = (QR_PAGE_W - 2 * QR_MARGIN) / QR_COLS
+    cell_h = (QR_PAGE_H - 2 * QR_MARGIN) / QR_ROWS
+    made = 0
+    for i, it in enumerate(items):
+        col, row = i % QR_COLS, (i // QR_COLS) % QR_ROWS
+        if i % (QR_COLS * QR_ROWS) == 0:
+            pdf.add_page()
+            # علامات قص على حواف الصفحة
+            pdf.set_draw_color(150, 150, 150)
+            pdf.set_line_width(0.2)
+            for _c in range(QR_COLS + 1):
+                _x = QR_MARGIN + _c * cell_w
+                pdf.line(_x, 2, _x, QR_MARGIN - 2)
+                pdf.line(_x, QR_PAGE_H - QR_MARGIN + 2, _x, QR_PAGE_H - 2)
+            for _r in range(QR_ROWS + 1):
+                _y = QR_MARGIN + _r * cell_h
+                pdf.line(2, _y, QR_MARGIN - 2, _y)
+                pdf.line(QR_PAGE_W - QR_MARGIN + 2, _y, QR_PAGE_W - 2, _y)
+        x = QR_MARGIN + col * cell_w
+        y = QR_MARGIN + row * cell_h
+        png = _qr_png(it["url"])
+        if png is None:
+            continue
+        side = min(cell_w - 12, cell_h - 20)
+        pdf.image(png, x=x + (cell_w - side) / 2, y=y + 2, w=side, h=side)
+        pdf.set_font("Helvetica", "B", 10)
+        pdf.set_xy(x, y + side + 3)
+        pdf.cell(cell_w, 5, it["code"], align="C")
+        pdf.set_xy(x, y + side + 8)
+        if font:
+            pdf.set_font(PDF_FONT, "", 8)
+            _lab = it["label"] + ((" · " + it["sub"]) if it["sub"] else "")
+            pdf.cell(cell_w, 4, _pdf_rtl(_lab), align="C")
+        else:
+            pdf.set_font("Helvetica", "", 7)
+            _lab = ("MACHINE " if it["kind"] == "machine" else "MOLD ") + _pdf_ascii(it["code"])
+            _sub = _pdf_ascii(it["sub"])
+            if _sub:
+                _lab += " - " + _sub
+            try:
+                pdf.cell(cell_w, 4, _lab[:38], align="C")
+            except Exception:
+                pdf.cell(cell_w, 4, "", align="C")
+        made += 1
+    if not made:
+        return None, "مفيش استيكرات اتولدت"
+    out = pdf.output()
+    return (bytes(out) if not isinstance(out, (bytes, bytearray)) else bytes(out)), ""
+
+
+def render_qr_page(data, links, store=None):
+    """صفحة طباعة QR — أي ماكينة أو اسطمبة في البيانات ليها كود، والجديد بياخده أوتوماتيك."""
+    st.button("→ رجوع", key="qr_back", width="stretch", on_click=go_page, args=("", None))
+    st.markdown('<div class="rec-title">طباعة QR للمكن والاسطمبات</div>', unsafe_allow_html=True)
+    st.caption("كل ماكينة وكل اسطمبة في البيانات ليها كود جاهز. أي واحدة تتسجل جديد بتظهر هنا على طول، "
+               "من نفس مصدر البيانات مش من قايمة ثابتة.")
+    _items = qr_items(data)
+    _m = [x for x in _items if x["kind"] == "machine"]
+    _d = [x for x in _items if x["kind"] == "mold"]
+    st.caption("اللينك اللي بيتحط في الكود: %s?machine=… أو ?mold=…" % BASE_URL)
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown('<div class="crsmeta">ماكينات (%d)</div>' % len(_m), unsafe_allow_html=True)
+        pick_m = st.multiselect("ماكينات", [x["code"] for x in _m], key="qr_pick_m",
+                                label_visibility="collapsed")
+    with c2:
+        st.markdown('<div class="crsmeta">اسطمبات (%d)</div>' % len(_d), unsafe_allow_html=True)
+        pick_d = st.multiselect("اسطمبات", [x["code"] for x in _d], key="qr_pick_d",
+                                label_visibility="collapsed")
+    _sel = [x for x in _m if x["code"] in set(pick_m)] + [x for x in _d if x["code"] in set(pick_d)]
+    st.caption("مختار %d استيكر — الصفحة بتاخد %d (3×6)." % (len(_sel), QR_COLS * QR_ROWS))
+    if st.button("جهّز PDF للطباعة", key="qr_go", width="stretch", type="primary", disabled=not _sel):
+        with st.spinner("بيجهّز الاستيكرات…"):
+            raw, err = build_qr_pdf(_sel)
+        if err:
+            st.error(err)
+        else:
+            st.session_state["qr_pdf"] = raw
+            st.session_state["qr_pdf_n"] = len(_sel)
+    if st.session_state.get("qr_pdf"):
+        st.download_button("نزّل PDF (%d استيكر)" % int(st.session_state.get("qr_pdf_n") or 0),
+                           data=st.session_state["qr_pdf"], file_name="qr_stickers.pdf",
+                           mime="application/pdf", key="qr_dl", width="stretch")
+        st.caption("اطبع بمقاس A4 100% (من غير Fit to page) عشان المقاس يطلع مظبوط.")
+
+
 def render_new_material(data, links, store):
     """تسجيل خامة جديدة — نفس خانات قسم الخامة اللي في تسجيل الاسطمبة."""
     st.markdown('<div class="rec-title">تسجيل خامة جديدة</div>', unsafe_allow_html=True)
@@ -10163,11 +11157,13 @@ def render_new_material(data, links, store):
     st.caption(store_diag_line(store))
     _pre = st.session_state.pop("material_prefill", None) or {}
     st.text_input("كود الخامة *", key="nmat_code", value=_pre.get("code", ""))
+    st.text_input("وصف الخامة", key="nmat_desc", placeholder="مثال: بولي بروبيلين حقن، أسود")
     c1, c2 = st.columns(2)
     with c1:
         st.text_input("نوع الخامة", key="nmat_type")
     with c2:
         st.text_input("نسبة الكسر (%)", key="nmat_scrap")
+    st.text_input("المصنع / الشركة", key="nmat_supplier", placeholder="مثال: SABIC، ExxonMobil")
     c1, c2 = st.columns(2)
     with c1:
         st.text_input("زمن التجفيف (ساعة)", key="nmat_dh")
@@ -10192,7 +11188,9 @@ def render_new_material(data, links, store):
                                            (st.session_state.get("nmat_dt") or "").strip(),
                                            (st.session_state.get("nmat_scrap") or "").strip(),
                                            (st.session_state.get("nmat_mb") or "").strip(), "",
-                                           (st.session_state.get("nmat_mbp") or "").strip()),
+                                           (st.session_state.get("nmat_mbp") or "").strip(),
+                                           (st.session_state.get("nmat_desc") or "").strip(),
+                                           (st.session_state.get("nmat_supplier") or "").strip()),
                            "اتسجلت الخامة %s — بقت في شيت الخامات." % _code)
 
 
@@ -10300,13 +11298,184 @@ def new_rows_xlsx(store):
         ws.append([m.get("mold_code", m.get("mold_id", "")), m.get("client", ""),
                    m.get("product_id", ""), m.get("machine_id", "")])
     ws2 = wb.create_sheet("خامات جديدة")
-    ws2.append(["resin_code", "resin_type", "color", "dry_hours", "dry_temp", "mb_code", "mb_color", "mb_pct"])
+    ws2.append(["resin_code", "resin_type", "resin_desc", "supplier", "color", "dry_hours", "dry_temp",
+                "mb_code", "mb_color", "mb_pct"])
     for m in doc.get("materials") or []:
-        ws2.append([m.get("resin_code", ""), m.get("resin_type", ""), m.get("color", ""), m.get("dry_hours", ""),
+        ws2.append([m.get("resin_code", ""), m.get("resin_type", ""), m.get("resin_desc", ""),
+                    m.get("supplier", ""), m.get("color", ""), m.get("dry_hours", ""),
                     m.get("dry_temp", ""), m.get("mb_code", ""), m.get("mb_color", ""), m.get("mb_pct", "")])
     buf = _io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+MACHINE_EDIT_FIELDS = [("machine_no", "رقم الماكينة"), ("model", "النوع / الموديل"),
+                       ("place", "المكان"), ("clamp_ton", "قوة الغلق (طن)"),
+                       ("status", "الحالة"), ("serial", "رقم التسلسل")]
+
+# عنوان الخانة في شيت الماكينات لكل حقل بنعدّله — عشان الجدول يمشي مع الكارت
+MACHINE_PAIR_LABELS = {
+    "machine_no": ("رقم الماكينه", "رقم الماكينة", "machine_no"),
+    "model": ("النوع", "الموديل", "model"),
+    "place": ("المكان", "place"),
+    "clamp_ton": ("قوه غلق الاسطمبات ( Ton)", "قوة غلق الاسطمبات ( Ton)", "clamp_ton"),
+    "status": ("الحاله", "الحالة", "status"),
+    "serial": ("رقم التسلسل", "serial"),
+}
+
+
+def _machine_pairs_patch(pairs, fields):
+    """يحدّث خانات الجدول اللي اتعدلت، ويزود اللي مش موجود."""
+    out, done = [], set()
+    for k, v in (pairs or []):
+        f = next((fld for fld, labs in MACHINE_PAIR_LABELS.items()
+                  if fld in (fields or {}) and norm(k) in {norm(x) for x in labs}), None)
+        if f:
+            out.append([k, fields[f]])
+            done.add(f)
+        else:
+            out.append([k, v])
+    for f, v in (fields or {}).items():
+        if f in done:
+            continue
+        labs = MACHINE_PAIR_LABELS.get(f)
+        if labs:
+            out.append([labs[0], v])
+    return out
+
+
+def _machine_edit_do(store, src_no, fields, old_vals, label=""):
+    """يحفظ تعديل ماكينة في مخزن التطبيق (من غير ما يلمس شيت الإكسل)."""
+    def _do():
+        if not store.enabled():
+            return False, "الحفظ في الريبو مش مفعّل — التعديل محتاج GH_TOKEN و GH_REPO."
+        if not fields:
+            return False, "مفيش أي حقل اتغير."
+
+        def _m(doc):
+            rows = [x for x in (doc.get("machine_edits") or []) if isinstance(x, dict)]
+            _cur = next((x for x in rows if code_key(x.get("machine_no", "")) == code_key(src_no)), None)
+            # دمج مع السجل الموجود لنفس الماكينة — مش استبداله، عشان الرقم الجديد ميرجعش للقديم
+            _fields = dict((_cur or {}).get("fields") or {})
+            _old = dict((_cur or {}).get("old") or {})
+            for _k2, _v2 in (fields or {}).items():
+                if _k2 not in _old:
+                    _old[_k2] = (old_vals or {}).get(_k2, "")
+                _fields[_k2] = _v2
+            rows = [x for x in rows if code_key(x.get("machine_no", "")) != code_key(src_no)]
+            rows.append({"machine_no": str(src_no), "fields": _fields, "old": _old,
+                         "at": datetime.now().strftime("%d/%m/%Y %H:%M")})
+            doc["machine_edits"] = rows
+            return doc
+        ok, err, _o = store.save(_m)
+        if not ok:
+            return False, "التعديل مش اتحفظ: %s" % err
+        _n = txt(fields.get("machine_no", ""))
+        if _n and code_key(_n) != code_key(src_no):
+            return True, "الماكينة %s بقت %s — الصف انتقل بكل بياناته." % (src_no, _n)
+        return True, "تعديل الماكينة %s اتحفظ." % src_no
+    return _do
+
+
+def _machine_approve_do(store, machine_no, by, status="معتمد"):
+    """اعتماد ماكينة في مخزن التطبيق باسم المعتمد وتاريخه."""
+    def _do():
+        if not store.enabled():
+            return False, "الحفظ في الريبو مش مفعّل — الاعتماد محتاج GH_TOKEN و GH_REPO."
+
+        def _m(doc):
+            rows = [x for x in (doc.get("machine_approvals") or []) if isinstance(x, dict)]
+            rows = [x for x in rows if code_key(x.get("machine_no", "")) != code_key(machine_no)]
+            rows.append({"machine_no": str(machine_no), "status": status, "by": by,
+                         "date": datetime.now().strftime("%d/%m/%Y %H:%M")})
+            doc["machine_approvals"] = rows
+            return doc
+        ok, err, _o = store.save(_m)
+        return (True, "اعتماد الماكينة %s اتحفظ باسم %s." % (machine_no, by)) if ok else (
+            False, "الاعتماد مش اتحفظ: %s" % err)
+    return _do
+
+
+def machine_edits_xlsx(store):
+    """ملف xlsx فيه تعديلات واعتمادات الماكينات اللي اتسجلت من التطبيق."""
+    from openpyxl import Workbook
+    doc = safe_doc(store.read()) if store.enabled() else {}
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "تعديلات الماكينات"
+    ws.append(["machine_no", "field", "old", "new", "at"])
+    for e in (doc.get("machine_edits") or []):
+        if not isinstance(e, dict):
+            continue
+        _old = e.get("old") or {}
+        for f, v in (e.get("fields") or {}).items():
+            ws.append([e.get("machine_no", ""), f, _old.get(f, ""), v, e.get("at", "")])
+    ws2 = wb.create_sheet("اعتماد الماكينات")
+    ws2.append(["machine_no", "status", "approved_by", "date"])
+    for a in (doc.get("machine_approvals") or []):
+        if isinstance(a, dict):
+            ws2.append([a.get("machine_no", ""), a.get("status", ""), a.get("by", ""), a.get("date", "")])
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def _machine_edit_form(k, key, rec):
+    """شاشة تعديل ماكينة: نفس كود التعديل القديم، والصف بينتقل لو رقم الماكينة اتغير."""
+    rec = rec or {}
+    if not edit_code_set():
+        st.markdown('<div class="warnbox">كود التعديل مش متظبط عند المسؤول '
+                    '(<b dir="ltr">EDIT_CODE</b> في إعدادات التطبيق).</div>', unsafe_allow_html=True)
+        return
+    st.caption("التعديل بيتحفظ في مخزن التطبيق (مش في شيت الإكسل). لو غيّرت رقم الماكينة، "
+               "الصف بينتقل بكل بياناته والترتيب بيتظبط لوحده.")
+    vals = {}
+    with st.form("mef_" + k, clear_on_submit=False):
+        code = st.text_input("كود التعديل", type="password", key="ap_mec_" + k)
+        for f, lab in MACHINE_EDIT_FIELDS:
+            vals[f] = st.text_input(lab, value=txt(rec.get(f, "")), key="ap_mef_%s_%s" % (k, f))
+        _go = st.form_submit_button("احفظ التعديل", width="stretch", type="primary")
+    if _go:
+        if not edit_code_ok(code):
+            st.error("كود التعديل مش صح — مفيش حاجة اتغيرت.")
+            return
+        src = txt(rec.get("_orig_no") or rec.get("machine_no") or key).strip()
+        fields, old = {}, {}
+        for f, lab in MACHINE_EDIT_FIELDS:
+            nv = txt(vals.get(f, "")).strip()
+            ov = txt(rec.get(f, "")).strip()
+            if nv != ov:
+                fields[f] = nv
+                old[f] = ov
+        ok, msg = _machine_edit_do(get_store(), src, fields, old)()
+        if ok:
+            st.session_state.pop(ACT_KEY, None)
+            st.session_state.pop("rec", None)
+            st.session_state["rs_msg"] = msg
+            st.rerun()
+        else:
+            st.error(msg)
+
+
+def _machines_export(store=None):
+    """زر تصدير تعديلات واعتمادات الماكينات (Excel) — بيظهر لما يبقى فيه تعديلات."""
+    st_ = store or get_store()
+    try:
+        doc = safe_doc(st_.read() or {}) if st_.enabled() else {}
+    except Exception:
+        doc = {}
+    _ne = len([x for x in (doc.get("machine_edits") or []) if isinstance(x, dict)])
+    _na = len([x for x in (doc.get("machine_approvals") or []) if isinstance(x, dict)])
+    if not (_ne or _na):
+        return
+    st.caption("تعديلات الماكينات في التطبيق: %d تعديل · %d اعتماد. الملفات الأصلية زي ما هي." % (_ne, _na))
+    try:
+        st.download_button("نزّل تعديلات واعتمادات الماكينات (xlsx)", data=machine_edits_xlsx(st_),
+                           file_name="machine_edits.xlsx",
+                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                           key="dl_machine_edits", width="stretch")
+    except Exception:
+        st.caption("ملف التعديلات مش جاهز دلوقتي.")
 
 
 def go_page(page, prefill=None):
@@ -11121,6 +12290,8 @@ MENU = [
         ]},
     ]},
     {"label": "الاسطمبات", "kind": "molds_menu"},
+    {"label": "الأعطال", "kind": "faults_page"},
+    {"label": "طباعة QR", "kind": "qr_page"},
     {"label": "الخامات", "children": [
         {"label": "الخامات متصنفة بالعميل", "kind": "materials_client"},
         {"label": "الخلطات", "kind": "mixes"},
@@ -11162,7 +12333,18 @@ def _find_sheet_by_kw(keywords):
 
 
 def _machines_sheet_for(kind):
-    """شيت الماكينات للنوع المطلوب. النهارده ملف واحد فيه شيت المكن = ماكينات الحقن."""
+    """شيت الماكينات للنوع المطلوب. الملفات المخصّصة بتغلب أي شيت باسم قريب جوه ملف عام."""
+    if kind == "equipment":
+        for cand in repo_files():
+            _lbl = norm(file_label(cand["name"]))
+            if "بيانات ماكينات" in _lbl and ("كسار" in _lbl or "خامه" in _lbl):
+                meta = _file_meta(cand["path"], cand["size"], cand["mtime"])
+                for m in meta:
+                    _mn = norm(m["name"])
+                    if "shredder" in _mn or "crusher" in _mn or "mixer" in _mn or "كسار" in _mn:
+                        return cand, m["name"]
+                if meta:
+                    return cand, meta[0]["name"]
     f, sheet = _find_sheet_by_kw(MACHINE_TYPE_KW.get(kind, []))
     if f:
         return f, sheet
@@ -11176,6 +12358,16 @@ def _machines_sheet_for(kind):
                 if meta:
                     return cand, meta[0]["name"]
     return None, None
+
+
+def _machine_sort_key(m):
+    """ترتيب المكن بالرقم اللي بعد IN مش كنص (IN 2 قبل IN 10). أي حاجة مش رقم تروح الآخر."""
+    raw = txt(m.get("machine_no", ""))
+    nums = re.findall(r"\d+", raw)
+    try:
+        return (0, int(nums[-1]), raw) if nums else (1, 10 ** 9, raw)
+    except Exception:
+        return (1, 10 ** 9, raw)
 
 
 def _machines_grouped_list(data, links):
@@ -11203,6 +12395,7 @@ def _machines_grouped_list(data, links):
         idx = opts.index(pick) - 1
         shown = fams[order[idx]]["rows"] if 0 <= idx < len(order) else rows
     shown = filter_rows(shown, ["machine_no", "model", "place", "status", "serial"], q)
+    shown = sorted(shown, key=_machine_sort_key)
     st.caption("%d ماكينة" % len(shown))
     for i, m in enumerate(shown):
         label = "%s — %s · %s طن" % (m.get("machine_no", ""), m.get("model", "غير مسجل"),
@@ -11210,7 +12403,9 @@ def _machines_grouped_list(data, links):
         _ch = [(m.get("status", "") or "غير مسجل", "status")]
         if m.get("place"):
             _ch.append((m.get("place", ""), ""))
+        _ch.append((txt(m.get("approve_status", "")) or "غير معتمد", "status"))
         row_act(label, "machine", m.get("machine_no", ""), "ml_%s_%d" % (str(m.get("_row")), i), m, chips=_ch)
+    _machines_export()
 
 
 def _menu_machines(data, links, node):
@@ -12302,6 +13497,8 @@ def _op_pdf_own(name):
     return norm(n) in {norm(x[:-4]) for x in OP_PDF_OWN}
 
 
+# لينك الاب المباشر — بيتغير من مكان واحد بس (كل أكواد الـQR بتتبني منه)
+BASE_URL = "https://ijjzmmhdgz5fqyaohr5nyk.streamlit.app/"
 COURSE_URL = "https://engineer-mahmoud-marouf-injection-molding-defects.ai.studio"
 COURSE_FILE = "course_content.json"
 COURSE_TABS = [("defects", "العيوب"), ("formulas", "المعادلات"), ("materials", "الخامات"),
@@ -12310,6 +13507,15 @@ COURSE_TABS = [("defects", "العيوب"), ("formulas", "المعادلات"), 
 COURSE_SEV = {"critical": ("خطير", "bad"), "major": ("مهم", "warn"), "cosmetic": ("شكلي", "")}
 COURSE_6M = ["machine", "mold", "process", "material", "design", "operator"]
 COURSE_GROUP = {"commodity": "سلعية", "engineering": "هندسية", "elastomer": "مطاطية"}
+
+
+def qr_target(kind, code):
+    """اللينك اللي الـQR بيوصّل له: ?machine=<رقم> أو ?mold=<كود>."""
+    _c = str(code or "").strip()
+    if not _c:
+        return ""
+    return "%s?%s=%s" % (BASE_URL, "machine" if kind == "machine" else "mold",
+                         urllib.parse.quote(_c, safe=""))
 
 
 def _course_card():
@@ -12515,6 +13721,71 @@ def _crs_close_defect():
     st.session_state.pop("crs_open", None)
 
 
+def _crs_ref_boards(boards, title="لوحات مرجعية"):
+    """لوحات المرجع (صور من الكورس الأصلي) — بعنوانها ووصفها."""
+    if not boards:
+        return
+    st.markdown('<div class="sec">%s (%d)</div>' % (esc(title), len(boards)), unsafe_allow_html=True)
+    for b in boards:
+        _u = str(b.get("src") or b.get("url") or "")
+        _t = txt(b.get("titleAr")) or txt(b.get("titleEn"))
+        _sub = txt(b.get("subtitleAr"))
+        st.markdown('<div class="mcard"><div class="crsname">%s</div>%s</div>'
+                    % (esc(_t), ('<div class="lsub">%s</div>' % esc(_sub)) if _sub else ""),
+                    unsafe_allow_html=True)
+        if _u.startswith("http"):
+            st.markdown('<div class="crsgal"><figure class="crsfig"><img src="%s" loading="lazy" '
+                        'alt="%s" onerror="this.parentNode.style.display=\'none\'"></figure></div>'
+                        % (html.escape(_u, quote=True), html.escape(_t or "لوحة", quote=True)),
+                        unsafe_allow_html=True)
+
+
+def _crs_diag_matrix(d):
+    rows = ((d.get("defects") or {}).get("diagnostic_matrix") or [])
+    if not rows:
+        return
+    _byid = {}
+    for it in ((d.get("defects") or {}).get("items") or []):
+        _byid[str(it.get("id"))] = txt(it.get("name_ar"))
+    with st.expander("مصفوفة التشخيص (%d سبب × العيوب اللي بيسببها)" % len(rows)):
+        st.caption("كل سبب وجنبه العيوب اللي بيطلعها. دوس على اسم العيب من الفهرس السريع.")
+        out = []
+        for r in rows:
+            _aff = "، ".join(_byid.get(str(x), str(x)) for x in (r.get("affectedDefects") or []))
+            out.append('<div class="crscause"><div class="crsc-t">%s</div>'
+                       '<div class="crsc-s">%s</div></div>' % (esc(r.get("causeAr")), esc(_aff)))
+        st.markdown("".join(out), unsafe_allow_html=True)
+
+
+def _crs_diag_questions(d):
+    qs = ((d.get("defects") or {}).get("diagnostic_questions") or [])
+    if not qs:
+        return
+    with st.expander("أسئلة التشخيص (%d سؤال)" % len(qs)):
+        st.caption("تمشي على الأسئلة دي بالترتيب عشان توصل للسبب.")
+        for q in qs:
+            st.markdown('<div class="crsgrp">%s</div><div class="crssum">%s</div>'
+                        % (esc(q.get("titleAr")), esc(q.get("promptAr"))), unsafe_allow_html=True)
+            _opts = []
+            for o in (q.get("options") or []):
+                _hint = txt(o.get("hintAr"))
+                _opts.append('<div class="crscause"><div class="crsc-t">%s</div>%s</div>'
+                             % (esc(o.get("labelAr")), ('<div class="crsc-s">%s</div>' % esc(_hint)) if _hint else ""))
+            st.markdown("".join(_opts), unsafe_allow_html=True)
+
+
+def _crs_quick_index(d):
+    qi = ((d.get("defects") or {}).get("quick_index") or [])
+    if not qi:
+        return
+    with st.expander("الفهرس السريع (%d)" % len(qi)):
+        st.caption("أسماء العيوب الشائعة بالعربي والإنجليزي — دوس يفتحلك العيب.")
+        for i, q in enumerate(qi):
+            _t = "%s · %s" % (txt(q.get("labelAr")), txt(q.get("labelEn")))
+            st.button(_t, key="crs_qi_%d" % i, width="stretch",
+                      on_click=_crs_open_defect, args=(str(q.get("linkedDefectId") or q.get("id") or ""),))
+
+
 def _crs_defects(d):
     idx = _course_index(d)
     rows = idx["defects"]
@@ -12555,6 +13826,9 @@ def _crs_defects(d):
         return
     for r in out:
         _crs_row(r)
+    _crs_quick_index(d)
+    _crs_diag_matrix(d)
+    _crs_diag_questions(d)
 
 
 def _crs_row(r):
@@ -12608,6 +13882,167 @@ def _crs_detail(r, idx):
     if srcs:
         st.markdown('<div class="extfoot">المصادر: %s</div>' % esc(" · ".join(srcs)),
                     unsafe_allow_html=True)
+
+
+
+# ---------------------------------------------------------------- صفحة الأعطال
+def _faults_blob(it):
+    """نص البحث لعطل واحد: الاسم والأسماء البديلة والملخص والأسباب والحلول والفحوصات."""
+    parts = [txt(it.get("name_ar")), txt(it.get("name_en")), txt(it.get("aliases_ar")),
+             txt(it.get("aliases_en")), txt(it.get("summary_ar")), txt(it.get("category_ar"))]
+    for c in (it.get("causes") or []):
+        parts.append(txt(c.get("cause_ar")))
+        parts.append(txt(c.get("solution_ar")))
+    for x in (it.get("shop_floor_checks_ar") or []):
+        parts.append(txt(x))
+    return norm(" ".join([p for p in parts if p]))
+
+
+def _faults_blobs(d):
+    """خريطة (كود العيب → نص البحث) — بتتبني مرة واحدة لكل نسخة من ملف الكورس."""
+    sig = _course_sig()
+
+    def _build():
+        out = {}
+        for it in ((d.get("defects") or {}).get("items") or []):
+            out[str(it.get("id") or "")] = _faults_blob(it)
+        return out
+    return _memo_get("faults_blobs", sig, _build)
+
+
+def _flt_open(did):
+    st.session_state["flt_open"] = did
+
+
+def _flt_close():
+    st.session_state.pop("flt_open", None)
+
+
+def _faults_row(r):
+    lab, cls = COURSE_SEV.get(r["sev"], (r["sev"], ""))
+    _sum = txt((r["raw"] or {}).get("summary_ar"))
+    if len(_sum) > 150:
+        _sum = _sum[:150].rsplit(" ", 1)[0] + "…"
+    with st.container(key="flt_r_" + re.sub(r"[^0-9A-Za-z_]", "_", r["id"])):
+        st.button("%s · %s" % (r["code"], r["ar"]), key="flt_b_" + r["id"], width="stretch",
+                  on_click=_flt_open, args=(r["id"],))
+        st.markdown('<div class="rowchip"><span class="chip %s">%s</span>'
+                    '<span class="chip">%s</span><span class="chip">%d سبب</span></div>'
+                    '<div class="crsen" dir="ltr">%s</div>'
+                    % (cls, esc(lab), esc(r["cat_ar"]), r["causes"], html.escape(r["en"])),
+                    unsafe_allow_html=True)
+        if _sum:
+            st.markdown('<div class="lsub">%s</div>' % esc(_sum), unsafe_allow_html=True)
+
+
+def _faults_detail(r, idx):
+    st.button("→ رجوع لقايمة الأعطال", key="flt_back", width="stretch", on_click=_flt_close)
+    it = r["raw"] or {}
+    lab, cls = COURSE_SEV.get(r["sev"], (r["sev"], ""))
+    st.markdown(
+        '<div class="mcard"><div class="mhead"><div>'
+        '<div class="crsname">%s · %s</div><div class="lsub">%s</div></div>'
+        '<span class="chip %s">%s</span></div>'
+        '<div class="rowchip"><span class="chip">%s</span><span class="chip">%d سبب</span></div>'
+        '<div class="crssum">%s</div></div>'
+        % (esc(r["code"]), esc(r["ar"]), esc(r["en"]), cls, esc(lab), esc(r["cat_ar"]),
+           r["causes"], esc(it.get("summary_ar"))), unsafe_allow_html=True)
+    _al = txt(it.get("aliases_ar"))
+    if _al:
+        st.markdown('<div class="extfoot">بيتسمى كمان: %s</div>' % esc(_al), unsafe_allow_html=True)
+    _crs_gallery(it.get("images"))
+    groups = {}
+    for c in (it.get("causes") or []):
+        groups.setdefault(str(c.get("factor_key") or ""), []).append(c)
+    order = [k for k in COURSE_6M if k in groups] + [k for k in groups if k not in COURSE_6M]
+    if order:
+        st.markdown('<div class="sec">الأسباب والحلول — على 6M</div>', unsafe_allow_html=True)
+    for fk in order:
+        _g = groups[fk]
+        _t = txt(_g[0].get("factor_ar")) or idx["factors"].get(fk) or fk
+        _parts = []
+        for _i, c in enumerate(_g, 1):
+            _parts.append('<div class="crscause"><div class="crsc-t">%d. %s</div>'
+                          '<div class="crsc-s"><b>الحل:</b> %s</div></div>'
+                          % (_i, esc(c.get("cause_ar")), esc(c.get("solution_ar"))))
+        st.markdown('<div class="crsgrp">%s</div>%s' % (esc(_t), "".join(_parts)),
+                    unsafe_allow_html=True)
+    checks = it.get("shop_floor_checks_ar") or []
+    if checks:
+        st.markdown('<div class="sec">فحوصات على أرض المصنع</div>%s' % _crs_ul(checks),
+                    unsafe_allow_html=True)
+    srcs = [txt(s) for s in (it.get("sources") or []) if txt(s)]
+    if srcs:
+        st.markdown('<div class="extfoot">المصادر: %s</div>' % esc(" · ".join(srcs)),
+                    unsafe_allow_html=True)
+
+
+def render_faults_page(data, links, store=None):
+    """صفحة الأعطال: تكتب اللي بيحصل على القطعة، تطلعلك الأسباب والحلول."""
+    try:
+        d = _course_data()
+    except Exception:
+        d = None
+    if not d or not ((d.get("defects") or {}).get("items")):
+        st.markdown('<div class="info">محتوى الأعطال (course_content.json) لسه مش مرفوع جنب app.py — '
+                    'أول ما يترفع هتظهر هنا كل الأعطال بأسبابها وحلولها.</div>',
+                    unsafe_allow_html=True)
+        _course_card()
+        return
+    idx = _course_index(d)
+    rows = idx["defects"]
+    blobs = _faults_blobs(d)
+    op = st.session_state.get("flt_open")
+    if op and op in idx["by_id"]:
+        _faults_detail(idx["by_id"][op], idx)
+        return
+    st.session_state.pop("flt_open", None)
+    _nm = ((d.get("tests") or {}).get("failure_modes") or [])
+    _extra = (" و%d عطل اختبار" % len(_nm)) if _nm else ""
+    st.markdown('<div class="info">%d عيب حقن بأسبابه وحلوله%s. اكتب اللي بتشوفه على القطعة '
+                'وهتلاقي السبب والحل.</div>' % (len(rows), _extra), unsafe_allow_html=True)
+    q = st.text_input("ابحث عن عطل", key="flt_q", label_visibility="collapsed",
+                      placeholder="اكتب اللي بيحصل — تصفيد، خطوط سودا، فقاعات، حرق…")
+    cats = [("all", "كل الأنواع")] + [(k, a) for k, a in idx["cats"]]
+    sevs = [("all", "كل الدرجات"), ("critical", "خطير"), ("major", "مهم"), ("cosmetic", "شكلي")]
+    _cl = [a for _k, a in cats]
+    _sl = [a for _k, a in sevs]
+    _cc1, _cc2 = st.columns(2)
+    with _cc1:
+        _c = st.selectbox("النوع", _cl, index=0, key="flt_cat")
+    with _cc2:
+        _s = st.selectbox("الدرجة", _sl, index=0, key="flt_sev")
+    ck = [k for k, a in cats if a == _c][0] if _c in _cl else "all"
+    sk = [k for k, a in sevs if a == _s][0] if _s in _sl else "all"
+    _words = [w for w in norm(q or "").split() if w]
+
+    def _hit(r):
+        _b = (r["blob"] or "") + " " + (blobs.get(r["id"], "") or "")
+        return all(w in _b for w in _words)
+
+    out = [r for r in rows
+           if (ck == "all" or r["cat"] == ck) and (sk == "all" or r["sev"] == sk) and _hit(r)]
+    st.markdown('<div class="crsmeta">%d عطل من %d%s</div>'
+                % (len(out), len(rows), (" · بحث: %s" % esc(q)) if txt(q) else ""),
+                unsafe_allow_html=True)
+    if not out:
+        st.markdown('<div class="info">مفيش عطل مطابق. جرّب كلمة أبسط زي «خطوط» أو «فقاعات»، '
+                    'أو شيل الفلاتر.</div>', unsafe_allow_html=True)
+    for r in out:
+        _faults_row(r)
+    if _nm:
+        with st.expander("أعطال الاختبارات (%d)" % len(_nm)):
+            st.caption("عطل بيظهر في اختبار القطعة — أسبابه وإزاي تمنعه.")
+            for fm in _nm:
+                _ca = [x for x in (fm.get("causesAr") or []) if txt(x)]
+                _pv = [x for x in (fm.get("preventionAr") or []) if txt(x)]
+                st.markdown('<div class="crsgrp">%s</div>%s%s'
+                            % (esc(fm.get("nameAr")),
+                               ('<div class="crsmeta">الأسباب</div>' + _crs_ul(_ca)) if _ca else "",
+                               ('<div class="crsmeta">الوقاية</div>' + _crs_ul(_pv)) if _pv else ""),
+                            unsafe_allow_html=True)
+    _crs_diag_matrix(d)
+    _crs_diag_questions(d)
 
 
 def _crs_formulas(d):
@@ -12754,6 +14189,18 @@ def _crs_machine(d):
                      txt(x.get("exampleListAr"))] for x in wc]
             st.markdown(_crs_table(["الوزن", "المنتج", "الخامة", "المقاس", "السماكة", "أمثلة"],
                                    rows), unsafe_allow_html=True)
+    _hs = (m.get("hotspot_coordinates") or {}).get("parts") or []
+    if _hs:
+        with st.expander("إحداثيات أجزاء الماكينة على الصورة (%d جزء)" % len(_hs)):
+            st.caption("كل جزء ورقمه وموضعه على صورة الماكينة بالنسبة المئوية (px/py) وموضع التسمية (bx/by).")
+            _units = {str(u.get("id")): txt(u.get("title_ar")) for u in (m.get("units") or [])}
+            rows = [[txt(p.get("labelNum")), _units.get(str(p.get("unitId")), txt(p.get("unitId"))),
+                     "%s%% / %s%%" % (txt(p.get("px")), txt(p.get("py"))),
+                     "%s%% / %s%%" % (txt(p.get("bx")), txt(p.get("by"))),
+                     str(len(p.get("spots") or []))] for p in _hs]
+            st.markdown(_crs_table(["رقم الجزء", "الوحدة", "الموضع px/py", "التسمية bx/by", "عدد المناطق"],
+                                   rows, ltr=(0, 2, 3, 4)), unsafe_allow_html=True)
+    _crs_ref_boards(m.get("reference_boards") or [], "لوحات مرجعية — الماكينة")
     tn = m.get("tonnage_table") or []
     if tn:
         with st.expander("جدول أطنان الماكينات (%d)" % len(tn)):
@@ -12877,6 +14324,7 @@ def _crs_molds(d):
                                    [[txt(x.get("grade")), txt(x.get("hardness")),
                                      txt(x.get("typeAr")), txt(x.get("useAr"))] for x in steel],
                                    ltr=(0, 1)), unsafe_allow_html=True)
+    _crs_ref_boards(m.get("reference_boards") or [], "لوحات مرجعية — الاسطمبات")
     comp = m.get("comparison") or []
     if comp:
         with st.expander("مقارنة لوحين / تلاتة / هوت رانر (%d)" % len(comp)):
@@ -13061,6 +14509,12 @@ def view_menu(data, links):
 def _menu_leaf(data, links, node):
     kind = node.get("kind")
     st.markdown('<div class="rec-title">%s</div>' % esc(node["label"]), unsafe_allow_html=True)
+    if kind == "faults_page":
+        render_faults_page(data, links)
+        return
+    if kind == "qr_page":
+        render_qr_page(data, links, get_store())
+        return
     if kind == "files":
         view_files(data, links)
         return
@@ -13342,8 +14796,10 @@ _PAGE_T2 = {
     "newpart": ("إضافة جزء", "جزء جديد بالعميل والاسطمبة والخامة."),
     "resume": ("تكملة إضافة", "كل العمليات الناقصة في مكان واحد."),
     "newmaterial": ("إضافة خامة", "خامة جديدة بالكود والنوع."),
+    "qr": ("طباعة QR", "استيكرات QR لكل ماكينة واسطمبة."),
     "moldspecs": ("مواصفات الاسطمبة", "المواصفات الفنية للاسطمبة."),
     "print": ("طباعة", "معاينة الطباعة."),
+    "faults": ("الأعطال", "اكتب اللي بيحصل على القطعة واعرف السبب والحل."),
 }
 
 
@@ -13367,7 +14823,9 @@ def _nav_active(page, sec, rec):
     if rec:
         return ""
     if page:
-        if page in ("entry", "newmold", "newpart", "resume", "newmaterial"):
+        if page == "faults":
+            return "more"
+        if page in ("entry", "newmold", "newpart", "resume", "newmaterial", "qr"):
             return "run"
         return ""
     if sec == "فحص":
@@ -13425,7 +14883,8 @@ def _reg_counts(data):
     if not sm or not sr:
         return 0, 0
     um = [code_key(x.get("mold_id")) for x in data.get("setups", []) if x.get("mold_id")]
-    ur = [code_key(x.get("material_id")) for x in data.get("setups", []) if x.get("material_id")]
+    ur = [code_key(x.get("material_id")) for x in data.get("setups", [])
+          if x.get("material_id") and not _mat_unresolved(data, x)]
     g = _reg_gaps(tuple(sorted(set(sm))), tuple(sorted(set(sr))), tuple(sorted(set(um))), tuple(sorted(set(ur))))
     return (len(g["molds_in_setups_not_sheet"]) + len(g["molds_in_sheet_no_setup"]),
             len(g["mats_in_setups_not_sheet"]) + len(g["mats_in_sheet_no_setup"]))
@@ -13445,6 +14904,10 @@ def _home_html(data):
         pass
     _res_codes = len(_rc)
     halls = len({x.get("place") for x in machines if x.get("place")})
+    try:
+        _nf = len(((_course_data() or {}).get("defects") or {}).get("items") or [])
+    except Exception:
+        _nf = 0
     _out = []
     _out.append('<div class="kpis">')
     for _pid, _lab, _ic, _val, _foot in [
@@ -13452,6 +14915,7 @@ def _home_html(data):
             ("more", "الاسطمبات", "mold", str(len(molds)), "%d ناقصة تسجيل" % mm),
             ("resins", "الخامات", "resin", str(_res_codes), "%d بدون ماستر باتش" % mt),
             ("run", "إعدادات التشغيل", "setup", str(appr), "معتمد من %d إعداد" % len(sets)),
+            ("faults", "الأعطال", "maint", (str(_nf) if _nf else "—"), "عيب بالسبب والحل"),
             ("ask", "اسأل", "ask", "سؤال", "جواب من داتا المصنع"),
             ("newpart", "إضافة جزء", "part", "جزء جديد", "أو تكملة إضافة ناقصة")]:
         _out.append('<a class="kpi" href="?p=%s"><div class="ktop"><span>%s</span>%s</div>'
@@ -13480,7 +14944,8 @@ def _home_html(data):
         _out.append('</div>')
     _out.append('<div class="shead"><h2 class="stitle">وصول سريع</h2></div><div class="qgrid">')
     for _pid, _lab, _ic in [("check", "قوايم الفحص", "check"), ("run", "إعدادات التشغيل", "setup"),
-                            ("machines", "الماكينات", "machine"), ("more", "كل الأقسام", "part")]:
+                            ("machines", "الماكينات", "machine"), ("faults", "الأعطال", "maint"),
+                            ("qr", "طباعة QR", "part"), ("more", "كل الأقسام", "part")]:
         _out.append('<a class="qtile" href="?p=%s">%s<span>%s</span></a>' % (_pid, _svg(_ic, 18), esc(_lab)))
     _out.append('</div>')
     return "".join(_out)
@@ -13526,6 +14991,15 @@ def main():
         elif _qp == "newpart":
             st.session_state["sec"] = "إضافة جزء"
             st.session_state.pop("m_path", None)
+        elif _qp == "qr":
+            st.session_state["page"] = "qr"
+            st.session_state.pop("m_path", None)
+        elif _qp == "newmaterial":
+            st.session_state["page"] = "newmaterial"
+            st.session_state.pop("m_path", None)
+        elif _qp == "faults":
+            st.session_state["page"] = "faults"
+            st.session_state.pop("m_path", None)
         elif _qp == "more":
             st.session_state["sec"] = "القوايم"
             st.session_state.pop("m_path", None)
@@ -13562,6 +15036,22 @@ def main():
     links = build_links(data, _dsig)
     items = build_index(data, _dsig)
 
+    # زر تحديث في كل صفحة: بيمسح الكاش ويعيد قراءة الملفات من غير ما المستخدم يعمل Refresh للمتصفح
+    _rc1, _rc2 = st.columns([1, 6])
+    with _rc1:
+        if st.button("⟳", key="app_refresh", width="stretch",
+                     help="تحديث: يمسح الكاش ويعيد قراءة الملفات والريبو"):
+            try:
+                st.cache_data.clear()
+            except Exception:
+                pass
+            try:
+                _perf_memo().clear()
+            except Exception:
+                pass
+            for _k in ("ask_models", "ask_list_diag", "ask_model_ok", "_orph_list", "ask_diag_res"):
+                st.session_state.pop(_k, None)
+            st.rerun()
     _pg0 = st.session_state.get("page") or ""
     _sec0 = st.session_state.get("sec") or "بحث"
     _rec0 = st.session_state.get("rec")
@@ -13571,6 +15061,10 @@ def main():
 
     if ro_on():
         ro_banner()
+    if st.session_state.pop("_img_warn", None):
+        st.markdown('<div class="warnbox">صور خطوات الـSOP مش موجودة على السيرفر (فولدر assets)، '
+                    'ومفيش ملف إكسل يتبني منه. ارفع فولدر assets مع app_data.json أو ارفع '
+                    'SOP_Workbook_Final.xlsx عشان الصور تتولّد.</div>', unsafe_allow_html=True)
     _okmsg = st.session_state.pop("rs_msg", None)
     if _okmsg:
         st.success(_okmsg)
@@ -13648,6 +15142,12 @@ def main():
         return
     if page == "resume":
         render_resume_page(data, links, store)
+        return
+    if page == "qr":
+        render_qr_page(data, links, store)
+        return
+    if page == "faults":
+        render_faults_page(data, links, store)
         return
     if page == "newmaterial":
         render_new_material(data, links, store)
