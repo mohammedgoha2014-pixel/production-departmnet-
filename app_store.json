@@ -14801,5 +14801,19 @@
    "deleted_at": "19/12/2026 20:15",
    "deleted_by": "محمد"
   }
+ ],
+ "tds_ai": [
+  {
+   "polymer": "ABS",
+   "dry_temp_c": 80,
+   "dry_hours": 3,
+   "notes": "شروط تجفيف قياسية لخامة ABS العامة باستخدام مجفف مزيل للرطوبة",
+   "confidence": "medium",
+   "resin_code": "0103-012645",
+   "resin_type": "ABS",
+   "model": "gemini-3.8-flash",
+   "at": "27/12/2026 11:29",
+   "status": "draft"
+  }
  ]
 }
