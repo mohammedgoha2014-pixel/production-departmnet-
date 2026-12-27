@@ -382,6 +382,8 @@ a.mcard:hover .mcode{color:var(--accent)!important}
 .cbtn.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:var(--fw-b)}
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 0 14px}
 @media (min-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}.mgrid{grid-template-columns:repeat(2,1fr)}.qgrid{grid-template-columns:repeat(4,1fr)}}
+.btnlike{display:block;text-align:center;padding:10px 12px;margin:6px 0;border-radius:var(--r-lg);
+background:var(--pri,#0B4F9C);color:#fff!important;text-decoration:none!important;font-weight:600}
 .kpi{display:flex;flex-direction:column;justify-content:space-between;min-height:104px;padding:14px;background:var(--surf);border:1px solid var(--bd);border-radius:var(--r-lg);box-shadow:var(--sh);text-align:right;text-decoration:none;color:inherit}
 .kpi:hover{border-color:var(--accent);color:inherit;text-decoration:none}
 .kpi,.kpi *,.qtile,.qtile *,.lrow,.lrow *{text-decoration:none!important}
@@ -2828,6 +2830,7 @@ class _SheetFinder(object):
         self._wbs = []
         self._done = set()
         self.found = set()
+        self.used = {}      # مسار الملف -> أسماء الشيتات اللي اتقريت منه فعلاً
 
     def _open(self, p):
         if p in self._done:
@@ -2844,6 +2847,7 @@ class _SheetFinder(object):
             for name in wb.sheetnames:
                 if norm(name) == n:
                     self.found.add(n)
+                    self.used.setdefault(_p, set()).add(name)
                     return wb, name
         for p in self.paths:
             if p in self._done:
@@ -2853,6 +2857,7 @@ class _SheetFinder(object):
                 for name in wb.sheetnames:
                     if norm(name) == n:
                         self.found.add(n)
+                        self.used.setdefault(p, set()).add(name)
                         return wb, name
         return None, None
 
@@ -3560,8 +3565,10 @@ def build_data():
 
     data = {
         "built_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "source_file": (os.path.basename(XLSX) if os.path.exists(XLSX)
-                        else " / ".join(os.path.basename(x) for x in _paths[:6])),
+        "source_file": " + ".join(os.path.basename(_p2) for _p2, _sh2 in
+                                  sorted(finder.used.items(), key=lambda kv: _split_rank(kv[0])) if _sh2),
+        "source_files": [{"file": os.path.basename(_p2), "sheets": sorted(_sh2)}
+                         for _p2, _sh2 in sorted(finder.used.items(), key=lambda kv: _split_rank(kv[0]))],
         "missing_files": MISSING_FILES,
         "source_sha256": sha,
         "headers": headers,
@@ -4119,6 +4126,122 @@ def _build_links_impl(data):
 
 
 # ------------------------------------------------------------------ nav helpers
+NAV_HIST_KEY = "nav_hist"
+NAV_CUR_KEY = "nav_cur"
+
+
+def _nav_loc():
+    """مكان الصفحة الحالي — بيتحفظ في التاريخ عشان «رجوع» يرجّع نفس المكان."""
+    _r = st.session_state.get("rec") or {}
+    return {"page": st.session_state.get("page") or "",
+            "sec": st.session_state.get("sec") or "بحث",
+            "kind": (_r or {}).get("kind") or "",
+            "key": str((_r or {}).get("key") or ""),
+            "m_path": list(st.session_state.get("m_path") or [])}
+
+
+def _nav_label(loc):
+    """اسم المكان اللي هنرجع له — بيتكتب تحت الزرار."""
+    _k = (loc or {}).get("kind") or ""
+    if _k:
+        return {"machine": "الماكينة", "mold": "الاسطمبة", "resin": "الخامة", "mix": "الخلطة",
+                "part": "الجزء", "setup": "إعداد التشغيل", "sop": "SOP"}.get(_k, "السجل")
+    _p = (loc or {}).get("page") or ""
+    if _p:
+        return {"newmold": "تسجيل اسطمبة", "entry": "setting sheet", "newpart": "إضافة جزء",
+                "newmaterial": "تسجيل خامة", "faults": "الأعطال", "qr": "QR",
+                "resume": "الاستكمال", "print": "الطباعة", "moldspecs": "بيانات الاسطمبة"}.get(_p, "الصفحة السابقة")
+    _s = (loc or {}).get("sec") or ""
+    return {"بحث": "الرئيسية", "مكن": "الماكينات", "اسطمبات": "الاسطمبات", "أجزاء": "الأجزاء",
+            "خامات": "الخامات", "خلطات": "الخلطات", "تشغيل": "التشغيل", "فحص": "الفحص",
+            "القوايم": "القوايم", "اسأل": "اسأل", "إضافة جزء": "إضافة جزء",
+            "إعدادات": "الإعدادات"}.get(_s, "السابق")
+
+
+def _nav_track():
+    """كل مرة الصفحة تتغير، المكان القديم بيتزق على التاريخ — فالتنقل وراء بعض."""
+    cur = _nav_loc()
+    last = st.session_state.get(NAV_CUR_KEY)
+    if last is None:
+        st.session_state[NAV_CUR_KEY] = cur
+        return
+    if cur != last:
+        hist = list(st.session_state.get(NAV_HIST_KEY) or [])
+        hist.append(last)
+        st.session_state[NAV_HIST_KEY] = hist[-50:]
+        st.session_state[NAV_CUR_KEY] = cur
+
+
+def _nav_apply(loc):
+    loc = loc or {}
+    st.session_state["page"] = loc.get("page") or ""
+    st.session_state["sec"] = loc.get("sec") or "بحث"
+    if loc.get("m_path"):
+        st.session_state["m_path"] = list(loc["m_path"])
+    else:
+        st.session_state.pop("m_path", None)
+    if loc.get("kind"):
+        st.session_state["rec"] = {"kind": loc["kind"], "key": loc.get("key") or ""}
+    else:
+        st.session_state.pop("rec", None)
+    try:
+        st.query_params.pop("r", None)
+        st.query_params.pop("p", None)
+    except Exception:
+        pass
+    st.session_state["_qp_p"] = ""
+    st.session_state[NAV_CUR_KEY] = loc
+
+
+def nav_back():
+    """يرجع للمكان اللي جيت منه بالظبط — وراء بعض في نفس الصفحة."""
+    hist = list(st.session_state.get(NAV_HIST_KEY) or [])
+    loc = hist.pop() if hist else {"page": "", "sec": "بحث", "kind": "", "key": "", "m_path": []}
+    st.session_state[NAV_HIST_KEY] = hist
+    _nav_apply(loc)
+
+
+def nav_home():
+    """رجوع للرئيسية — بيشتغل لما مفيش تاريخ تنقل (أول ما الاب يفتح)."""
+    _nav_apply({"page": "", "sec": "بحث", "kind": "", "key": "", "m_path": []})
+
+
+KIND_PARENT = {"machine": "مكن", "mold": "اسطمبات", "part": "أجزاء", "resin": "خامات",
+               "mix": "خلطات", "setup": "تشغيل", "sop": "القوايم"}
+PAGE_PARENT = {"moldspecs": ("", "بحث"), "newmold": ("", "بحث"), "entry": ("", "بحث"),
+               "newpart": ("", "بحث"), "newmaterial": ("", "بحث"), "resume": ("", "بحث"),
+               "qr": ("", "بحث"), "faults": ("", "بحث"), "print": ("", "بحث")}
+
+
+def _nav_parent(loc):
+    """أب المكان الحالي: السجل بيرجع لقايمة قسمه، والصفحة بترجع للرئيسية.
+    بيشتغل حتى لو الصفحة اتفتحت من لينك مباشر (مفيش تاريخ)."""
+    loc = loc or {}
+    _k = loc.get("kind") or ""
+    if _k:
+        return {"page": "", "sec": KIND_PARENT.get(_k, "بحث"), "kind": "", "key": "", "m_path": []}
+    _p = loc.get("page") or ""
+    if _p:
+        _pg, _sc = PAGE_PARENT.get(_p, ("", "بحث"))
+        return {"page": _pg, "sec": _sc, "kind": "", "key": "", "m_path": []}
+    if loc.get("m_path"):
+        return {"page": "", "sec": "القوايم", "kind": "", "key": "", "m_path": list(loc["m_path"])[:-1]}
+    return {"page": "", "sec": "بحث", "kind": "", "key": "", "m_path": []}
+
+
+def nav_back_button():
+    """زرار «رجوع» — نفس المكان فوق في كل صفحة، وبيقول هيرجع لفين.
+    لو مفيش تاريخ (أول فتحة)، بيرجع للرئيسية عشان الزرار يفضل موجود دايمًا."""
+    hist = st.session_state.get(NAV_HIST_KEY) or []
+    _loc = _nav_loc()
+    _home = (not _loc["page"]) and (not _loc["kind"]) and (_loc["sec"] == "بحث") and not _loc["m_path"]
+    if not hist and _home:
+        return
+    _dest = hist[-1] if hist else _nav_parent(_loc)
+    st.button("→ رجوع", key="nav_back_btn", width="stretch",
+              on_click=(nav_back if hist else (lambda: _nav_apply(_dest))))
+
+
 def go(kind, key):
     st.session_state["rec"] = {"kind": kind, "key": key}
     try:
@@ -4830,6 +4953,9 @@ def _tds_migrate(store):
             _m2 = dict(doc.get(TDS_MIGRATIONS_KEY) or {})
             _m2["tds_0103_012645"] = "تم"
             doc[TDS_MIGRATIONS_KEY] = _m2
+            doc["notices"] = _notice_add(doc, "tds_0103_012645",
+                                         "TDS الخامة 0103-012645 بقى معتمد من الـAI (80° / 3 ساعات) باسم محمد، "
+                                         "ومسودة الشيت القديمة اتشالت.")
             return doc
         ok, err, _p = store.save(_m)
         return (True, "") if ok else (False, err)
@@ -4863,11 +4989,81 @@ def _material_fix_migrate(store):
             _m2 = dict(doc.get(TDS_MIGRATIONS_KEY) or {})
             _m2["mat_0103_013095_dry3"] = "تم"
             doc[TDS_MIGRATIONS_KEY] = _m2
+            doc["notices"] = _notice_add(doc, "mat_0103_013095_dry3",
+                                         "خامة 0103-013095: ساعات التجفيف بقت 3 ساعات (الشيت كان مكتوب فيه 1) — "
+                                         "الحرارة 70° زي ما هي.")
             return doc
         ok, err, _p = store.save(_m)
         return (True, "") if ok else (False, err)
     except Exception as e:
         return False, str(e)
+
+
+def _notice_add(doc, nid, text):
+    """رسالة تصحيح لمرة واحدة — بتتحفظ في المخزن عشان ما تضيعش لو أول تحميل طلع صفحة فاضية."""
+    rows = [x for x in (doc.get("notices") or []) if isinstance(x, dict)]
+    if any(x.get("id") == nid for x in rows):
+        return rows
+    rows.append({"id": nid, "text": text, "at": datetime.now().strftime("%d/%m/%Y %H:%M")})
+    return rows
+
+
+def _notices_pending(store):
+    """الرسائل اللي لسه محمد ما شفهاش."""
+    try:
+        if not store.enabled():
+            return []
+        doc = safe_doc(store.read() or {})
+        seen = set(doc.get("notices_seen") or [])
+        return [x for x in (doc.get("notices") or [])
+                if isinstance(x, dict) and x.get("id") and x.get("id") not in seen]
+    except Exception:
+        return []
+
+
+def _notices_seed(store):
+    """يضمن إن رسائل التصحيحات اللي حصلت موجودة — حتى لو أول تحميل ضاع."""
+    try:
+        if not store.enabled():
+            return
+        doc = safe_doc(store.read() or {})
+        mig = dict(doc.get(TDS_MIGRATIONS_KEY) or {})
+        seen = set(doc.get("notices_seen") or [])
+        want = []
+        if mig.get("mat_0103_013095_dry3") and "mat_0103_013095_dry3" not in seen:
+            want.append(("mat_0103_013095_dry3",
+                         "خامة 0103-013095: ساعات التجفيف بقت 3 ساعات (الشيت كان مكتوب فيه 1) — الحرارة 70° زي ما هي."))
+        if mig.get("tds_0103_012645") and "tds_0103_012645" not in seen:
+            want.append(("tds_0103_012645",
+                         "TDS الخامة 0103-012645 بقى معتمد من الـAI (80° / 3 ساعات) باسم محمد، ومسودة الشيت القديمة اتشالت."))
+        if not want:
+            return
+
+        def _m(doc2):
+            for nid, text in want:
+                doc2["notices"] = _notice_add(doc2, nid, text)
+            return doc2
+        store.save(_m)
+    except Exception:
+        pass
+
+
+def _notices_done(store):
+    """«شفتها»: بتعلّم الرسائل كمقروءة (ما ترجعش تاني) وبتفضي القايمة."""
+    try:
+        if not store.enabled():
+            return
+        def _m(doc):
+            seen = list(doc.get("notices_seen") or [])
+            for x in (doc.get("notices") or []):
+                if isinstance(x, dict) and x.get("id") and x.get("id") not in seen:
+                    seen.append(x.get("id"))
+            doc["notices_seen"] = seen
+            doc["notices"] = []
+            return doc
+        store.save(_m)
+    except Exception:
+        pass
 
 
 def _tds_block(r):
@@ -5426,8 +5622,6 @@ def sheet_edit_block(data, links, s, sid):
             st.markdown('<div class="warnbox">كود التعديل مش متظبط في إعدادات التطبيق '
                         '(<span dir="ltr">EDIT_CODE</span> في Secrets). لحد ما يتضاف، التعديل مقفول '
                         'والإعداد زي ما هو.</div>', unsafe_allow_html=True)
-            st.button("→ رجوع", key="ed_back_nosecret_" + sid, on_click=go_page, args=("setup", sid),
-                      width="stretch")
             return
         st.caption("التعديل محتاج كود تعديل الإعداد. الكود مش بيتعرض ولا بيتسجل كنص.")
         _c = st.text_input("كود التعديل", type="password", key="ed_code_" + sid)
@@ -5437,7 +5631,6 @@ def sheet_edit_block(data, links, s, sid):
                 st.rerun()
             else:
                 st.error("الكود مش صح — الإعداد زي ما هو.")
-        st.button("→ رجوع", key="ed_back_" + sid, on_click=go_page, args=("setup", sid), width="stretch")
         return
 
     st.caption("كل حاجة مفتوحة هنا: أي قيمة، وأي صورة (مسح، تحريك، إضافة). الحفظ بيسجل القديم "
@@ -6079,7 +6272,6 @@ def render_record(data, links):
     rec = st.session_state.get("rec")
     if not rec:
         return
-    st.button("→ رجوع", key="back", on_click=back, width="stretch")
     kind, key = rec["kind"], rec["key"]
     if kind == "machine":
         m = links["machines"].get(key)
@@ -7571,7 +7763,6 @@ def admin_gate(prefix="g", title="الصفحة دي للمسؤول بس"):
             st.rerun()
         else:
             st.error("كلمة السر غلط.")
-    st.button("→ رجوع", key=prefix + "_back", on_click=go_page, args=("", None), width="stretch")
     return False
 
 
@@ -10513,7 +10704,6 @@ def render_mold_specs(data, links, store, pre=None):
     client = (pre.get("client") or "").strip()
     product = (pre.get("product") or "").strip()
     machine = (pre.get("machine") or "").strip()
-    st.button("→ رجوع", key="ms_back", on_click=go_page, args=("", None), width="stretch")
     st.markdown('<div class="rec-title">تسجيل بيانات الاسطمبة</div>', unsafe_allow_html=True)
     st.caption("الاسطمبة %s — العميل %s — المنتج %s" % (code or "غير مسجل", client or "غير مسجل", product or "غير مسجل"))
     st.markdown('<div class="info">تلات خطوات: مواصفات الاسطمبة، الخامة، الـsetting sheet. كل خطوة بتتحفظ لوحدها، '
@@ -10619,7 +10809,6 @@ def render_mold_specs(data, links, store, pre=None):
 
 def render_entry(data, links, store):
     prefill = st.session_state.get("entry_prefill") or {}
-    st.button("→ رجوع", key="entry_back", on_click=go_page, args=("", None), width="stretch")
     head, params = entry_form(data, links, store, prefill)
 
     _same_ok = [x for x in data.get("setups", [])
@@ -11543,7 +11732,6 @@ def _incomplete_items(data, links, store):
 
 def render_resume_page(data, links, store):
     """تكملة إضافة: كل عملية ناقصة وطريقة تكميلها من مكانها."""
-    st.button("→ رجوع", key="rs_back", width="stretch", on_click=go_page, args=("", None))
     store_warn()
     g = _incomplete_items(data, links, store)
     total = sum(len(v) for v in g.values())
@@ -11783,7 +11971,6 @@ def build_qr_pdf(items):
 
 def render_qr_page(data, links, store=None):
     """صفحة طباعة QR — أي ماكينة أو اسطمبة في البيانات ليها كود، والجديد بياخده أوتوماتيك."""
-    st.button("→ رجوع", key="qr_back", width="stretch", on_click=go_page, args=("", None))
     st.markdown('<div class="rec-title">طباعة QR للمكن والاسطمبات</div>', unsafe_allow_html=True)
     st.caption("كل ماكينة وكل اسطمبة في البيانات ليها كود جاهز. أي واحدة تتسجل جديد بتظهر هنا على طول، "
                "من نفس مصدر البيانات مش من قايمة ثابتة.")
@@ -11820,7 +12007,6 @@ def render_qr_page(data, links, store=None):
 def render_new_material(data, links, store):
     """تسجيل خامة جديدة — نفس خانات قسم الخامة اللي في تسجيل الاسطمبة."""
     st.markdown('<div class="rec-title">تسجيل خامة جديدة</div>', unsafe_allow_html=True)
-    st.button("→ رجوع", key="nmat_back", width="stretch", on_click=go_page, args=("", None))
     if not store.enabled():
         st.markdown('<div class="warnbox"> الحفظ في الريبو مش مفعّل لسه، فالخامة مش هتتسجل في الدليل.</div>',
                     unsafe_allow_html=True)
@@ -11900,7 +12086,6 @@ def _part_next_steps(data, links, store, rec):
 def render_new_part(data, links, store):
     """إضافة جزء جديد من التطبيق — بيتحفظ في مخزن التطبيق، مش في ملفاته."""
     st.markdown('<div class="rec-title">جزء جديد</div>', unsafe_allow_html=True)
-    st.button("→ رجوع", key="np_back", width="stretch", on_click=go_page, args=("", None))
     st.caption("بيتحفظ في مخزن التطبيق زي إعدادات التشغيل. مفيش أي ملف إكسل بيتعدل.")
     if not store.enabled():
         st.markdown('<div class="warnbox"> الحفظ في الريبو مش مفعّل لسه — اكتب عادي وهتقدر تنزّل اللي كتبته.</div>',
@@ -11942,7 +12127,6 @@ def render_new_part(data, links, store):
 def render_print_page(data, links):
     sid = st.session_state.get("print_id") or ""
     rec = next((x for x in data.get("setups", []) if x.get("setup_id") == sid), None)
-    st.button("→ رجوع", key="pr_back", on_click=go_page, args=("", None), width="stretch")
     if not rec:
         st.warning("مش لاقي الإعداد ده.")
         return
@@ -14199,10 +14383,8 @@ def _course_card():
         '<div class="extfoot" style="margin-top:0;border-top:0;padding-top:0">'
         'المحتوى من م. محمود معروف — بيفتح في تاب جديد برّه التطبيق.</div></div>',
         unsafe_allow_html=True)
-    try:
-        st.link_button("افتح كورس الحقن", COURSE_URL, width="stretch")
-    except TypeError:
-        st.link_button("افتح كورس الحقن", COURSE_URL, use_container_width=True)
+    st.markdown('<a class="btnlike" href="%s" target="_self">افتح كورس الحقن</a>'
+                % html.escape(COURSE_URL, quote=True), unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------- كورس مصنع الحقن
@@ -14347,7 +14529,7 @@ def _course_head(d):
         '<div class="lsub">%d عيب حقن بالتشخيص والحلول · %d معادلة · %d خامة · '
         'الماكينة والمعدات المساعدة والاسطمبات والاختبارات</div>'
         '<div class="extfoot">المحتوى من م. محمود معروف، ومصدره '
-        '<a href="%s" target="_blank" rel="noopener">الكورس الأصلي ↗</a></div></div>'
+        '<a href="%s" target="_self" rel="noopener">الكورس الأصلي ↗</a></div></div>'
         % (nd, nf, nm, html.escape(COURSE_URL, quote=True)), unsafe_allow_html=True)
 
 
@@ -17754,6 +17936,17 @@ def main():
     _ssig = _store_sig(store)
     data = _memo_get("apply", (_quick_sig(data), _ssig), lambda: _dup_priority(apply_store(data, store)))
     store_warn()
+    try:
+        _notices_seed(store)
+    except Exception:
+        pass
+    _notes = _notices_pending(store)
+    for _n in _notes:
+        st.markdown('<div class="warnbox">%s</div>' % esc(_n.get("text", "")), unsafe_allow_html=True)
+    if _notes:
+        if st.button("تمام، شفتها", key="notices_done_btn", width="stretch"):
+            _notices_done(store)
+            st.rerun()
     if MISSING_FILES:
         _mlines = "".join("<br>• <b dir=\"ltr\">%s</b> — شيت %s" % (esc(_fn), esc(" / ".join(_sh)))
                           for _fn, _sh in MISSING_FILES)
@@ -17780,12 +17973,14 @@ def main():
             for _k in ("ask_models", "ask_list_diag", "ask_model_ok", "_orph_list", "ask_diag_res"):
                 st.session_state.pop(_k, None)
             st.rerun()
+    _nav_track()
     _pg0 = st.session_state.get("page") or ""
     _sec0 = st.session_state.get("sec") or "بحث"
     _rec0 = st.session_state.get("rec")
     _tt, _dd = _page_title(_pg0, _sec0, _rec0)
     _is_home = (not _pg0) and (not _rec0) and (_sec0 == "بحث") and not st.session_state.get("m_path")
     page_head(_tt, _dd, thumb=(home_map_thumb_html() if _is_home else ""))
+    nav_back_button()
     try:
         if st.query_params.get("map"):
             home_map_dialog()
@@ -17869,7 +18064,6 @@ def main():
         render_mold_specs(data, links, store)
         return
     if page == "newmold":
-        st.button("→ رجوع", key="nm_back", on_click=go_page, args=("", None), width="stretch")
         render_new_mold(data, links, store)
         return
     if page == "entry":
@@ -18007,8 +18201,13 @@ def main():
             st.rerun()
     admin_login_box()
     st.markdown('<div style="margin-top:28px;color:var(--t3);font-size:.8rem;text-align:right">'
-                'البيانات من ملف <span dir="ltr">%s</span> — آخر بناء <span dir="ltr">%s</span></div>'
+                'البيانات من ملفات <span dir="ltr">%s</span> — آخر بناء <span dir="ltr">%s</span></div>'
                 % (esc(data.get("source_file", "")), esc(data.get("built_at", ""))), unsafe_allow_html=True)
+    _sfs = [x for x in (data.get("source_files") or []) if isinstance(x, dict) and x.get("file")]
+    if len(_sfs) > 1:
+        st.markdown('<div style="color:var(--t3);font-size:.75rem;text-align:right">%s</div>'
+                    % " · ".join("%s: %s" % (esc(x["file"]), esc(" + ".join(x.get("sheets") or [])))
+                                 for x in _sfs), unsafe_allow_html=True)
 
 
 def _running_in_streamlit():
