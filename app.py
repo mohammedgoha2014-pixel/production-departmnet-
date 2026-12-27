@@ -4438,40 +4438,16 @@ def _tds_ai_json(text):
 
 
 def tds_ai_fetch(r):
-    """يسأل الـAI عن بيانات TDS للخامة. بيرجع (dict, رسالة الخطأ, الموديل)."""
-    key = gemini_key()
-    if not key:
-        return None, "مفتاح GEMINI_API_KEY مش متظبط في Secrets — الزرار مش هيشتغل.", ""
-    _d = {}
-    try:
-        avail = ask_model_list(key, _d)
-    except Exception:
-        avail = []
-    if not avail:
-        return None, _ask_no_list_msg(_d), ""
-    want = ext_model()
-    model = want if (want and want in avail) else avail[0]
+    """يسأل الـAI عن بيانات TDS للخامة (نفس مسار النداء اللي بيخدم اسأل)."""
     prompt = TDS_AI_PROMPT % (txt(r.get("resin_code", "")), txt(r.get("resin_type", "")),
                               txt(r.get("resin_desc", "")), txt(r.get("supplier", "")))
-    body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 400,
-                                 "responseMimeType": "application/json"}}
-    try:
-        res = _gemini_call(model, key, body, EXT_TIMEOUT)
-    except urllib.error.HTTPError as e:
-        return None, _ask_err_msg(getattr(e, "code", "")), model
-    except Exception:
-        return None, ASK_SLOW_MSG, model
-    text = ""
-    try:
-        cands = res.get("candidates") or []
-        parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
-        text = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
-    except Exception:
-        text = ""
-    data, err = _tds_ai_json(text)
-    if data is None:
+    text, err, model, _last = _gemini_answer(prompt, temperature=0.2, max_tokens=400,
+                                             timeout=EXT_TIMEOUT, json_mode=True, max_models=4)
+    if err:
         return None, err, model
+    data, perr = _tds_ai_json(text)
+    if data is None:
+        return None, perr, model
     _poly = txt(data.get("polymer", "")).strip()
     _conf = norm(txt(data.get("confidence", ""))) or "low"
     if _conf not in ("high", "medium", "low"):
@@ -6296,79 +6272,108 @@ def _ask_no_list_msg(diag):
             % (_c or "خطأ شبكة"))
 
 
-def gemini_ask(question, ctx):
-    """(نص الإجابة, رسالة خطأ). الموديلات بتيجي من قايمة جوجل بس — مفيش أسماء مخترعة."""
+def _gemini_text(res):
+    """نص الإجابة من رد generateContent."""
+    try:
+        cands = res.get("candidates") or []
+        parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
+        return "\n".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+    except Exception:
+        return ""
+
+
+def _gemini_order(avail):
+    """ترتيب الموديلات: المفضل، وبعده اللي نجح قبل كده، وبعده المستقرة، وبعدهم الباقي."""
+    want = ext_model()
+    _ok = st.session_state.get("ask_model_ok")
+    _stable = [m for m in avail if not re.search(r"preview|exp|thinking|image|vision|tts|embed|audio",
+                                                 m, re.I)]
+    order = []
+    for m in ([want] if want in avail else []) + ([_ok] if _ok in avail else []) + _stable + list(avail):
+        if m and m not in order:
+            order.append(m)
+    return order
+
+
+def _gemini_answer(prompt, temperature=0.3, max_tokens=900, timeout=None, json_mode=False,
+                   max_models=4):
+    """نداء إجابة واحد لكل الخدمات (اسأل + TDS): موديل احتياطي ديناميكي من قايمة جوجل.
+    إعادة واحدة على نفس الموديل قبل ما ينقل للي بعده. بيرجع (نص, رسالة, موديل, آخر كود)."""
     key = gemini_key()
     if not key:
-        return None, "المفتاح مش متظبط"
+        return None, "المفتاح مش متظبط (GEMINI_API_KEY).", "", ""
+    _d = {}
+    try:
+        avail = ask_model_list(key, _d)
+    except Exception:
+        avail = []
+    if not avail:
+        return None, _ask_no_list_msg(_d), "", str(_d.get("list_code") or "")
+    order = _gemini_order(avail)[:max(2, int(max_models or 4))]
+    body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens}}
+    if json_mode:
+        body["generationConfig"]["responseMimeType"] = "application/json"
+    tried, last_code = [], ""
+    for model in order:
+        for attempt in (0, 1):
+            try:
+                res = _gemini_call(model, key, body, timeout or ASK_CALL_TIMEOUT)
+            except urllib.error.HTTPError as e:
+                code = int(getattr(e, "code", 0) or 0)
+                last_code = "HTTP %s" % code
+                if code in (400, 401, 403):
+                    return None, _ask_err_msg(code), model, last_code
+                if attempt == 0 and code in (429, 500, 502, 503, 504):
+                    tried.append("%s (%s)" % (model, code))
+                    time.sleep(1.0)
+                    continue
+                tried.append("%s (%s)" % (model, code))
+                break
+            except Exception:
+                last_code = "timeout"
+                tried.append("%s (timeout)" % model)
+                if attempt == 0:
+                    continue
+                break
+            _txt = _gemini_text(res)
+            if _txt:
+                st.session_state["ask_model_ok"] = model
+                return _txt, "", model, ""
+            last_code = "رد فاضي"
+            tried.append("%s (رد فاضي)" % model)
+            if attempt == 0:
+                continue
+            break
+    _uniq = []
+    for x in tried:
+        if x not in _uniq:
+            _uniq.append(x)
+    msg = ("كل الموديلات اللي جربتها مردّتش: %s — جرّب تاني بعد شوية."
+           % " · ".join(_uniq[:4])) if _uniq else ASK_SLOW_MSG
+    return None, msg, (order[0] if order else ""), last_code
+
+
+def gemini_ask(question, ctx):
+    """(نص الإجابة, رسالة خطأ). الموديلات بتيجي من قايمة جوجل بس — مفيش أسماء مخترعة."""
     prompt = ("أنت مساعد فني لمصنع حقن بلاستيك. جاوب بالعربي المصري، بجمل قصيرة عملية.\n"
               "اعتمد على بيانات المصنع والمراجع الفنية اللي تحت بس. لو الإجابة مش موجودة فيهم، قول "
               "«مش موجود في داتا المصنع» واقترح أقرب حاجة موجودة. متخترعش أرقام.\n"
               "الأكواد والوحدات بالإنجليزي زي ما هي.\n"
               "ممنوع تذكر مصدر أو اسم ملف أو رقم صفحة أو مرجع في الإجابة — الإجابة من غير مصادر.\n\n"
               "بيانات المصنع:\n" + ctx + "\n\nالسؤال: " + question)
-    body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 900}}
-
-    _d = {}
-    avail = ask_model_list(key, _d)
-    if not avail:
-        _d["answer_code"] = "مفيش قايمة موديلات"
-        _d["model"] = ""
-        st.session_state["ask_diag"] = _d
-        return None, _ask_no_list_msg(_d)
-    _ok = st.session_state.get("ask_model_ok")
-    order = ([_ok] if _ok in avail else []) + [m for m in avail if m != _ok]
-    _tries = len(ASK_MODEL_IF_DISCOVERY_FAILS) if _d.get("discovery_failed") else ASK_MODEL_TRIES
-    order = order[:max(ASK_MODEL_TRIES, _tries)]
-    res, last = None, None
     ph = st.empty()
-    for _i, model in enumerate(order):
-        _t0 = time.time()
-        _res, _code = None, 0
-        for _att in (0, 1):
-            try:
-                _res = _gemini_call(model, key, body, ASK_CALL_TIMEOUT)
-                _code = 200
-                break
-            except urllib.error.HTTPError as _e:
-                _code = int(getattr(_e, "code", 0) or 0)
-                if _code in (500, 502, 503, 504) and _att == 0:
-                    time.sleep(1.2)
-                    continue
-                break
-            except Exception:
-                _code = 0
-                break
-        _d["model"] = model
-        _d["answer_ms"] = _ms(_t0)
-        _d["answer_code"] = "200" if _code == 200 else (("HTTP %s" % _code) if _code else "خطأ شبكة")
-        if _code == 200:
-            res = _res
-            last = None
-            st.session_state["ask_model_ok"] = model
-            break
-        last = (model, _code)
-        if _code in (404, 500, 502, 503, 504) and _i + 1 < len(order):
-            if _code != 404:
-                ph.info("الخدمة مشغولة (%s) — بجرب موديل تاني…" % _code)
-            continue
-        break
-    ph.empty()
-    st.session_state["ask_diag"] = _d
-    if res is None:
-        _m, _c = last or ("", 0)
-        return None, _ask_err_msg(_c)
+    ph.info("بيسأل…")
     try:
-        cands = res.get("candidates") or []
-        parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
-        text = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
-        if not text:
-            _fb = (res.get("promptFeedback") or {}).get("blockReason")
-            return None, ("الموديل مردّش بإجابة%s." % ((" — السبب: %s" % _fb) if _fb else ""))
-        return text, ""
-    except Exception:
-        return None, "الرد اللي رجع من الخدمة مش مفهوم — جرّب تاني."
+        text, err, model, last = _gemini_answer(prompt, temperature=0.2, max_tokens=900,
+                                               timeout=ASK_CALL_TIMEOUT, max_models=4)
+    finally:
+        ph.empty()
+    st.session_state["ask_diag"] = {"model": model, "answer_code": (last or ("200" if text else "")),
+                                    "answer_ms": 0}
+    if err:
+        return None, err
+    return text, ""
 
 
 def ask_selftest():
@@ -15082,7 +15087,10 @@ def main():
             ext_ai_box(default_q=str(q).strip(), prefix="ext_home")
         else:
             total = sum(len(v) for v in results.values())
-            st.caption("%d نتيجة" % total)
+            _by = " · ".join("%s %d" % (TYPE_LABEL[k], len(results[k]))
+                             for k in ["mold", "part", "setup", "machine", "resin", "mix", "sop"]
+                             if results.get(k))
+            st.caption("%d نتيجة — %s" % (total, _by))
             for kind in ["mold", "part", "setup", "machine", "resin", "mix", "sop"]:
                 rows = results.get(kind, [])
                 if not rows:
@@ -15114,7 +15122,8 @@ def main():
                     row_act(label, kind, it["key"], "sr_%s_%s_%d" % (kind, str(it["key"])[:20], i),
                             _ask_rows(kind, it["key"], data, links), chips=_chips)
                 if len(rows) > 8:
-                    st.caption("وفي %d نتيجة كمان — ضيّق البحث شوية." % (len(rows) - 8))
+                    st.caption("المعروض 8 من %d في النوع ده — وفي %d كمان، ضيّق البحث عشان تشوفهم."
+                               % (len(rows), len(rows) - 8))
         return
 
 
