@@ -21,6 +21,7 @@ import zipfile
 import re
 import urllib.error
 import urllib.parse
+from urllib.parse import quote
 import urllib.request
 import warnings
 from datetime import datetime
@@ -515,6 +516,30 @@ st.markdown("""<style>
 .chip.ok{background:var(--ok-b)!important;color:var(--ok)!important;border-color:var(--ok-d)!important}
 .chip.warn,.chip.mid{background:var(--warn-b)!important;color:var(--warn)!important;border-color:var(--warn-d)!important}
 .chip.bad,.chip.miss{background:var(--bad-b)!important;color:var(--bad)!important;border-color:var(--bad-d)!important}
+.pdfsc{position:relative;max-height:72vh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  scroll-behavior:smooth;border:1px solid var(--bd);border-radius:16px;background:var(--sub);padding:8px}
+.pdfsc.full{position:fixed;inset:0;max-height:none;height:100vh;border-radius:0;background:#0b1117;z-index:99999;padding:0}
+.pdfpg{position:relative;margin:0 0 10px}
+.pdfpg img{display:block;width:100%;height:auto;border-radius:10px;background:#fff}
+.pdfctl{position:sticky;bottom:6px;display:flex;flex-direction:column;align-items:flex-start;
+  gap:6px;margin-top:-46px;padding:0 6px;pointer-events:none;z-index:7}
+.pdfctl-fs{position:sticky;bottom:8px;display:flex;justify-content:flex-start;margin-top:-44px;
+  padding:0 8px;pointer-events:none;z-index:8}
+.pdfctl-fs a{pointer-events:auto}
+[class*="st-key-pdf_fs_close_"]{position:fixed!important;top:72px!important;right:10px!important;left:auto!important;
+  width:auto!important;z-index:1000000!important}
+[class*="st-key-pdf_fs_close_"] button{background:#fff!important;color:#0F2033!important;border:0!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.4)!important;font-weight:700!important;min-height:44px!important}
+.pdfctl a{pointer-events:auto}
+.pdfarrow{width:40px;height:40px;border-radius:50%;
+  background:rgba(15,32,51,.72);color:#fff!important;display:flex;align-items:center;justify-content:center;
+  text-decoration:none!important;font-size:16px;z-index:6}
+.pdffs{width:34px;height:34px;border-radius:10px;
+  background:rgba(15,32,51,.62);color:#fff!important;display:flex;align-items:center;justify-content:center;
+  text-decoration:none!important;font-size:16px;z-index:6}
+.pdfnum{position:absolute;right:10px;top:8px;background:rgba(15,32,51,.6);color:#fff;font-size:11px;
+  padding:2px 8px;border-radius:999px;z-index:6}
+
 .warnbox.compact{padding:9px 12px!important;font-size:13.5px!important;line-height:1.6!important;margin:4px 0 8px!important}
 [class*="st-key-bnav_box"]{position:fixed;bottom:0;left:0;right:0;z-index:999;background:rgba(255,255,255,.97);
   backdrop-filter:blur(10px);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom));
@@ -12811,7 +12836,8 @@ def pdf_page_png(path, size=0, mtime=0, page=1, dpi=110):
 
 
 def pdf_pages_view(f):
-    """عرض ملف PDF صفحة صفحة كصور — بدل ما النص الخام يطلع بايظ."""
+    """عرض PDF بالتمرير: الصفحات تحت بعض في صندوق بيتزحلق (ماوس أو صباع)،
+    سهم صغير على اليمين بينقّل للي بعدها، وأيقونة صغيرة تحت على اليمين للشاشة الكاملة."""
     size, mtime = f.get("size", 0), f.get("mtime", 0)
     n = pdf_page_count(f["path"], size, mtime)
     if not n:
@@ -12819,39 +12845,52 @@ def pdf_pages_view(f):
                     'قول للمسؤول — يمكن محتاج مكتبة قراءة PDF.</div>', unsafe_allow_html=True)
         return
     k = code_key(f["name"])[:14]
-    pk = "pdfpage_" + k
-    try:
-        cur = int(st.session_state.get(pk) or 1)
-    except (TypeError, ValueError):
-        cur = 1
-    cur = max(1, min(n, cur))
-    st.caption("الملف %d صفحة — بيتعرض كصور صفحات زي أصله." % n)
-    c1, c2, c3 = st.columns([1, 2, 1])
-    with c1:
-        if st.button("◀ اللي قبل", key="pdfp_" + k, width="stretch", disabled=cur <= 1):
-            st.session_state[pk] = cur - 1
+    full = str(st.session_state.get("pdf_fs") or "") == k
+    # كم صفحة نعرض دلوقتي؟ ٦ في الأول وبيزيدوا بزر — عشان الملف الكبير ما يبطّلش الموبايل
+    more_key = "pdfmore_" + k
+    shown = int(st.session_state.get(more_key) or 0) or min(n, 6)
+    shown = max(1, min(n, shown))
+    st.caption("الملف %d صفحة — انزل بإيدك أو بعجلة الماوس، والسهم على اليمين بينقّلك للي بعدها." % n)
+
+    _ar = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+    parts = []
+    parts.append('<div class="pdfsc%s" id="pdfsc_%s">' % (" full" if full else "", k))
+    for i in range(1, shown + 1):
+        png = pdf_page_png(f["path"], size, mtime, i)
+        if not png:
+            parts.append('<div class="pdfpg" id="pg_%s_%d"><div class="info">صفحة %d مش راضية تترسم.</div></div>'
+                         % (k, i, i))
+            continue
+        b64 = base64.b64encode(png).decode("ascii")
+        _arrow = ('<a class="pdfarrow" target="_self" href="#pg_%s_%d" title="الصفحة اللي بعدها">▼</a>'
+                  % (k, i + 1)) if i < shown else ""
+        parts.append('<div class="pdfpg" id="pg_%s_%d">'
+                     '<img src="data:image/png;base64,%s" alt="صفحة %d">'
+                     '<div class="pdfctl">%s</div>'
+                     '<span class="pdfnum">صفحة %s من %s</span></div>'
+                     % (k, i, b64, i, _arrow, str(i).translate(_ar), str(n).translate(_ar)))
+    if not full:
+        parts.append('<div class="pdfctl-fs"><a class="pdffs" target="_self" '
+                     'href="?p=pdf&amp;f=%s&amp;pdf_fs=%s" title="شاشة كاملة">⛶</a></div>'
+                     % (quote(str(f.get("name") or ""), safe=""), k))
+    parts.append("</div>")
+    st.markdown("".join(parts), unsafe_allow_html=True)
+
+    if full:
+        if st.button("✕ قفل الشاشة الكاملة", key="pdf_fs_close_" + k, width="stretch"):
+            st.session_state["pdf_fs"] = ""
+            try:
+                st.query_params.pop("pdf_fs", None)
+            except Exception:
+                pass
             st.rerun()
-    with c2:
-        st.markdown('<div class="info" style="text-align:center">صفحة %d من %d</div>' % (cur, n),
-                    unsafe_allow_html=True)
-    with c3:
-        if st.button("اللي بعد ▶", key="pdfn_" + k, width="stretch", disabled=cur >= n):
-            st.session_state[pk] = cur + 1
+    elif shown < n:
+        if st.button("عرض باقي الصفحات (%d)" % (n - shown), key="pdfmore_btn_" + k, width="stretch"):
+            st.session_state[more_key] = min(n, shown + 10)
             st.rerun()
-    _jump = st.number_input("روح لصفحة", min_value=1, max_value=n, value=cur, step=1, key="pdfj_" + k)
-    if int(_jump) != cur:
-        st.session_state[pk] = int(_jump)
-        st.rerun()
-    png = pdf_page_png(f["path"], size, mtime, cur)
-    if png:
-        st.image(png, width="stretch")
-    else:
-        st.markdown('<div class="warnbox">الصفحة دي مش راضية تترسم. جرّب صفحة تانية، ولو كل الصفحات كده '
-                    'الملف محتاج مراجعة.</div>', unsafe_allow_html=True)
-    with st.expander("نص الصفحة (للنسخ والبحث)"):
+    with st.expander("نص الملف (للنسخ والبحث)"):
         txt, err = read_doc_text(f["path"], size, mtime)
         if txt:
-            _pg = [x for x in re.split(r"\n?\s*\u2014\s*صفحة\s*", txt)] if False else None
             st.markdown('<div class="info" style="max-height:320px;overflow:auto">%s</div>'
                         % esc(txt[:4000]).replace("\n", "<br>"), unsafe_allow_html=True)
             if len(txt) > 4000:
@@ -15716,6 +15755,7 @@ _PAGE_T = {
     "فحص": ("قوايم الفحص", "نعم / تحتاج إلى صيانة لكل بند."),
     "القوايم": ("القوايم", "كل أقسام الدليل."),
     "ops": ("تعليمات التشغيل", "SOP تشغيل لكل ماكينة وجداول كتاب الحقن."),
+    "pdf": ("ملف", "بيتعرض بالتمرير — سهم للي بعدها وشاشة كاملة."),
     "تعليمات التشغيل": ("تعليمات التشغيل", "SOP تشغيل لكل ماكينة وجداول كتاب الحقن."),
     "اسأل": ("اسأل", "سؤال بلغة عادية على داتا المصنع."),
     "إضافة جزء": ("إضافة جزء", "جزء جديد أو تكملة إضافة ناقصة."),
@@ -18012,6 +18052,19 @@ def main():
             st.session_state["page"] = "entry"
         elif _qp == "newmold":
             st.session_state["page"] = "newmold"
+        elif _qp == "pdf":
+            st.session_state["page"] = "pdf"
+            try:
+                _pf = str(st.query_params.get("f") or "")
+            except Exception:
+                _pf = ""
+            if _pf:
+                st.session_state["pdf_file"] = _pf
+    try:
+        if "pdf_fs" in st.query_params:
+            st.session_state["pdf_fs"] = str(st.query_params.get("pdf_fs") or "")
+    except Exception:
+        pass
     # روابط قابلة للمشاركة: ?r=machine:IN 34  و  ?q=588137
     try:
         if not st.session_state.get("rec") and st.query_params.get("r"):
@@ -18183,6 +18236,17 @@ def main():
         return
     if page == "ops":
         _menu_op_sops(data, links)
+        return
+    if page == "pdf":
+        _pf2 = str(st.session_state.get("pdf_file") or "")
+        _ff = next((x for x in doc_files()
+                    if norm(x["name"]) == norm(_pf2) or norm(file_label(x["name"])) == norm(_pf2)), None)
+        if _ff is None and _pf2:
+            _ff = _find_file(_pf2)
+        if _ff is None:
+            st.markdown('<div class="warnbox">الملف مش موجود في الريبو.</div>', unsafe_allow_html=True)
+        else:
+            render_doc_file(_ff)
         return
     if page == "newmold":
         render_new_mold(data, links, store)
