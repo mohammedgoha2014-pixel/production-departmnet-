@@ -15715,6 +15715,8 @@ _PAGE_T = {
     "تشغيل": ("إعدادات التشغيل", "سجل الإعدادات المحفوظة بحالة تجريبي / معتمد."),
     "فحص": ("قوايم الفحص", "نعم / تحتاج إلى صيانة لكل بند."),
     "القوايم": ("القوايم", "كل أقسام الدليل."),
+    "ops": ("تعليمات التشغيل", "SOP تشغيل لكل ماكينة وجداول كتاب الحقن."),
+    "تعليمات التشغيل": ("تعليمات التشغيل", "SOP تشغيل لكل ماكينة وجداول كتاب الحقن."),
     "اسأل": ("اسأل", "سؤال بلغة عادية على داتا المصنع."),
     "إضافة جزء": ("إضافة جزء", "جزء جديد أو تكملة إضافة ناقصة."),
     "إعدادات": ("الإعدادات", "تسجيل اسطمبة أو setting sheet."),
@@ -18004,8 +18006,12 @@ def main():
             st.session_state["sec"] = "القوايم"
             st.session_state.pop("m_path", None)
         elif _qp == "ops":
-            st.session_state["sec"] = "القوايم"
-            st.session_state["m_path"] = ["الماكينات", "تعليمات", "تعليمات التشغيل"]
+            st.session_state["sec"] = "تعليمات التشغيل"
+            st.session_state.pop("m_path", None)
+        elif _qp == "entry":
+            st.session_state["page"] = "entry"
+        elif _qp == "newmold":
+            st.session_state["page"] = "newmold"
     # روابط قابلة للمشاركة: ?r=machine:IN 34  و  ?q=588137
     try:
         if not st.session_state.get("rec") and st.query_params.get("r"):
@@ -18175,6 +18181,9 @@ def main():
     if page == "moldspecs":
         render_mold_specs(data, links, store)
         return
+    if page == "ops":
+        _menu_op_sops(data, links)
+        return
     if page == "newmold":
         render_new_mold(data, links, store)
         return
@@ -18200,7 +18209,8 @@ def main():
         render_print_page(data, links)
         return
 
-    SECS = ["بحث", "اسأل", "تشغيل", "إضافة جزء", "إعدادات", "فحص", "القوايم", "مكن", "اسطمبات", "أجزاء", "خامات", "خلطات"]
+    SECS = ["بحث", "اسأل", "تشغيل", "إضافة جزء", "إعدادات", "فحص", "القوايم", "مكن", "اسطمبات", "أجزاء",
+            "خامات", "خلطات", "تعليمات التشغيل"]
     # القسم اللي كان مفتوح بيتحفظ في session_state — التنقل من الشريط السفلي
     if st.session_state.get("sec") not in SECS:
         st.session_state["sec"] = "بحث"
@@ -18261,6 +18271,8 @@ def main():
                     st.markdown("- **%s**: %s" % (esc(f["where"]), esc(f["note"])), unsafe_allow_html=True)
     elif sel == "اسأل":
         render_ask(data, links)
+    elif sel == "تعليمات التشغيل":
+        _menu_op_sops(data, links)
     elif sel == "القوايم":
         view_menu(data, links)
     elif sel == "فحص":
@@ -18320,9 +18332,10 @@ def main():
                 % (esc(data.get("source_file", "")), esc(data.get("built_at", ""))), unsafe_allow_html=True)
     _sfs = [x for x in (data.get("source_files") or []) if isinstance(x, dict) and x.get("file")]
     if len(_sfs) > 1:
-        st.markdown('<div style="color:var(--t3);font-size:.75rem;text-align:right">%s</div>'
-                    % " · ".join("%s: %s" % (esc(x["file"]), esc(" + ".join(x.get("sheets") or [])))
-                                 for x in _sfs), unsafe_allow_html=True)
+        with st.expander("كل شيت جاي من أنهي ملف"):
+            for _x in _sfs:
+                st.markdown("- <b dir=\"ltr\">%s</b> — %s" % (esc(_x["file"]),
+                            esc(" + ".join(_x.get("sheets") or []))), unsafe_allow_html=True)
 
 
 def _running_in_streamlit():
