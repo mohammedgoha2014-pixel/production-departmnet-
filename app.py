@@ -4421,17 +4421,27 @@ def _tds_ai_approve(store, code, by):
 
 
 def _tds_ai_json(text):
-    """يطلع JSON من رد الـAI: بيشيل أي كلام حواليه أو ```."""
+    """يطلع dict من رد الـAI. أي حاجة مش dict (list أو نص) بترجع None."""
     t = str(text or "").strip()
     t = re.sub(r"^```(?:json)?|```$", "", t, flags=re.M).strip()
+
+    def _as_dict(x):
+        return x if isinstance(x, dict) else None
+
     try:
-        return json.loads(t), ""
+        obj = json.loads(t)
+        # الناتج اللي مش object (list أو نص أو رقم) مرفوض — مش بنحاول نلقط حاجة منه
+        return (obj, "") if isinstance(obj, dict) else (None, "الرد مش JSON سليم — مفيش حاجة اتخزنت.")
     except Exception:
         pass
-    m = re.search(r"\{.*\}", t, re.S)
-    if m:
+    # أول { في النص — من غير regex جشع
+    _i = t.find("{")
+    if _i >= 0:
         try:
-            return json.loads(m.group(0)), ""
+            obj, _end = json.JSONDecoder().raw_decode(t[_i:])
+            d = _as_dict(obj)
+            if d is not None:
+                return d, ""
         except Exception:
             pass
     return None, "الرد مش JSON سليم — مفيش حاجة اتخزنت."
@@ -4464,6 +4474,14 @@ def tds_ai_fetch(r):
         except Exception:
             return None
     _dt, _dh = _num(_dt), _num(_dh)
+    # مدى معقول: حرارة 0-300، ساعات 0-48 — أي حاجة برّه بتتحول None
+    try:
+        if _dt is not None and not (0 <= float(_dt) <= 300):
+            _dt = None
+        if _dh is not None and not (0 <= float(_dh) <= 48):
+            _dh = None
+    except Exception:
+        _dt, _dh = None, None
     if not _poly and _dt is None and _dh is None:
         return None, "الرد مفيهوش بيانات خامة معروفة — مفيش حاجة اتخزنت.", model
     return ({"polymer": _poly, "dry_temp_c": _dt, "dry_hours": _dh,
@@ -4572,8 +4590,11 @@ def _tds_block(r):
     else:
         st.caption("مفيش بيانات من الـAI للخامة دي لسه. الزرار بيبعت الكود والنوع والوصف والشركة بس.")
     if st.button("جيب TDS من الـAI", key="tdsai_" + _kk, width="stretch"):
-        with st.spinner("بيسأل الـAI…"):
-            _data, _err, _model = tds_ai_fetch(r)
+        try:
+            with st.spinner("بيسأل الـAI…"):
+                _data, _err, _model = tds_ai_fetch(r)
+        except Exception:
+            _data, _err, _model = None, "حصل خطأ غير متوقع في الرد — مفيش حاجة اتخزنت.", ""
         if _err:
             st.error(_err)
         else:
@@ -5770,10 +5791,19 @@ ASK_MODEL_IF_DISCOVERY_FAILS = ["gemini-3.8-flash", "gemini-4-neon", "gemini-hel
 ASK_MODEL_SKIP = ("tts", "live", "image", "transcribe", "embedding", "computer-use",
                   "deep-research", "learnlm")
 ASK_MODEL_TRIES = 3
+ASK_MODELS_TTL = 3600        # صلاحية كاش قايمة موديلات جوجل — ساعة
 ASK_LIST_TIMEOUT = 10
 ASK_CALL_TIMEOUT = 60
 ASK_SLOW_MSG = "خدمة الذكاء الاصطناعي بطيئة ومردّتش في الوقت — جرّب تاني، أو دوّر في البحث العادي."
 ASK_MAX_CTX = 9000
+
+
+def ai_any_key():
+    """فيه أي مفتاح مزوّد متظبط؟"""
+    try:
+        return bool(gemini_key() or groq_key() or openrouter_key())
+    except Exception:
+        return bool(gemini_key())
 
 
 def gemini_key():
@@ -5804,7 +5834,8 @@ def ask_model_list(key, diag=None):
     diag: dict اختياري بيتحط فيه وقت الرد وكود HTTP والأعداد للتشخيص."""
     _d = diag if diag is not None else {}
     _cached = st.session_state.get("ask_models")
-    if _cached:
+    _cached_at = float(st.session_state.get("ask_models_at") or 0)
+    if _cached and (time.time() - _cached_at) < ASK_MODELS_TTL:
         _d.update(st.session_state.get("ask_list_diag") or {})
         _d["cached"] = True
         return list(_cached)
@@ -5841,6 +5872,7 @@ def ask_model_list(key, diag=None):
     names = sorted(set(names), key=_ask_model_rank)
     _d["list_err"] = not names
     if names:
+        st.session_state["ask_models_at"] = time.time()
         st.session_state["ask_models"] = names
         st.session_state["ask_list_diag"] = dict(_d)
         _d["discovery_failed"] = False
@@ -6233,16 +6265,6 @@ def _gemini_call(model, key, body, timeout=ASK_CALL_TIMEOUT):
         return json.loads(_r.read().decode("utf-8", "ignore"))
 
 
-def _gemini_call_retry(model, key, body):
-    """نداء واحد + محاولة تانية واحدة لو الشبكة قطعت أو الرد اتأخر (مش أخطاء 4xx)."""
-    try:
-        return _gemini_call(model, key, body, ASK_CALL_TIMEOUT)
-    except urllib.error.HTTPError:
-        raise
-    except Exception:
-        return _gemini_call(model, key, body, ASK_CALL_TIMEOUT)
-
-
 def _ask_err_msg(code):
     """رسالة واحدة لكل كود — من غير ما نقول للمستخدم إن اسم الموديل غلط وهو كود سيرفر."""
     try:
@@ -6382,18 +6404,57 @@ def _openrouter_call(model, key, body, timeout=AI_MODEL_TIMEOUT):
                        "X-Title": OPENROUTER_TITLE}, timeout)
 
 
+AI_TOTAL_BUDGET = 75          # أقصى وقت كلي للنداء الواحد بكل مزوّدينه
+
+
+def _retry_wait(e, default=1.5):
+    """وقت الانتظار قبل إعادة المحاولة — بيحترم Retry-After لو موجود."""
+    try:
+        h = getattr(e, "headers", None)
+        v = h.get("Retry-After") if h else None
+        if v:
+            return min(max(float(v), 0.5), 5.0)
+    except Exception:
+        pass
+    return default
+
+
+def _groq_order(names):
+    """Groq: الكبيرة المعروفة الأول، والصغيرة جدًا في الآخر."""
+    def _k(n):
+        low = n.lower()
+        tiny = 1 if re.search(r"(^|[^0-9])(0\.5b|1b|3b|7b|8b)|tiny|mini", low) else 0
+        big = 0 if re.search(r"70b|90b|405b|120b|large|versatile|instruct", low) else 1
+        return (tiny, big, low)
+    return sorted(names, key=_k)
+
+
+def _openrouter_order(names):
+    """OpenRouter: الموديلات المعروفة الكبيرة من اللي :free الأول."""
+    _pref = ("deepseek", "qwen", "llama-3.3", "llama-3.1", "mistral", "gemma", "phi", "glm")
+
+    def _k(n):
+        low = n.lower()
+        return (next((i for i, p in enumerate(_pref) if p in low), len(_pref)), low)
+    return sorted(names, key=_k)
+
+
 def _ai_answer(prompt, temperature=0.3, max_tokens=900, timeout=None, json_mode=False,
-               max_models=4, max_groq=2, max_or=2):
+               max_models=3, max_groq=2, max_or=2):
     """نداء واحد لكل الخدمات: جوجل الأول، ولو فشل كله بننتقل لـGroq.
     بيرجع (نص, رسالة للمستخدم, موديل, مزوّد, تفاصيل للتشخيص)."""
     per = int(timeout or AI_MODEL_TIMEOUT)
+    t0 = time.time()
     tried = []
+
+    def _time_left():
+        return AI_TOTAL_BUDGET - (time.time() - t0)
 
     def _ok(t):
         if not json_mode:
             return True
         d, _e = _tds_ai_json(t)
-        return d is not None
+        return isinstance(d, dict)
 
     # ---- ١) جوجل ----
     key = gemini_key()
@@ -6403,11 +6464,17 @@ def _ai_answer(prompt, temperature=0.3, max_tokens=900, timeout=None, json_mode=
             avail = ask_model_list(key, _d)
         except Exception:
             avail = []
+        # مشكلة مفتاح في قايمة الموديلات؟ رسالة المفتاح فورًا بدل ما نبعت ندالات بأسماء ثابتة
+        _lc = str(_d.get("list_code") or "")
+        if _lc in ("HTTP 400", "HTTP 401", "HTTP 403"):
+            return None, _ask_err_msg(int(_lc.split()[-1])), "", "جوجل", _lc
         body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
                 "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens}}
         if json_mode:
             body["generationConfig"]["responseMimeType"] = "application/json"
-        for model in (_gemini_order(avail)[:max(2, int(max_models or 4))] if avail else []):
+        for model in (_gemini_order(avail)[:max(2, int(max_models or 3))] if avail else []):
+            if _time_left() <= 3:
+                break
             for attempt in (0, 1):
                 try:
                     res = _gemini_call(model, key, body, per)
@@ -6416,12 +6483,13 @@ def _ai_answer(prompt, temperature=0.3, max_tokens=900, timeout=None, json_mode=
                     tried.append("جوجل/%s (HTTP %s)" % (model, code))
                     if code in (400, 401, 403):
                         return None, _ask_err_msg(code), model, "جوجل", " · ".join(tried[-3:])
-                    if attempt == 0 and code in (429, 500, 502, 503, 504):
+                    if attempt == 0 and code in (429, 500, 502, 503, 504) and _time_left() > 3:
+                        time.sleep(_retry_wait(e))
                         continue
                     break
                 except Exception:
                     tried.append("جوجل/%s (timeout)" % model)
-                    if attempt == 0:
+                    if attempt == 0 and _time_left() > 3:
                         continue
                     break
                 _t = _gemini_text(res)
@@ -6435,7 +6503,7 @@ def _ai_answer(prompt, temperature=0.3, max_tokens=900, timeout=None, json_mode=
     gk = groq_key()
     if gk:
         _gd = {}
-        _gm = groq_models(gk, _gd)[:max(1, int(max_groq or 2))]
+        _gm = _groq_order(groq_models(gk, _gd))[:max(1, int(max_groq or 2))]
         if not _gm:
             tried.append("Groq (مفيش موديلات %s)" % (_gd.get("groq_list_code") or ""))
         for model in _gm:
@@ -6443,15 +6511,29 @@ def _ai_answer(prompt, temperature=0.3, max_tokens=900, timeout=None, json_mode=
                      "temperature": temperature, "max_tokens": max_tokens}
             if json_mode:
                 gbody["response_format"] = {"type": "json_object"}
-            try:
-                res = _groq_call(model, gk, gbody, per)
-            except urllib.error.HTTPError as e:
-                tried.append("Groq/%s (HTTP %s)" % (model, int(getattr(e, "code", 0) or 0)))
+            if _time_left() <= 3:
+                break
+            _res, _code = None, 0
+            for _att in (0, 1):
+                try:
+                    _res = _groq_call(model, gk, gbody, per)
+                    _code = 200
+                    break
+                except urllib.error.HTTPError as e:
+                    _code = int(getattr(e, "code", 0) or 0)
+                    if _att == 0 and _code in (429, 500, 502, 503, 504) and _time_left() > 3:
+                        time.sleep(_retry_wait(e))
+                        continue
+                    break
+                except Exception:
+                    _code = 0
+                    if _att == 0 and _time_left() > 3:
+                        continue
+                    break
+            if _code != 200:
+                tried.append("Groq/%s (%s)" % (model, ("HTTP %s" % _code) if _code else "timeout"))
                 continue
-            except Exception:
-                tried.append("Groq/%s (timeout)" % model)
-                continue
-            _t = _groq_text(res)
+            _t = _groq_text(_res)
             if _t and _ok(_t):
                 return _t, "", model, "Groq", ""
             tried.append("Groq/%s (%s)" % (model, "رد مش JSON" if _t else "رد فاضي"))
@@ -6460,7 +6542,7 @@ def _ai_answer(prompt, temperature=0.3, max_tokens=900, timeout=None, json_mode=
     ok_ = openrouter_key()
     if ok_:
         _od = {}
-        _om = openrouter_models(ok_, _od)[:max(1, int(max_or or 2))]
+        _om = _openrouter_order(openrouter_models(ok_, _od))[:max(1, int(max_or or 2))]
         if not _om:
             tried.append("OpenRouter (مفيش موديل :free %s)" % (_od.get("openrouter_list_code") or ""))
         for model in _om:
@@ -6469,6 +6551,8 @@ def _ai_answer(prompt, temperature=0.3, max_tokens=900, timeout=None, json_mode=
                          "temperature": temperature, "max_tokens": max_tokens}
                 if _with_fmt:
                     obody["response_format"] = {"type": "json_object"}
+                if _time_left() <= 3:
+                    break
                 try:
                     res = _openrouter_call(model, ok_, obody, per)
                 except urllib.error.HTTPError as e:
@@ -6476,8 +6560,16 @@ def _ai_answer(prompt, temperature=0.3, max_tokens=900, timeout=None, json_mode=
                     # بعض موديلات :free بترفض response_format بـ400 — بنعيد من غيره
                     if _with_fmt and code == 400:
                         continue
-                    tried.append("OpenRouter/%s (HTTP %s)" % (model, code))
-                    break
+                    if code in (429, 500, 502, 503, 504) and _time_left() > 3:
+                        time.sleep(_retry_wait(e))
+                        try:
+                            res = _openrouter_call(model, ok_, obody, per)
+                        except Exception:
+                            tried.append("OpenRouter/%s (HTTP %s)" % (model, code))
+                            break
+                    else:
+                        tried.append("OpenRouter/%s (HTTP %s)" % (model, code))
+                        break
                 except Exception:
                     tried.append("OpenRouter/%s (timeout)" % model)
                     break
@@ -6487,6 +6579,9 @@ def _ai_answer(prompt, temperature=0.3, max_tokens=900, timeout=None, json_mode=
                 tried.append("OpenRouter/%s (%s)" % (model, "رد مش JSON" if _t else "رد فاضي"))
                 break
 
+    if not (key or groq_key() or openrouter_key()):
+        return (None, "مفيش مفتاح ذكاء اصطناعي متظبط عند المسؤول — محتاج GEMINI_API_KEY أو "
+                      "GROQ_API_KEY أو OPENROUTER_API_KEY في Secrets.", "", "", "")
     return (None, "خدمة الذكاء الاصطناعي مش ردّت دلوقتي — جرّب تاني بعد شوية.",
             "", "", " · ".join(tried[-6:]))
 
@@ -6554,6 +6649,8 @@ def ask_selftest():
 
 def _ask_diag_box():
     """للمسؤول بس: expander مقفول فيه زر اختبار الاتصال ونتايجه."""
+    if not is_admin():
+        return
     with st.expander("تشخيص الاتصال"):
         st.caption("للمسؤول — بيقيس الاتصال بخدمة الذكاء الاصطناعي ويوري السبب الحقيقي.")
         if st.button("اختبار الاتصال", key="ask_diag_go", width="stretch"):
@@ -6702,9 +6799,10 @@ def render_ask(data, links):
     st.markdown('<div class="rec-title">%sاسأل عن المصنع</div>' % _svg("ask", 18), unsafe_allow_html=True)
     st.caption("اسأل بالعربي المصري عن أي ماكينة أو اسطمبة أو جزء أو خامة أو إعداد أو عيب حقن — "
                "الجواب من داتا المصنع والكورس والملفات اللي في الريبو.")
-    if not gemini_key():
-        st.markdown('<div class="warnbox">الذكاء الاصطناعي مش متظبط عند المسؤول — محتاج مفتاح '
-                    '<b dir="ltr">GEMINI_API_KEY</b> في إعدادات التطبيق (Secrets). '
+    if not ai_any_key():
+        st.markdown('<div class="warnbox">الذكاء الاصطناعي مش متظبط عند المسؤول — محتاج مفتاح واحد '
+                    'على الأقل: <b dir="ltr">GEMINI_API_KEY</b> أو <b dir="ltr">GROQ_API_KEY</b> '
+                    'أو <b dir="ltr">OPENROUTER_API_KEY</b> في إعدادات التطبيق (Secrets). '
                     'البحث والقوايم وكل حاجة تانية شغالة عادي.</div>', unsafe_allow_html=True)
         _ask_diag_box()
         ext_ai_box(prefix="ext_ask")
