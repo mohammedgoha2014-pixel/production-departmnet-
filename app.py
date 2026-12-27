@@ -419,6 +419,7 @@ background:var(--pri,#0B4F9C);color:#fff!important;text-decoration:none!importan
 @media print{.bnav-app{display:none!important}}
 </style>"""
 st.markdown(CSS, unsafe_allow_html=True)
+
 st.markdown("""<style>
 /* خانات الأرقام والأكواد: LTR من الشمال — النص العربي بيفضل RTL زي ما هو */
 [class~="st-key-e_product"] input,
@@ -473,6 +474,72 @@ st.markdown("""<style>
 [class*="st-key-e_water_"] input,
 [class*="st-key-ed_new_"] input
 {direction:ltr!important;text-align:left!important}
+/* ================== الشكل الجديد (27 ديسمبر) ================== */
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+:root{
+  --font-ar:'Cairo','IBM Plex Sans Arabic','Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;
+  --fs-xs:12.5px; --fs-sm:15px; --fs-md:17px; --fs-lg:21px; --fs-xl:24px;
+  --primary:#0F2033; --accent:#0E7C8C; --accent-h:#0A6472; --accent-s:#E4F3F5; --accent-i:#fff;
+  --bg:#F6F8FA; --surf:#FFFFFF; --sub:#EEF2F6; --stripe:#F8FAFC; --bd:#E3E9EF; --bds:#CBD5E0;
+  --t1:#0F2033; --t2:#43536B; --t3:#6B7C93;
+  --ok:#0E7C4A; --ok-b:#E8F6EE; --ok-d:#BFE3CE;
+  --warn:#B45309; --warn-b:#FEF4E6; --warn-d:#F3D6A6;
+  --bad:#B42318; --bad-b:#FDECEA; --bad-d:#F3C2BD;
+  --r-sm:10px; --r-md:14px; --r-lg:18px; --tap:48px;
+  --sh:0 1px 2px rgba(15,32,51,.05),0 8px 20px rgba(15,32,51,.06);
+}
+.stApp{background:var(--bg)}
+.block-container{padding-top:.2rem;padding-bottom:96px;max-width:820px}
+.hdr{border-radius:var(--r-lg);padding:18px 18px 16px;border:1px solid var(--bd)}
+.hdr .t{font-size:24px;font-weight:700;letter-spacing:-.2px}
+.rec-title{font-size:23px;font-weight:700}
+.sec{font-size:20px;font-weight:700;margin:24px 0 12px}
+.info,.warnbox{border-radius:var(--r-lg);padding:14px 16px;font-size:15px;line-height:1.9}
+.kpi{border-radius:var(--r-lg);min-height:112px;padding:16px;border:1px solid var(--bd);box-shadow:var(--sh)}
+.kpi .ktop span{font-size:14px;color:var(--t2)}
+.kpi .kval{font-size:26px;font-weight:700;color:var(--t1)}
+.kpi .kfoot{font-size:12.5px;color:var(--t3)}
+[data-testid="stExpander"]{border-radius:var(--r-lg)!important}
+[data-testid="stExpander"] summary p{font-size:16px!important}
+.stButton>button,.stFormSubmitButton>button{min-height:var(--tap);border-radius:14px!important;
+  font-size:17px!important;font-weight:600!important;font-family:var(--font-ar)!important;
+  border:1px solid var(--bd)!important;background:var(--surf)!important;color:var(--t1)!important;
+  box-shadow:0 1px 2px rgba(15,32,51,.04)!important}
+.stButton>button:hover,.stFormSubmitButton>button:hover{border-color:var(--accent)!important;color:var(--accent)!important}
+.stButton>button[kind="primary"],.stFormSubmitButton>button[kind="primary"]{
+  background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+[data-testid="stTextInput"] input{height:54px!important;border-radius:16px!important;font-size:17px!important;
+  border:1px solid var(--bd)!important;background:var(--surf)!important;padding:0 16px!important}
+[data-testid="stTextInput"] input:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-s)!important}
+[data-testid="stTextInput"] label{font-size:15px!important;color:var(--t2)!important}
+.chip.ok{background:var(--ok-b)!important;color:var(--ok)!important;border-color:var(--ok-d)!important}
+.chip.warn,.chip.mid{background:var(--warn-b)!important;color:var(--warn)!important;border-color:var(--warn-d)!important}
+.chip.bad,.chip.miss{background:var(--bad-b)!important;color:var(--bad)!important;border-color:var(--bad-d)!important}
+.warnbox.compact{padding:9px 12px!important;font-size:13.5px!important;line-height:1.6!important;margin:4px 0 8px!important}
+[class*="st-key-bnav_box"]{position:fixed;bottom:0;left:0;right:0;z-index:999;background:rgba(255,255,255,.97);
+  backdrop-filter:blur(10px);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+  box-shadow:0 -2px 14px rgba(15,32,51,.07)}
+[class*="st-key-bnav_box"] [data-testid="stHorizontalBlock"]{gap:2px}
+[class*="st-key-bnav_box"] .stButton>button{min-height:52px!important;border:0!important;box-shadow:none!important;
+  background:transparent!important;color:var(--t3)!important;font-size:12px!important;border-radius:14px!important;
+  flex-direction:column!important;gap:2px!important;padding:4px 2px!important}
+[class*="st-key-bnav_box"] .stButton>button p{font-size:10.5px!important;margin:0!important;
+  white-space:nowrap!important;line-height:1.1!important}
+[class*="st-key-bnav_box"] .stButton>button [data-testid="stIconMaterial"]{font-size:20px!important}
+[class*="st-key-bnav_box"] .stButton>button:hover{color:var(--accent)!important;background:var(--accent-s)!important}
+.bnav-app{position:fixed;bottom:0;left:0;right:0;display:grid;grid-auto-flow:column;gap:4px;
+  background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--bd);
+  padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:999;box-shadow:0 -2px 14px rgba(15,32,51,.06)}
+.bnav-app a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:14px;
+  color:var(--t3);text-decoration:none!important;font-size:12px;font-weight:600}
+.bnav-app a span{font-size:11.5px}
+.bnav-app a.on{color:var(--accent);background:var(--accent-s)}
+/* زرار الوضع الليلي في عمود ضيّق جنب التحديث */
+[class*="st-key-app_refresh"] button{
+  font-size:14px!important;min-height:38px!important;padding:0 2px!important;white-space:nowrap!important}
+[class*="st-key-app_refresh"]{margin:0!important}
+[data-testid="stHorizontalBlock"]:has([class*="st-key-app_refresh"]){margin-bottom:-30px!important}
+.hdr{margin-top:0!important}
 </style>""", unsafe_allow_html=True)
 st.markdown("""
 <style>
@@ -4158,6 +4225,12 @@ def _nav_label(loc):
             "إعدادات": "الإعدادات"}.get(_s, "السابق")
 
 
+def _nav_is_menu(loc):
+    """صفحة القوايم الوسيطة — مش بنحطها في التاريخ عشان «رجوع» ما يعلقش فيها."""
+    loc = loc or {}
+    return bool(loc.get("m_path")) or (loc.get("sec") == "القوايم")
+
+
 def _nav_track():
     """كل مرة الصفحة تتغير، المكان القديم بيتزق على التاريخ — فالتنقل وراء بعض."""
     cur = _nav_loc()
@@ -4166,9 +4239,10 @@ def _nav_track():
         st.session_state[NAV_CUR_KEY] = cur
         return
     if cur != last:
-        hist = list(st.session_state.get(NAV_HIST_KEY) or [])
-        hist.append(last)
-        st.session_state[NAV_HIST_KEY] = hist[-50:]
+        if not _nav_is_menu(last):
+            hist = list(st.session_state.get(NAV_HIST_KEY) or [])
+            hist.append(last)
+            st.session_state[NAV_HIST_KEY] = hist[-50:]
         st.session_state[NAV_CUR_KEY] = cur
 
 
@@ -4194,9 +4268,14 @@ def _nav_apply(loc):
 
 
 def nav_back():
-    """يرجع للمكان اللي جيت منه بالظبط — وراء بعض في نفس الصفحة."""
+    """يرجع للمكان اللي جيت منه — بيتخطى صفحات القوايم الوسيطة."""
     hist = list(st.session_state.get(NAV_HIST_KEY) or [])
-    loc = hist.pop() if hist else {"page": "", "sec": "بحث", "kind": "", "key": "", "m_path": []}
+    while hist and _nav_is_menu(hist[-1]):
+        hist.pop()
+    if hist:
+        loc = hist.pop()
+    else:
+        loc = _nav_parent(_nav_loc())
     st.session_state[NAV_HIST_KEY] = hist
     _nav_apply(loc)
 
@@ -4348,8 +4427,6 @@ def render_machine(data, links, m):
     code = m.get("machine_no", "")
     ro_banner()
     _hc1, _hc2 = st.columns([5, 1])
-    with _hc1:
-        st.markdown('<div class="rec-title">ماكينة %s</div>' % esc(code), unsafe_allow_html=True)
     with _hc2:
         act_menu("machine", code, m, "ماكينة %s" % code, "pg")
     act_panel("machine", code, m, "pg")
@@ -7487,7 +7564,7 @@ def view_molds(data, links):
         _parts = len(links["parts_by_mold"].get(code_key(_code), []))
         _ready = _mold_ready(data, _code)
         _cls = "ok" if _ready else "warn"
-        _cards.append('<a class="mcard" href="?r=mold:%s"><div class="mhead"><div>'
+        _cards.append('<a class="mcard" target="_self" href="?r=mold:%s"><div class="mhead"><div>'
                       '<h2 class="mcode" dir="ltr">%s</h2><div class="lsub">%s</div></div>'
                       '<span class="chip %s">%s</span></div>'
                       '<div class="spgrid"><div><div class="sk">الأجزاء</div><div class="sv">%d</div></div>'
@@ -14188,7 +14265,7 @@ def _menu_checklists(data, links):
         _chip = []
         for _i, _l in enumerate(opts):
             _on = " on" if _l == _curlab else ""
-            _chip.append('<a class="cbtn%s" href="?c=%d">%s</a>' % (_on, _i, esc(_l)))
+            _chip.append('<a class="cbtn%s" target="_self" href="?c=%d">%s</a>' % (_on, _i, esc(_l)))
         st.markdown('<div class="chips wrap">%s</div>' % "".join(_chip), unsafe_allow_html=True)
         _sel = _curlab
         if _sel and _sel in meta:
@@ -17723,13 +17800,48 @@ def page_head(title, desc="", thumb=""):
     st.markdown('<div class="phead">%s</div>' % _t, unsafe_allow_html=True)
 
 
+NAV_PAGES = {"home": ("", "بحث"), "machines": ("", "مكن"), "run": ("", "تشغيل"),
+             "check": ("", "فحص"), "more": ("", "القوايم")}
+NAV_ICON = {"home": ":material/home:", "machines": ":material/precision_manufacturing:",
+            "run": ":material/tune:", "check": ":material/checklist:", "more": ":material/apps:"}
+
+
+def _bnav_go(pid):
+    """تنقل الشريط السفلي بالكود — زرار مش لينك، فمستحيل يفتح تاب جديد."""
+    _pg, _sec = NAV_PAGES.get(pid, ("", "بحث"))
+    st.session_state["page"] = _pg
+    st.session_state["sec"] = _sec
+    st.session_state.pop("rec", None)
+    st.session_state.pop("m_path", None)
+    try:
+        st.query_params.pop("r", None)
+        st.query_params.pop("p", None)
+    except Exception:
+        pass
+    st.session_state["_qp_p"] = ""
+
+
 def bottom_nav(active=""):
-    _parts = []
-    for _pid, _lab, _ic in NAV_ITEMS:
-        _cls = ' class="on"' if _pid == active else ''
-        _parts.append('<a href="?p=%s"%s>%s<span>%s</span></a>' % (_pid, _cls, _svg(_ic, 20), esc(_lab)))
-    st.markdown('<nav class="bnav-app" aria-label="التنقل">%s</nav>' % "".join(_parts),
-                unsafe_allow_html=True)
+    """شريط سفلي ثابت بأزرار Streamlit (مش لينكات) — التنقل كله جوه نفس الصفحة."""
+    _box = st.container(key="bnav_box")
+    with _box:
+        _cols = st.columns(len(NAV_ITEMS))
+        for _i, (_pid, _lab, _ic) in enumerate(NAV_ITEMS):
+            with _cols[_i]:
+                try:
+                    st.button(_lab, key="bnav_btn_%s" % _pid, on_click=_bnav_go, args=(_pid,),
+                              width="stretch", icon=NAV_ICON.get(_pid))
+                except TypeError:
+                    st.button(_lab, key="bnav_btn_%s" % _pid, on_click=_bnav_go, args=(_pid,),
+                              width="stretch")
+
+
+def _open_op_sops():
+    """الوصول السريع → تعليمات التشغيل (نفس صفحة القوايم: الماكينات ← تعليمات ← تعليمات التشغيل)."""
+    st.session_state["page"] = ""
+    st.session_state["sec"] = "القوايم"
+    st.session_state.pop("rec", None)
+    st.session_state["m_path"] = ["الماكينات", "تعليمات", "تعليمات التشغيل"]
 
 
 def _set_sec(sec):
@@ -17785,7 +17897,7 @@ def _home_html(data):
             ("faults", "الأعطال", "maint", (str(_nf) if _nf else "—"), "عيب بالسبب والحل"),
             ("ask", "اسأل", "ask", "سؤال", "جواب من داتا المصنع"),
             ("newpart", "إضافة جزء", "part", "جزء جديد", "أو تكملة إضافة ناقصة")]:
-        _out.append('<a class="kpi" href="?p=%s"><div class="ktop"><span>%s</span>%s</div>'
+        _out.append('<a class="kpi" target="_self" href="?p=%s"><div class="ktop"><span>%s</span>%s</div>'
                     '<div class="kval">%s</div><div class="kfoot">%s</div></a>'
                     % (_pid, esc(_lab), _svg(_ic, 18), esc(_val), esc(_foot)))
     _out.append('</div>')
@@ -17794,26 +17906,28 @@ def _home_html(data):
                     '<div class="atitle">تنبيه استكمال تسجيل (%d)</div>'
                     '<div class="atext">يوجد <b>%d</b> اسطمبات ناقصة التسجيل و<b>%d</b> خامات بدون ماستر باتش.</div>'
                     '</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">'
-                    '<a class="abtn solid" href="?p=more">الاسطمبات</a>'
-                    '<a class="abtn" href="?p=more">الخامات</a></div></div>' % (mm + mt, mm, mt))
+                    '<a class="abtn solid" target="_self" href="?p=more">الاسطمبات</a>'
+                    '<a class="abtn" target="_self" href="?p=more">الخامات</a></div></div>' % (mm + mt, mm, mt))
     if sets:
         _out.append('<div class="shead"><h2 class="stitle">أحدث الإعدادات</h2>'
-                    '<a class="abtn" href="?p=run" style="min-height:32px">الكل</a></div><div class="elist">')
+                    '<a class="abtn" target="_self" href="?p=run" style="min-height:32px">الكل</a></div><div class="elist">')
         for _x in sets[:3]:
             _sid = _x.get("setup_id") or ""
             _ok = _x.get("status_norm") == STATUS_OK
             _t1 = " · ".join([y for y in [str(_x.get("machine_id") or ""), str(_x.get("mold_id") or "")] if y])
             _t2 = " · ".join([y for y in [str(_x.get("client") or ""), str(_x.get("date") or "")] if y])
-            _out.append('<a class="lrow" href="?r=setup:%s"><div><div class="ltitle" dir="ltr" style="text-align:right">%s</div>'
+            _out.append('<a class="lrow" target="_self" href="?r=setup:%s"><div><div class="ltitle" dir="ltr" style="text-align:right">%s</div>'
                         '<div class="lsub">%s</div></div><span class="chip %s">%s</span></a>'
                         % (_qurl(_sid), esc(_t1 or _sid), esc(_t2 or "—"),
                            "ok" if _ok else "warn", "معتمد" if _ok else "تجريبي"))
         _out.append('</div>')
     _out.append('<div class="shead"><h2 class="stitle">وصول سريع</h2></div><div class="qgrid">')
-    for _pid, _lab, _ic in [("check", "قوايم الفحص", "check"), ("run", "إعدادات التشغيل", "setup"),
-                            ("machines", "الماكينات", "machine"), ("faults", "الأعطال", "maint"),
-                            ("qr", "طباعة QR", "part"), ("more", "كل الأقسام", "part")]:
-        _out.append('<a class="qtile" href="?p=%s">%s<span>%s</span></a>' % (_pid, _svg(_ic, 18), esc(_lab)))
+    for _pid, _lab, _ic in [("ops", "تعليمات التشغيل", "sop"), ("check", "قوايم الفحص", "check"),
+                            ("run", "إعدادات التشغيل", "setup"), ("entry", "setting sheet جديد", "tune"),
+                            ("newmold", "تسجيل اسطمبة", "mold"), ("machines", "الماكينات", "machine"),
+                            ("faults", "الأعطال", "maint"), ("qr", "طباعة QR", "part"),
+                            ("more", "كل الأقسام", "part")]:
+        _out.append('<a class="qtile" target="_self" href="?p=%s">%s<span>%s</span></a>' % (_pid, _svg(_ic, 18), esc(_lab)))
     _out.append('</div>')
     return "".join(_out)
 
@@ -17889,6 +18003,9 @@ def main():
         elif _qp == "more":
             st.session_state["sec"] = "القوايم"
             st.session_state.pop("m_path", None)
+        elif _qp == "ops":
+            st.session_state["sec"] = "القوايم"
+            st.session_state["m_path"] = ["الماكينات", "تعليمات", "تعليمات التشغيل"]
     # روابط قابلة للمشاركة: ?r=machine:IN 34  و  ?q=588137
     try:
         if not st.session_state.get("rec") and st.query_params.get("r"):
@@ -17913,18 +18030,12 @@ def main():
     if not st.session_state.get("_tds_mig_done"):
         try:
             _mg_ok, _mg_err = _tds_migrate(store)
-            if _mg_ok:
-                st.session_state["rs_msg"] = ("TDS الخامة 0103-012645 بقى معتمد من الـAI (80° / 3 ساعات) "
-                                              "باسم محمد، ومسودة الشيت القديمة اتشالت.")
             st.session_state["_tds_mig_done"] = True
         except Exception:
             st.session_state["_tds_mig_done"] = True
     if not st.session_state.get("_mat_mig_done"):
         try:
             _mm_ok, _mm_err = _material_fix_migrate(store)
-            if _mm_ok:
-                st.session_state["rs_msg"] = ("خامة 0103-013095: ساعات التجفيف بقت 3 ساعات "
-                                              "(الشيت كان مكتوب فيه 1) — الحرارة 70° زي ما هي.")
             st.session_state["_mat_mig_done"] = True
         except Exception:
             st.session_state["_mat_mig_done"] = True
@@ -17936,17 +18047,21 @@ def main():
     _ssig = _store_sig(store)
     data = _memo_get("apply", (_quick_sig(data), _ssig), lambda: _dup_priority(apply_store(data, store)))
     store_warn()
-    try:
-        _notices_seed(store)
-    except Exception:
-        pass
-    _notes = _notices_pending(store)
-    for _n in _notes:
-        st.markdown('<div class="warnbox">%s</div>' % esc(_n.get("text", "")), unsafe_allow_html=True)
-    if _notes:
-        if st.button("تمام، شفتها", key="notices_done_btn", width="stretch"):
-            _notices_done(store)
-            st.rerun()
+    _on_home = ((not st.session_state.get("page")) and (not st.session_state.get("rec"))
+                and ((st.session_state.get("sec") or "بحث") == "بحث")
+                and not st.session_state.get("m_path"))
+    if _on_home:
+        try:
+            _notices_seed(store)
+        except Exception:
+            pass
+        _notes = _notices_pending(store)
+        for _n in _notes:
+            st.markdown('<div class="warnbox compact">%s</div>' % esc(_n.get("text", "")), unsafe_allow_html=True)
+        if _notes:
+            if st.button("تمام، شفتها", key="notices_done_btn", width="stretch"):
+                _notices_done(store)
+                st.rerun()
     if MISSING_FILES:
         _mlines = "".join("<br>• <b dir=\"ltr\">%s</b> — شيت %s" % (esc(_fn), esc(" / ".join(_sh)))
                           for _fn, _sh in MISSING_FILES)
@@ -17957,22 +18072,19 @@ def main():
     links = build_links(data, _dsig)
     items = build_index(data, _dsig)
 
-    # زر تحديث في كل صفحة: بيمسح الكاش ويعيد قراءة الملفات من غير ما المستخدم يعمل Refresh للمتصفح
-    _rc1, _rc2 = st.columns([1, 6])
-    with _rc1:
-        if st.button("⟳", key="app_refresh", width="stretch",
-                     help="تحديث: يمسح الكاش ويعيد قراءة الملفات والريبو"):
-            try:
-                st.cache_data.clear()
-            except Exception:
-                pass
-            try:
-                _perf_memo().clear()
-            except Exception:
-                pass
-            for _k in ("ask_models", "ask_list_diag", "ask_model_ok", "_orph_list", "ask_diag_res"):
-                st.session_state.pop(_k, None)
-            st.rerun()
+    def _do_refresh():
+        """تحديث: يمسح الكاش ويعيد قراءة الملفات من غير Refresh للمتصفح."""
+        try:
+            st.cache_data.clear()
+        except Exception:
+            pass
+        try:
+            _perf_memo().clear()
+        except Exception:
+            pass
+        for _k in ("ask_models", "ask_list_diag", "ask_model_ok", "_orph_list", "ask_diag_res"):
+            st.session_state.pop(_k, None)
+        st.rerun()
     _nav_track()
     _pg0 = st.session_state.get("page") or ""
     _sec0 = st.session_state.get("sec") or "بحث"
@@ -18101,6 +18213,8 @@ def main():
         st.markdown(_home_html(data), unsafe_allow_html=True)
         _registration_block(data, brief=True)
         with st.expander("المزيد — كل الأقسام والأدوات"):
+            st.button("⟳ تحديث البيانات (يمسح الكاش ويقرا الملفات من جديد)", key="app_refresh",
+                      width="stretch", on_click=_do_refresh)
             _mc1, _mc2 = st.columns(2)
             with _mc1:
                 for _i, _child in enumerate(MENU):
@@ -18118,6 +18232,7 @@ def main():
                           on_click=go_page, args=("entry", None))
                 st.button("إعدادات — تسجيل + ملف الصفوف الجديدة", key="hm_settings", width="stretch",
                           on_click=_set_sec, args=("إعدادات",))
+                st.button("تعليمات التشغيل", key="hm_op_sops", width="stretch", on_click=_open_op_sops)
             counts = [("مكن", len(data["machines"])), ("اسطمبات", len(data["molds"])), ("أجزاء", len(data["parts"])),
                       ("خامات", len(data["resins"])), ("خلطات", len(data["mixes"])), ("SOP", len(data["sops"])),
                       ("إعدادات تشغيل", len([x for x in data.get("setups", []) if x.get("status_norm") == STATUS_OK]))]
