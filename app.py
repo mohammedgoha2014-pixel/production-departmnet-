@@ -4497,6 +4497,63 @@ def tds_ai_fetch(r):
             "", model)
 
 
+def _resin_sheet_dry(r):
+    """قيم التجفيف الجاية من الشيت (أو من سطر الخامة المسجل) — (ساعات, حرارة)."""
+    _dh, _dt = txt(r.get("dry_hours", "")), txt(r.get("dry_temp", ""))
+    if not (_dh or _dt):
+        try:
+            _st = get_store()
+            _doc = safe_doc(_st.read() or {}) if _st.enabled() else {}
+            _ck = code_key(r.get("resin_code", ""))
+            for _m in (_doc.get("materials") or []):
+                if code_key(_m.get("resin_code", "")) == _ck:
+                    _dh = txt(_m.get("dry_hours", "")) or _dh
+                    _dt = txt(_m.get("dry_temp", "")) or _dt
+                    break
+        except Exception:
+            pass
+    return _dh, _dt
+
+
+TDS_MIGRATIONS_KEY = "migrations"
+
+
+def _tds_migrate(store):
+    """هجرة لمرة واحدة: مسودة 0103-012645 من الشيت اتشالت، ومعتمد الـAI (80°/3 ساعات) بقى الرسمي."""
+    try:
+        if not store.enabled():
+            return False, ""
+        _doc = safe_doc(store.read() or {})
+        _mig = dict(_doc.get(TDS_MIGRATIONS_KEY) or {})
+        if _mig.get("tds_0103_012645"):
+            return False, ""
+        _rows = [x for x in (_doc.get(TDS_AI_KEY) or []) if isinstance(x, dict)]
+        _hit = next((x for x in _rows
+                     if code_key(x.get("resin_code", "")) == code_key("0103-012645")), None)
+        if not _hit or str(_hit.get("status", "")) == "approved":
+            _mig["tds_0103_012645"] = "تم"
+            return False, ""
+
+        def _m(doc):
+            rows = [x for x in (doc.get(TDS_AI_KEY) or []) if isinstance(x, dict)]
+            for x in rows:
+                if code_key(x.get("resin_code", "")) == code_key("0103-012645"):
+                    x["status"] = "approved"
+                    x["approved_by"] = "محمد"
+                    x["approved_at"] = datetime.now().strftime("%d/%m/%Y %H:%M")
+                    x["superseded_sheet"] = True
+                    x["migrated"] = "استبدال مسودة الشيت (70°/2 ساعة) بالمعتمد من الـAI"
+            doc[TDS_AI_KEY] = rows
+            _m2 = dict(doc.get(TDS_MIGRATIONS_KEY) or {})
+            _m2["tds_0103_012645"] = "تم"
+            doc[TDS_MIGRATIONS_KEY] = _m2
+            return doc
+        ok, err, _p = store.save(_m)
+        return (True, "") if ok else (False, err)
+    except Exception as e:
+        return False, str(e)
+
+
 def _tds_block(r):
     """TDS الخامة: المصدر الرسمي من ملفات الريبو، والمسودة متعلّمة إنها مسودة."""
     code = txt(r.get("resin_code", ""))
@@ -4520,21 +4577,13 @@ def _tds_block(r):
         st.markdown('<div class="info">مفيش ملف TDS رسمي للكود <b>%s</b> في ملفات الريبو لسه. '
                     'لو رفعت PDF الـTDS هيتقرأ منه ويظهر هنا كمصدر.</div>' % esc(code),
                     unsafe_allow_html=True)
-    _dh, _dt = txt(r.get("dry_hours", "")), txt(r.get("dry_temp", ""))
-    if not (_dh or _dt):
-        # قيم التجفيف ممكن تكون في سطر الخامة المسجل من التطبيق مش في سطر الشيت
-        try:
-            _st = get_store()
-            _doc = safe_doc(_st.read() or {}) if _st.enabled() else {}
-            _ck = code_key(code)
-            for _m in (_doc.get("materials") or []):
-                if code_key(_m.get("resin_code", "")) == _ck:
-                    _dh = txt(_m.get("dry_hours", "")) or _dh
-                    _dt = txt(_m.get("dry_temp", "")) or _dt
-                    break
-        except Exception:
-            pass
-    if _dh or _dt:
+    _ai0 = _tds_ai_get(code)
+    _ai0_ok = bool(_ai0) and str((_ai0 or {}).get("status", "")) == "approved"
+    _dh, _dt = _resin_sheet_dry(r)
+    if _ai0_ok:
+        st.markdown('<div class="info">قيم التجفيف الرسمية للخامة دي هي المعتمدة تحت — مسودة الشيت القديمة '
+                    'اتشالت.</div>', unsafe_allow_html=True)
+    elif _dh or _dt:
         _dv = "" if norm(_dt) == "no" else _dt
         _hv = "" if norm(_dh) == "no" else _dh
         _v = " · ".join([x for x in [("حرارة %s°" % _dv) if _dv else "",
@@ -4570,11 +4619,12 @@ def _tds_block(r):
                        esc(" · ".join(_vals) or "مفيش أرقام"),
                        "ok" if _appr else "warn", "معتمدة" if _appr else "مسودة",
                        ('<div class="lsub">%s</div>' % esc(_ai.get("notes"))) if _ai.get("notes") else "",
-                       '<div class="extfoot">%s · %s · ثقة %s%s</div>'
+                       '<div class="extfoot">%s · %s · ثقة %s%s%s</div>'
                        % (esc(_ai.get("polymer", "") or "—"), esc(_ai.get("model", "") or "—"),
                           esc(_ai.get("confidence", "") or "—"),
                           (" · اعتماد: %s %s" % (esc(_ai.get("approved_by", "")),
-                                                  esc(_ai.get("approved_at", "")))) if _appr else "")),
+                                                  esc(_ai.get("approved_at", "")))) if _appr else "",
+                          " · بدل مسودة الشيت القديمة" if _ai.get("superseded_sheet") else "")),
                     unsafe_allow_html=True)
         if not _appr:
             st.markdown('<div class="warnbox">دي مسودة من الـAI — مش رقم رسمي، ومش بتغذي حساب المجفف. '
@@ -4616,9 +4666,19 @@ def _tds_block(r):
                          "model": _model,
                          "at": datetime.now().strftime("%d/%m/%Y %H:%M"),
                          "status": "draft"})
+            # لو الخامة عندها مسودة قديمة من الشيت: الجديدة بتحل مكانها معتمدة باسم محمد
+            _sdh, _sdt = _resin_sheet_dry(r)
+            _prev = _tds_ai_get(code)
+            if (_sdh or _sdt) and not (_prev and str(_prev.get("status", "")) == "approved"):
+                _rec.update({"status": "approved", "approved_by": "محمد",
+                             "approved_at": datetime.now().strftime("%d/%m/%Y %H:%M"),
+                             "superseded_sheet": True})
             _ok, _e2, _p2 = _tds_ai_save(get_store(), _rec)
             if _ok:
-                st.session_state["rs_msg"] = "بيانات TDS من الـAI اتخزنت كمسودة للخامة %s." % code
+                st.session_state["rs_msg"] = (
+                    "بيانات TDS من الـAI اتحفظت معتمدة للخامة %s — والمسودة القديمة من الشيت اتشالت."
+                    % code) if _rec.get("status") == "approved" else (
+                    "بيانات TDS من الـAI اتخزنت كمسودة للخامة %s." % code)
                 st.rerun()
             else:
                 st.error("الحفظ مش ناجح: %s" % _e2)
@@ -17358,6 +17418,15 @@ def main():
         pass
 
     store = get_store()
+    if not st.session_state.get("_tds_mig_done"):
+        try:
+            _mg_ok, _mg_err = _tds_migrate(store)
+            if _mg_ok:
+                st.session_state["rs_msg"] = ("TDS الخامة 0103-012645 بقى معتمد من الـAI (80° / 3 ساعات) "
+                                              "باسم محمد، ومسودة الشيت القديمة اتشالت.")
+            st.session_state["_tds_mig_done"] = True
+        except Exception:
+            st.session_state["_tds_mig_done"] = True
     # الملف الأساسي ممكن يكون جنب app.py أو جوه أي فولدر جواه (master_xlsx بيدوّر في الاتنين)
     if os.path.exists(master_xlsx()):
         data = load_data()
