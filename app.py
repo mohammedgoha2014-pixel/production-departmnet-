@@ -4441,8 +4441,9 @@ def tds_ai_fetch(r):
     """يسأل الـAI عن بيانات TDS للخامة (نفس مسار النداء اللي بيخدم اسأل)."""
     prompt = TDS_AI_PROMPT % (txt(r.get("resin_code", "")), txt(r.get("resin_type", "")),
                               txt(r.get("resin_desc", "")), txt(r.get("supplier", "")))
-    text, err, model, _last = _gemini_answer(prompt, temperature=0.2, max_tokens=400,
-                                             timeout=EXT_TIMEOUT, json_mode=True, max_models=4)
+    text, err, model, _prov, _det = _ai_answer(prompt, temperature=0.2, max_tokens=400,
+                                               timeout=AI_MODEL_TIMEOUT, json_mode=True,
+                                               max_models=4, max_groq=2)
     if err:
         return None, err, model
     data, perr = _tds_ai_json(text)
@@ -6295,63 +6296,208 @@ def _gemini_order(avail):
     return order
 
 
+AI_MODEL_TIMEOUT = 22          # مهلة كل موديل — عشان الاب ميتعلقش دقيقة ونص
+GROQ_BASE = "https://api.groq.com/openai/v1"
+GROQ_SKIP = re.compile(r"whisper|tts|guard|embed|moderation|vision", re.I)
+
+
+def groq_key():
+    """مفتاح Groq من إعدادات التطبيق — لو مش موجود، Groq بيتخطى بهدوء."""
+    try:
+        return str(_secret("GROQ_API_KEY") or "").strip()
+    except Exception:
+        return ""
+
+
+def _http_json(url, payload=None, headers=None, timeout=AI_MODEL_TIMEOUT):
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    hdr = dict(headers or {})
+    if data is not None:
+        hdr.setdefault("Content-Type", "application/json")
+    req = urllib.request.Request(url, data=data, headers=hdr)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8", "ignore"))
+
+
+def groq_models(key, diag=None):
+    """أسماء موديلات Groq من عندهم نفسهم — مش أسماء ثابتة."""
+    try:
+        res = _http_json(GROQ_BASE + "/models", None, {"Authorization": "Bearer %s" % key}, 15)
+        names = [str(x.get("id")) for x in (res.get("data") or [])
+                 if isinstance(x, dict) and x.get("id")]
+        names = [n for n in names if not GROQ_SKIP.search(n)]
+        if names:
+            return names
+    except Exception as e:
+        if diag is not None:
+            diag["groq_list_code"] = getattr(e, "code", "") or "خطأ شبكة"
+    return []
+
+
+def _groq_call(model, key, body, timeout=AI_MODEL_TIMEOUT):
+    return _http_json(GROQ_BASE + "/chat/completions", body,
+                      {"Authorization": "Bearer %s" % key}, timeout)
+
+
+def _groq_text(res):
+    try:
+        ch = (res.get("choices") or [])[0]
+        return str(((ch.get("message") or {}).get("content")) or "").strip()
+    except Exception:
+        return ""
+
+
+OPENROUTER_BASE = "https://openrouter.ai/api/v1"
+OPENROUTER_REF = "https://ijjzmmhdgz5fqyaohr5nyk.streamlit.app/"
+OPENROUTER_TITLE = "Factory App"
+
+
+def openrouter_key():
+    """مفتاح OpenRouter — لو مش موجود، OpenRouter بيتخطى بهدوء."""
+    try:
+        return str(_secret("OPENROUTER_API_KEY") or "").strip()
+    except Exception:
+        return ""
+
+
+def openrouter_models(key, diag=None):
+    """موديلات OpenRouter المجانية بس (:free) من قايمتهم نفسها."""
+    try:
+        res = _http_json(OPENROUTER_BASE + "/models", None,
+                         {"Authorization": "Bearer %s" % key}, 15)
+        ids = [str(x.get("id")) for x in (res.get("data") or [])
+               if isinstance(x, dict) and str(x.get("id", "")).endswith(":free")]
+        if ids:
+            return ids
+    except Exception as e:
+        if diag is not None:
+            diag["openrouter_list_code"] = getattr(e, "code", "") or "خطأ شبكة"
+    return []
+
+
+def _openrouter_call(model, key, body, timeout=AI_MODEL_TIMEOUT):
+    return _http_json(OPENROUTER_BASE + "/chat/completions", body,
+                      {"Authorization": "Bearer %s" % key,
+                       "HTTP-Referer": OPENROUTER_REF,
+                       "X-Title": OPENROUTER_TITLE}, timeout)
+
+
+def _ai_answer(prompt, temperature=0.3, max_tokens=900, timeout=None, json_mode=False,
+               max_models=4, max_groq=2, max_or=2):
+    """نداء واحد لكل الخدمات: جوجل الأول، ولو فشل كله بننتقل لـGroq.
+    بيرجع (نص, رسالة للمستخدم, موديل, مزوّد, تفاصيل للتشخيص)."""
+    per = int(timeout or AI_MODEL_TIMEOUT)
+    tried = []
+
+    def _ok(t):
+        if not json_mode:
+            return True
+        d, _e = _tds_ai_json(t)
+        return d is not None
+
+    # ---- ١) جوجل ----
+    key = gemini_key()
+    if key:
+        _d = {}
+        try:
+            avail = ask_model_list(key, _d)
+        except Exception:
+            avail = []
+        body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens}}
+        if json_mode:
+            body["generationConfig"]["responseMimeType"] = "application/json"
+        for model in (_gemini_order(avail)[:max(2, int(max_models or 4))] if avail else []):
+            for attempt in (0, 1):
+                try:
+                    res = _gemini_call(model, key, body, per)
+                except urllib.error.HTTPError as e:
+                    code = int(getattr(e, "code", 0) or 0)
+                    tried.append("جوجل/%s (HTTP %s)" % (model, code))
+                    if code in (400, 401, 403):
+                        return None, _ask_err_msg(code), model, "جوجل", " · ".join(tried[-3:])
+                    if attempt == 0 and code in (429, 500, 502, 503, 504):
+                        continue
+                    break
+                except Exception:
+                    tried.append("جوجل/%s (timeout)" % model)
+                    if attempt == 0:
+                        continue
+                    break
+                _t = _gemini_text(res)
+                if _t and _ok(_t):
+                    st.session_state["ask_model_ok"] = model
+                    return _t, "", model, "جوجل", ""
+                tried.append("جوجل/%s (%s)" % (model, "رد مش JSON" if _t else "رد فاضي"))
+                break
+
+    # ---- ٢) Groq ----
+    gk = groq_key()
+    if gk:
+        _gd = {}
+        _gm = groq_models(gk, _gd)[:max(1, int(max_groq or 2))]
+        if not _gm:
+            tried.append("Groq (مفيش موديلات %s)" % (_gd.get("groq_list_code") or ""))
+        for model in _gm:
+            gbody = {"model": model, "messages": [{"role": "user", "content": prompt}],
+                     "temperature": temperature, "max_tokens": max_tokens}
+            if json_mode:
+                gbody["response_format"] = {"type": "json_object"}
+            try:
+                res = _groq_call(model, gk, gbody, per)
+            except urllib.error.HTTPError as e:
+                tried.append("Groq/%s (HTTP %s)" % (model, int(getattr(e, "code", 0) or 0)))
+                continue
+            except Exception:
+                tried.append("Groq/%s (timeout)" % model)
+                continue
+            _t = _groq_text(res)
+            if _t and _ok(_t):
+                return _t, "", model, "Groq", ""
+            tried.append("Groq/%s (%s)" % (model, "رد مش JSON" if _t else "رد فاضي"))
+
+    # ---- ٣) OpenRouter (الموديلات المجانية بس) ----
+    ok_ = openrouter_key()
+    if ok_:
+        _od = {}
+        _om = openrouter_models(ok_, _od)[:max(1, int(max_or or 2))]
+        if not _om:
+            tried.append("OpenRouter (مفيش موديل :free %s)" % (_od.get("openrouter_list_code") or ""))
+        for model in _om:
+            for _with_fmt in ((True, False) if json_mode else (False,)):
+                obody = {"model": model, "messages": [{"role": "user", "content": prompt}],
+                         "temperature": temperature, "max_tokens": max_tokens}
+                if _with_fmt:
+                    obody["response_format"] = {"type": "json_object"}
+                try:
+                    res = _openrouter_call(model, ok_, obody, per)
+                except urllib.error.HTTPError as e:
+                    code = int(getattr(e, "code", 0) or 0)
+                    # بعض موديلات :free بترفض response_format بـ400 — بنعيد من غيره
+                    if _with_fmt and code == 400:
+                        continue
+                    tried.append("OpenRouter/%s (HTTP %s)" % (model, code))
+                    break
+                except Exception:
+                    tried.append("OpenRouter/%s (timeout)" % model)
+                    break
+                _t = _groq_text(res)
+                if _t and _ok(_t):
+                    return _t, "", model, "OpenRouter", ""
+                tried.append("OpenRouter/%s (%s)" % (model, "رد مش JSON" if _t else "رد فاضي"))
+                break
+
+    return (None, "خدمة الذكاء الاصطناعي مش ردّت دلوقتي — جرّب تاني بعد شوية.",
+            "", "", " · ".join(tried[-6:]))
+
+
 def _gemini_answer(prompt, temperature=0.3, max_tokens=900, timeout=None, json_mode=False,
                    max_models=4):
-    """نداء إجابة واحد لكل الخدمات (اسأل + TDS): موديل احتياطي ديناميكي من قايمة جوجل.
-    إعادة واحدة على نفس الموديل قبل ما ينقل للي بعده. بيرجع (نص, رسالة, موديل, آخر كود)."""
-    key = gemini_key()
-    if not key:
-        return None, "المفتاح مش متظبط (GEMINI_API_KEY).", "", ""
-    _d = {}
-    try:
-        avail = ask_model_list(key, _d)
-    except Exception:
-        avail = []
-    if not avail:
-        return None, _ask_no_list_msg(_d), "", str(_d.get("list_code") or "")
-    order = _gemini_order(avail)[:max(2, int(max_models or 4))]
-    body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens}}
-    if json_mode:
-        body["generationConfig"]["responseMimeType"] = "application/json"
-    tried, last_code = [], ""
-    for model in order:
-        for attempt in (0, 1):
-            try:
-                res = _gemini_call(model, key, body, timeout or ASK_CALL_TIMEOUT)
-            except urllib.error.HTTPError as e:
-                code = int(getattr(e, "code", 0) or 0)
-                last_code = "HTTP %s" % code
-                if code in (400, 401, 403):
-                    return None, _ask_err_msg(code), model, last_code
-                if attempt == 0 and code in (429, 500, 502, 503, 504):
-                    tried.append("%s (%s)" % (model, code))
-                    time.sleep(1.0)
-                    continue
-                tried.append("%s (%s)" % (model, code))
-                break
-            except Exception:
-                last_code = "timeout"
-                tried.append("%s (timeout)" % model)
-                if attempt == 0:
-                    continue
-                break
-            _txt = _gemini_text(res)
-            if _txt:
-                st.session_state["ask_model_ok"] = model
-                return _txt, "", model, ""
-            last_code = "رد فاضي"
-            tried.append("%s (رد فاضي)" % model)
-            if attempt == 0:
-                continue
-            break
-    _uniq = []
-    for x in tried:
-        if x not in _uniq:
-            _uniq.append(x)
-    msg = ("كل الموديلات اللي جربتها مردّتش: %s — جرّب تاني بعد شوية."
-           % " · ".join(_uniq[:4])) if _uniq else ASK_SLOW_MSG
-    return None, msg, (order[0] if order else ""), last_code
+    """متوافق مع النداءات القديمة — بقت بتمر على _ai_answer (جوجل ثم Groq)."""
+    text, err, model, prov, det = _ai_answer(prompt, temperature=temperature, max_tokens=max_tokens,
+                                             timeout=timeout, json_mode=json_mode,
+                                             max_models=max_models)
+    return text, err, model, (det or prov)
 
 
 def gemini_ask(question, ctx):
@@ -6365,11 +6511,12 @@ def gemini_ask(question, ctx):
     ph = st.empty()
     ph.info("بيسأل…")
     try:
-        text, err, model, last = _gemini_answer(prompt, temperature=0.2, max_tokens=900,
-                                               timeout=ASK_CALL_TIMEOUT, max_models=4)
+        text, err, model, prov, det = _ai_answer(prompt, temperature=0.2, max_tokens=900,
+                                                 timeout=AI_MODEL_TIMEOUT, max_models=4)
     finally:
         ph.empty()
-    st.session_state["ask_diag"] = {"model": model, "answer_code": (last or ("200" if text else "")),
+    st.session_state["ask_diag"] = {"provider": prov or "—", "model": model or "—",
+                                    "answer_code": (det or ("200" if text else "مفيش رد")),
                                     "answer_ms": 0}
     if err:
         return None, err
@@ -6421,7 +6568,10 @@ def _ask_diag_box():
         _rows = [("قايمة الموديلات", "%s مللي — %s%s" % (_r.get("list_ms", 0), _r.get("list_code", ""),
                                                         " (من الكاش)" if _r.get("cached") else "")),
                  ("عدد الموديلات", "%s — منها %s بـ generateContent" % (_r.get("total", 0), _r.get("gen", 0))),
-                 ("الموديل المختار", _r.get("model") or "مفيش")]
+                 ("الموديل المختار", _r.get("model") or "مفيش"),
+                 ("المزوّد", _r.get("provider") or "جوجل"),
+                 ("مزوّدين متاحين", "جوجل" + (" · Groq" if groq_key() else "")
+                  + (" · OpenRouter" if openrouter_key() else ""))]
         if _r.get("discovery_failed"):
             _rows.append(("ملاحظة", "قايمة جوجل مش رجعت (%s) — اتجربت أسماء موثّقة بالترتيب"
                           % (_r.get("list_code") or "خطأ")))
