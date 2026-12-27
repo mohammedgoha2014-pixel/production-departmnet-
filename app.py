@@ -4474,12 +4474,17 @@ def tds_ai_fetch(r):
         except Exception:
             return None
     _dt, _dh = _num(_dt), _num(_dh)
-    # مدى معقول: حرارة 0-300، ساعات 0-48 — أي حاجة برّه بتتحول None
+    # قاعدة المصنع: حرارة 50-160° وساعات 3-8.
+    # أقل من 50 = «NO» (الخامة مش محتاجة تجفيف) والحرارة والساعات الاتنين NO،
+    # وأي قيمة برّه المدى (فوق 160 أو ساعات فوق 8 أو تحت 3) بتترفض (null) ومش بتتحفظ كرقم.
     try:
-        if _dt is not None and not (0 <= float(_dt) <= 300):
-            _dt = None
-        if _dh is not None and not (0 <= float(_dh) <= 48):
-            _dh = None
+        if _dt is not None and float(_dt) < 50:
+            _dt, _dh = "NO", "NO"
+        else:
+            if _dt is not None and not (50 <= float(_dt) <= 160):
+                _dt = None
+            if _dh is not None and not (3 <= float(_dh) <= 8):
+                _dh = None
     except Exception:
         _dt, _dh = None, None
     if not _poly and _dt is None and _dh is None:
@@ -4547,10 +4552,14 @@ def _tds_block(r):
     if _ai:
         _appr = str(_ai.get("status", "")) == "approved"
         _vals = []
-        if _ai.get("dry_temp_c") is not None:
-            _vals.append("حرارة %s°" % _ai.get("dry_temp_c"))
-        if _ai.get("dry_hours") is not None:
-            _vals.append("%s ساعة" % _ai.get("dry_hours"))
+        _dtv, _dhv = _ai.get("dry_temp_c"), _ai.get("dry_hours")
+        if str(_dtv).strip().upper() == "NO" or str(_dhv).strip().upper() == "NO":
+            _vals.append("NO — الخامة مش محتاجة تجفيف")
+        else:
+            if _dtv is not None:
+                _vals.append("حرارة %s°" % _dtv)
+            if _dhv is not None:
+                _vals.append("%s ساعة" % _dhv)
         st.markdown('<div class="mcard"><div class="mhead"><div>'
                     '<div class="crsname">%s</div><div class="lsub">%s</div></div>'
                     '<span class="chip %s">%s</span></div>%s%s</div>'
