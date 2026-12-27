@@ -14813,7 +14813,14 @@
    "resin_type": "ABS",
    "model": "gemini-3.8-flash",
    "at": "27/12/2026 11:29",
-   "status": "draft"
+   "status": "approved",
+   "approved_by": "محمد",
+   "approved_at": "27/12/2026 11:35",
+   "superseded_sheet": true,
+   "migrated": "استبدال مسودة الشيت (70°/2 ساعة) بالمعتمد من الـAI"
   }
- ]
+ ],
+ "migrations": {
+  "tds_0103_012645": "تم"
+ }
 }
