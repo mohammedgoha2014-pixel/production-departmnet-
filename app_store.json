@@ -14819,6 +14819,21 @@
    "approved_at": "27/12/2026 11:35",
    "superseded_sheet": true,
    "migrated": "استبدال مسودة الشيت (70°/2 ساعة) بالمعتمد من الـAI"
+  },
+  {
+   "polymer": "ABS / TPE Blend",
+   "dry_temp_c": 80,
+   "dry_hours": 3,
+   "notes": "الخامة عبارة عن خليط ABS و TPE، درجات الحرارة تعتمد بشكل أساسي على مكون الـ ABS لمنع الرطوبة والعيوب السطحية.",
+   "confidence": "medium",
+   "resin_code": "RAA35577106",
+   "resin_type": "ABS TPE ,BAA35577106 New Gasket Resin",
+   "model": "gemini-3.6-flash",
+   "at": "27/12/2026 12:43",
+   "status": "approved",
+   "approved_by": "محمد",
+   "approved_at": "27/12/2026 12:43",
+   "superseded_sheet": true
   }
  ],
  "migrations": {
