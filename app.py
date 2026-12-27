@@ -1972,6 +1972,37 @@ def edit_code_set():
     return _code_set("EDIT_CODE")
 
 
+APPROVER_NAME = "محمد"        # اسم المعتمد ثابت — الكود بس هو اللي بيتكتب كل مرة
+
+
+def approval_code_input(key):
+    """خانة كود الاعتماد: بتتكتب كل مرة، مش بتتحفظ، والمتصفح مش بيتعرض يحفظها.
+    الخانة جوه نموذج بيتمسح بعد كل إرسال، فبترجع فاضية في كل محاولة."""
+    return st.text_input("كود الاعتماد", type="password", key=key,
+                         autocomplete="new-password", placeholder="اكتب الكود كل مرة")
+
+
+def approval_code_err(key):
+    """رسالة خطأ الكود اللي اتقالت في المحاولة اللي فاتت (لو فيه)."""
+    _e = st.session_state.pop(key + "_err", "")
+    if _e:
+        st.error(_e)
+
+
+def clear_code_input(key):
+    """مسح احتياطي لأي أثر للكود في حالة الجلسة (النموذج نفسه بيتمسح بعد الإرسال)."""
+    try:
+        st.session_state.pop(key, None)
+    except Exception:
+        pass
+
+
+def code_fail(key, msg):
+    """محاولة كود غلط: رسالة واضحة، والكود مش بيتحفظ في أي مكان."""
+    clear_code_input(key)
+    st.error(msg)
+
+
 def approval_code_ok(v):
     """صحة كود الاعتماد: سر APPROVE_CODE بس. لو مش متظبط، مفيش اعتماد."""
     return _code_ok("APPROVE_CODE", v)
@@ -2713,7 +2744,7 @@ def parse_form(ws):
 
 
 # ------------------------------------------------------------------ ملفات المنتج (bundle)
-PARSER_VERSION = "bundle-5"
+PARSER_VERSION = "bundle-6"
 
 
 SKIP_DIRS = {".git", ".github", "__pycache__", "assets", ".streamlit", ".devcontainer", "node_modules"}
@@ -2759,12 +2790,85 @@ def master_xlsx():
     return XLSX
 
 
+# ملفات التقسيم: كل ملف فيه شيتاته بأسماء الشيت الأصلية زي ما هي.
+SPLIT_FILES = [
+    ("Machines_Data.xlsx", ["المكن"]),
+    ("Molds_Data.xlsx", ["الاسطمبات", "SOP MOLD"]),
+    ("Materials_Data.xlsx", ["الخامات", "شيت الخلطات", "SOP RESIN"]),
+    ("MainData_Edits.xlsx", ["Main Data", "التعديلات"]),
+    ("Lube_SOP.xlsx", ["SOP LUBRICATION"]),
+]
+MISSING_FILES = []   # بيتحسب في build_data: (اسم الملف, [الشيتات الناقصة])
+
+
+def _split_rank(path):
+    n = os.path.basename(path)
+    for i, (nm, _sheets) in enumerate(SPLIT_FILES):
+        if norm(n) == norm(nm):
+            return (0, i, n)
+    if norm(file_label(n)) == norm("SOP_Workbook_Final"):
+        return (1, 0, n)
+    return (2, 0, n)
+
+
+def all_xlsx_paths():
+    """كل ملفات الإكسل الموجودة، وملفات التقسيم الأول وبعدها الملف الكبير."""
+    return sorted(dict.fromkeys(f["path"] for f in walk_xlsx()), key=_split_rank)
+
+
+def has_any_xlsx():
+    return bool(walk_xlsx())
+
+
+class _SheetFinder(object):
+    """بيدوّر على أي شيت في أي ملف إكسل، وبيفتح الملفات واحد واحد بس لما يحتاجها."""
+
+    def __init__(self, paths):
+        self.paths = list(paths)
+        self._wbs = []
+        self._done = set()
+        self.found = set()
+
+    def _open(self, p):
+        if p in self._done:
+            return
+        self._done.add(p)
+        try:
+            self._wbs.append((p, openpyxl.load_workbook(p, data_only=True)))
+        except Exception:
+            pass
+
+    def wb_for(self, sheet):
+        n = norm(sheet)
+        for _p, wb in self._wbs:
+            for name in wb.sheetnames:
+                if norm(name) == n:
+                    self.found.add(n)
+                    return wb, name
+        for p in self.paths:
+            if p in self._done:
+                continue
+            self._open(p)
+            for _q, wb in self._wbs[-1:]:
+                for name in wb.sheetnames:
+                    if norm(name) == n:
+                        self.found.add(n)
+                        return wb, name
+        return None, None
+
+    def loaded(self):
+        return list(self._wbs)
+
+
 def discover_bundles():
     """أي ملف xlsx تاني (غير الملف الأساسي) فيه شيت setting sheet — بأي عمق."""
     out = []
     master = os.path.abspath(master_xlsx())
+    _split = {norm(nm) for nm, _sh in SPLIT_FILES}
     for f in walk_xlsx():
         if os.path.abspath(f["path"]) == master:
+            continue
+        if norm(os.path.basename(f["path"])) in _split:
             continue
         out.append(f["path"])
     return out
@@ -2773,7 +2877,10 @@ def discover_bundles():
 def sources_sha256():
     h = hashlib.sha256()
     h.update(PARSER_VERSION.encode())
-    for p in [master_xlsx()] + ([SOP_FILE] if os.path.exists(SOP_FILE) else []) + discover_bundles():
+    _paths = all_xlsx_paths()
+    if os.path.exists(SOP_FILE):
+        _paths = _paths + [SOP_FILE]
+    for p in _paths:
         h.update(os.path.basename(p).encode())
         h.update(file_sha256(p).encode())
     return h.hexdigest()
@@ -3046,14 +3153,145 @@ def _log(*a, **k):
         print(*a, **k)
 
 
+# تصحيح بقرار المستخدم (27/12): ساعات تجفيف 0103-013095 هي 3، والشيت مكتوب فيه 1.
+def _fix_key(v):
+    return re.sub(r"[^0-9A-Za-z\u0600-\u06FF]", "", norm(v)).upper()
+
+
+MATERIAL_FIX = {_fix_key("0103-013095"): {"dry_hours": "3"}}
+MATERIAL_FIX_NOTE = "مصحّح بقرار المستخدم 27/12: ساعات التجفيف 3 (الشيت كان مكتوب فيه 1)."
+
+
+def _apply_material_fix(recs):
+    """تصحيح ثابت لسطر الخامة — بيتطبق على أي مصدر (ملف واحد أو ملفات مقسومة)."""
+    n = 0
+    for r in (recs.get("resins") or []):
+        if not isinstance(r, dict):
+            continue
+        fx = MATERIAL_FIX.get(_fix_key(r.get("resin_code", "")))
+        if not fx:
+            continue
+        for f, v in fx.items():
+            if txt(r.get(f, "")) != v:
+                r[f] = v
+                n += 1
+        r["_fixed"] = MATERIAL_FIX_NOTE
+        _pairs = [list(pp) for pp in (r.get("_pairs") or [])]
+        _labs = {norm("زمن التجفيف"), norm("التجفيف (ساعات)"), norm("drying_hours"), norm("dry_hours")}
+        for i, pp in enumerate(_pairs):
+            if len(pp) > 1 and norm(pp[0]) in _labs:
+                _pairs[i] = [pp[0], fx.get("dry_hours", pp[1])]
+        if _pairs:
+            r["_pairs"] = _pairs
+    return n
+
+
+def _rec_approved(r):
+    for f in ("status", "approve_status", "state", "approved"):
+        v = norm(txt(r.get(f, "")))
+        if v in (norm(STATUS_OK), "approved", "معتمد", "معتمدة", "yes", "true", "1"):
+            return True
+    return False
+
+
+def _date_sort(v):
+    """تاريخ كنص قابل للمقارنة: YYYYMMDDHHMM (بيفهم 2026-12-27 و 27/12/2026)."""
+    s = str(v or "").strip()
+    if not s:
+        return ""
+    m = re.search(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", s)
+    if m:
+        y, mo, d = m.groups()
+        rest = s[m.end():]
+    else:
+        m = re.search(r"(\d{1,2})[-/](\d{1,2})[-/](\d{4})", s)
+        if not m:
+            return ""
+        d, mo, y = m.groups()
+        rest = s[m.end():]
+    hm = re.search(r"(\d{1,2}):(\d{2})", rest)
+    tail = ("%02d%s" % (int(hm.group(1)), hm.group(2))) if hm else "0000"
+    return "%s%02d%02d%s" % (y, int(mo), int(d), tail)
+
+
+def _rec_newest(r):
+    best = ""
+    for f in ("date", "approved_date", "approved_at", "at", "built_at", "updated_at",
+              "created_at", "time", "ts"):
+        k = _date_sort(r.get(f, ""))
+        if k > best:
+            best = k
+    return best
+
+
+def _rec_filled(r):
+    return sum(1 for v in r.values() if txt(v))
+
+
+DUP_KEYS = {
+    "molds": lambda r: (code_key(r.get("mold_code", "")), norm(r.get("machine", ""))),
+    "resins": lambda r: (code_key(r.get("resin_code", "")), norm(r.get("mix_code", "")),
+                         code_key(r.get("mb_code", "")), norm(r.get("mb_pct", "")),
+                         txt(r.get("dry_hours", "")), txt(r.get("dry_temp", ""))),
+    "parts": lambda r: (code_key(r.get("part_code", "")), norm(r.get("mold_code", ""))),
+    "setups": lambda r: (norm(r.get("mold_id", "")), norm(r.get("machine_id", "")), norm(r.get("date", ""))),
+}
+DUP_LABEL = {"molds": "اسطمبة", "resins": "خامة", "parts": "جزء", "setups": "إعداد تشغيل"}
+
+
+def _dup_priority(data):
+    """قاعدة المستخدم: عند التكرار — المعتمد الأول، ولو مفيش معتمد الأجدد.
+    الخاسر بيتشال من القوايم والعدّ والبحث، وبيتحفظ في data['superseded'] عشان يفضل ظاهر."""
+    sup = {k: list(v or []) for k, v in (data.get("superseded") or {}).items()}
+    for kind, keyf in DUP_KEYS.items():
+        rows = [r for r in (data.get(kind) or []) if isinstance(r, dict)]
+        groups = {}
+        for r in rows:
+            k = keyf(r)
+            if not any(k):
+                continue
+            groups.setdefault(k, []).append(r)
+        winner, drop = {}, {}
+        for k, grp in groups.items():
+            if len(grp) < 2:
+                continue
+            win = sorted(grp, key=lambda r: (1 if _rec_approved(r) else 0, _rec_newest(r), _rec_filled(r)),
+                         reverse=True)[0]
+            winner[k] = win
+            for r in grp:
+                if r is not win:
+                    drop[id(r)] = win
+        if not drop:
+            continue
+        keep, gone = [], []
+        for r in rows:
+            w = drop.get(id(r))
+            if w is None:
+                keep.append(r)
+                continue
+            x = dict(r)
+            x["_superseded_by"] = (txt(w.get("mold_code", "")) or txt(w.get("resin_code", ""))
+                                   or txt(w.get("part_code", "")) or txt(w.get("setup_id", "")))
+            x["_superseded_why"] = "المعتمد" if _rec_approved(w) else "الأجدد"
+            x["_superseded_date"] = _rec_newest(r)
+            gone.append(x)
+        data[kind] = keep
+        sup[kind] = list(sup.get(kind) or []) + gone
+    data["superseded"] = sup
+    return data
+
+
 def build_data():
-    global XLSX
+    global XLSX, MISSING_FILES
     XLSX = master_xlsx()
-    if not os.path.exists(XLSX):
-        raise FileNotFoundError("مفيش ملف اكسل في %s" % XLSX)
+    _paths = all_xlsx_paths()
+    if not _paths:
+        raise FileNotFoundError("مفيش أي ملف اكسل في %s" % BASE)
     os.makedirs(DATA_DIR, exist_ok=True)
     os.makedirs(ASSETS, exist_ok=True)
-    wb = openpyxl.load_workbook(XLSX, data_only=True)
+    # كل شيت بيتجاب من أي ملف فيه، فالتقسيم على ملفات كتير ما بيكسرش حاجة،
+    # والملف الكبير القديم لوحده بيفضل شغال زي الأول.
+    finder = _SheetFinder(_paths)
 
     recs = {}
     headers = {}
@@ -3064,10 +3302,11 @@ def build_data():
         ("resins", "الخامات"),
         ("mixes", "شيت الخلطات"),
     ]:
-        if sheet not in wb.sheetnames:
+        _wb, _real = finder.wb_for(sheet)
+        if _wb is None:
             recs[key], headers[key] = [], []
             continue
-        rows, hdrs, _ = read_table(wb[sheet], TABLE_FIELDS[key])
+        rows, hdrs, _ = read_table(_wb[_real], TABLE_FIELDS[key])
         recs[key] = rows
         headers[key] = [h for _, h in hdrs]
         _log("%-10s %-18s %3d صف" % (key, sheet, len(rows)))
@@ -3118,13 +3357,12 @@ def build_data():
     sops = []
     # مطابقة أسماء الأوراق بتتجاهل المسافات وحالة الحروف، عشان الدمج في
     # LibreOffice/Excel ممكن يطلع "LS " أو "ls" بدل "LS".
-    sheet_lookup = {norm(n): n for n in wb.sheetnames}
     for sheet, label in SOP_SHEETS:
-        real = sheet_lookup.get(norm(sheet))
-        if not real:
+        _wb, real = finder.wb_for(sheet)
+        if _wb is None:
             continue
         slug = SOP_SLUG[sheet]
-        sop = parse_sop(wb[real], real, label, slug)
+        sop = parse_sop(_wb[real], real, label, slug)
         if sop:
             sops.append(sop)
             _log("%-18s %3d خطوة  %2d صورة" % (sheet, len(sop["steps"]),
@@ -3281,16 +3519,50 @@ def build_data():
 
     flags = apply_flags(recs, sops)
 
-    setups, param_defs, settings_state = build_setups(wb)
+    _swb = None
+    for _p, _w in finder.loaded():
+        _names = {norm(x) for x in _w.sheetnames}
+        if _names & {norm(x) for x in ("settings", "parameters", "parameter_defs",
+                                       "quick settings", "quick params", "checklist")}:
+            _swb = _w
+            break
+    if _swb is None:
+        _swb = openpyxl.Workbook()
+    setups, param_defs, settings_state = build_setups(_swb)
     _log("settings            %3d إعداد  %3d بارامتر  %3d تعريف"
           % (settings_state["settings_rows"], settings_state["parameter_rows"], settings_state["def_rows"]))
 
     bundle_issues = merge_bundles(setups, settings_state)
+    _fix_n = _apply_material_fix(recs)
+    if _fix_n:
+        _log("تصحيح خامة       0103-013095 ساعات التجفيف 3 (كانت 1 في الشيت)")
+
+    # أي شيت من ملفات التقسيم مش موجود في أي ملف؟ بنقول اسم الملف بالظبط
+    _have_sheets = set(finder.found)
+    for _p in _paths:
+        try:
+            _ro = openpyxl.load_workbook(_p, read_only=True)
+            _have_sheets |= {norm(n) for n in _ro.sheetnames}
+            try:
+                _ro.close()
+            except Exception:
+                pass
+        except Exception:
+            pass
+    MISSING_FILES = []
+    for _fn, _sheets in SPLIT_FILES:
+        _lost = [x for x in _sheets if norm(x) not in _have_sheets]
+        if _lost:
+            MISSING_FILES.append((_fn, _lost))
+    for _fn, _lost in MISSING_FILES:
+        _log("ناقص: %s — شيت %s" % (_fn, " / ".join(_lost)))
     sha = sources_sha256()
 
     data = {
         "built_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "source_file": os.path.basename(XLSX),
+        "source_file": (os.path.basename(XLSX) if os.path.exists(XLSX)
+                        else " / ".join(os.path.basename(x) for x in _paths[:6])),
+        "missing_files": MISSING_FILES,
         "source_sha256": sha,
         "headers": headers,
         "parts": recs["parts"],
@@ -3305,7 +3577,10 @@ def build_data():
         "bundle_issues": bundle_issues,
         "review_flags": flags,
         "mold_clients": mold_clients,
+        "superseded": {},
     }
+    _dup_priority(data)   # قاعدة التكرار: المعتمد الأول، وبعده الأجدد
+    _log("تكرار              %d سجل قديم متشال من العدّ" % sum(len(v) for v in (data.get("superseded") or {}).values()))
     with open(DATA_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
     _log("\nتم: %s (%.0f KB)" % (DATA_PATH, os.path.getsize(DATA_PATH) / 1024))
@@ -3403,8 +3678,8 @@ def _data_images_missing(doc, limit=5):
 
 def load_data():
     """يقرا app_data.json الجاهز من الريبو، ولو مش موجود أو الإكسل اتغير بيبني من الاكسل."""
-    _master = master_xlsx()
-    _have_master = os.path.exists(_master)
+    global MISSING_FILES
+    _have_master = has_any_xlsx()
     if not os.path.exists(DATA_PATH):
         # الكولد ستارت: نزّل الملف الجاهز من الريبو الأول — مش مربوط بوجود الإكسل
         _fetch_app_data_from_repo()
@@ -3429,13 +3704,15 @@ def load_data():
             else:
                 st.session_state["_img_warn"] = True
     if need and not _have_master:
-        st.error("ملف SOP_Workbook_Final.xlsx مش موجود، و app_data.json مش موجود كمان. "
-                 "ارفع app_data.json (أو الإكسل) في نفس فولدر app.py أو جوه أي فولدر جواه.")
+        st.error("مفيش أي ملف إكسل في فولدر التطبيق، و app_data.json مش موجود كمان. "
+                 "ارفع ملفات الإكسل (أو app_data.json) في نفس فولدر app.py أو جوه أي فولدر جواه.")
         st.stop()
     if need:
         build_data()
     with open(DATA_PATH, encoding="utf-8") as f:
-        return json.load(f)
+        _d = json.load(f)
+    MISSING_FILES = [tuple(x) for x in (_d.get("missing_files") or []) if isinstance(x, (list, tuple))]
+    return _d
 
 
 # ------------------------------------------------------------------ helpers
@@ -4386,8 +4663,14 @@ def _tds_ai_all(store=None):
         doc = {}
     out = {}
     for x in (doc.get(TDS_AI_KEY) or []):
-        if isinstance(x, dict) and x.get("resin_code"):
-            out[code_key(x.get("resin_code", ""))] = x
+        if not (isinstance(x, dict) and x.get("resin_code")):
+            continue
+        k = code_key(x.get("resin_code", ""))
+        cur = out.get(k)
+        # عند التكرار: المعتمد الأول، ولو مفيش معتمد الأجدد
+        if cur is None or _rec_approved(x) or (not _rec_approved(cur)
+                                               and _rec_newest(x) >= _rec_newest(cur)):
+            out[k] = x
     return out
 
 
@@ -4554,6 +4837,39 @@ def _tds_migrate(store):
         return False, str(e)
 
 
+def _material_fix_migrate(store):
+    """هجرة لمرة واحدة: 0103-013095 ساعات التجفيف بقت 3 (كانت 1 في شيت الخامات).
+    التصحيح نفسه ثابت في الكود، والعلامة دي بتتكتب مرة واحدة عشان تتنفذ مرة واحدة بس."""
+    try:
+        if not store.enabled():
+            return False, ""
+        _doc = safe_doc(store.read() or {})
+        _mig = dict(_doc.get(TDS_MIGRATIONS_KEY) or {})
+        if _mig.get("mat_0103_013095_dry3"):
+            return False, ""
+        _k = _fix_key("0103-013095")
+        _hit = [x for x in (_doc.get("materials") or [])
+                if isinstance(x, dict) and _fix_key(x.get("resin_code", "")) == _k]
+        if not _hit:
+            return False, ""
+
+        def _m(doc):
+            _mats = [dict(x) for x in (doc.get("materials") or []) if isinstance(x, dict)]
+            for x in _mats:
+                if _fix_key(x.get("resin_code", "")) == _k:
+                    x["dry_hours"] = "3"
+                    x["_fixed"] = MATERIAL_FIX_NOTE
+            doc["materials"] = _mats
+            _m2 = dict(doc.get(TDS_MIGRATIONS_KEY) or {})
+            _m2["mat_0103_013095_dry3"] = "تم"
+            doc[TDS_MIGRATIONS_KEY] = _m2
+            return doc
+        ok, err, _p = store.save(_m)
+        return (True, "") if ok else (False, err)
+    except Exception as e:
+        return False, str(e)
+
+
 def _tds_block(r):
     """TDS الخامة: المصدر الرسمي من ملفات الريبو، والمسودة متعلّمة إنها مسودة."""
     code = txt(r.get("resin_code", ""))
@@ -4632,18 +4948,15 @@ def _tds_block(r):
             if not approve_code_set():
                 st.caption("كود الاعتماد مش متظبط عند المسؤول (APPROVE_CODE).")
             else:
-                with st.form("tdsap_" + _kk, clear_on_submit=False):
-                    _who = st.text_input("اسم المعتمد", key="tdsap_w_" + _kk,
-                                         placeholder="اكتب اسم المعتمد")
-                    _cd = st.text_input("كود الاعتماد", type="password", key="tdsap_c_" + _kk)
+                with st.form("tdsap_" + _kk, clear_on_submit=True):
+                    st.caption("الاعتماد بيتسجل باسم %s — الكود بيتكتب كل مرة ومش بيتحفظ." % APPROVER_NAME)
+                    _cd = approval_code_input("tdsap_c_" + _kk)
                     _okgo = st.form_submit_button("اعتمد بيانات الـTDS", width="stretch", type="primary")
                 if _okgo:
-                    if not txt(_who).strip():
-                        st.error("اكتب اسم المعتمد الأول.")
-                    elif not approval_code_ok(_cd):
-                        st.error("كود الاعتماد مش صح — مفيش حاجة اتغيرت.")
+                    if not approval_code_ok(_cd):
+                        code_fail("tdsap_c_" + _kk, "كود الاعتماد مش صح — مفيش حاجة اتغيرت.")
                     else:
-                        ok, err, _p = _tds_ai_approve(get_store(), code, txt(_who).strip())
+                        ok, err, _p = _tds_ai_approve(get_store(), code, APPROVER_NAME)
                         if ok:
                             st.session_state["rs_msg"] = "بيانات TDS للخامة %s بقت معتمدة." % code
                             st.rerun()
@@ -5321,20 +5634,20 @@ def sheet_action_block(data, links, s, sid):
                             '<b dir="ltr">APPROVE_CODE</b> في إعدادات التطبيق (Secrets). مفيش اعتماد '
                             'من غير كود، ومفيش رجوع لكود تاني.</div>', unsafe_allow_html=True)
                 return
-            st.caption("الاعتماد بكود الاعتماد دايمًا — حتى لو انت داخل بكلمة سر المسؤول.")
-            who = st.text_input("اسم المعتمد", value="", key="appr_m_who_" + sid,
-                                placeholder="اكتب اسم المعتمد")
-            code = st.text_input("كود الاعتماد", type="password", key="appr_m_code_" + sid)
-            if st.button("اعتمد الإعداد", key="appr_m_" + sid, width="stretch"):
+            st.caption("الاعتماد بكود الاعتماد دايمًا — حتى لو انت داخل بكلمة سر المسؤول. "
+                       "الاعتماد بيتسجل باسم %s، والكود بيتكتب كل مرة ومش بيتحفظ." % APPROVER_NAME)
+            with st.form("apprf_m_" + sid, clear_on_submit=True):
+                code = approval_code_input("appr_m_code_" + sid)
+                _mgo = st.form_submit_button("اعتمد الإعداد", width="stretch")
+            if _mgo:
                 if not approval_code_ok(code):
-                    st.error(code_err_msg("الاعتماد"))
-                elif not (who or "").strip():
-                    st.error("اكتب اسم المعتمد الأول — الاعتماد بيتسجل باسم.")
+                    code_fail("appr_m_code_" + sid, code_err_msg("الاعتماد"))
                 else:
-                    ok, err = get_store().approve(sid, who.strip())
+                    ok, err = get_store().approve(sid, APPROVER_NAME)
+                    clear_code_input("appr_m_code_" + sid)
                     if ok:
                         st.session_state["sheet_act"] = None
-                        st.session_state["appr_msg"] = "تم اعتماد الإعداد %s." % sid
+                        st.session_state["appr_msg"] = "تم اعتماد الإعداد %s باسم %s." % (sid, APPROVER_NAME)
                         st.rerun()
                     else:
                         st.error("الاعتماد مش متحفظ: %s" % err)
@@ -5491,21 +5804,21 @@ def render_setup(data, links, s):
                        "اكتب كود الاعتماد عشان يرجع معتمد بالقيم الجديدة.")
         else:
             st.caption("الإعداد ده تجريبي. عشان يبقى معتمد اكتب كود الاعتماد.")
-        st.caption("الاعتماد بكود الاعتماد دايمًا — حتى لو انت داخل بكلمة سر المسؤول.")
-        who = st.text_input("اسم المعتمد", value="", key="appr_who_" + sid,
-                            placeholder="اكتب اسم المعتمد")
-        code = st.text_input("كود الاعتماد", type="password", key="appr_code_" + sid)
-        if st.button("اعتمد الإعداد", key="appr_" + sid, width="stretch"):
-            if not code.strip():
+        st.caption("الاعتماد بكود الاعتماد دايمًا — حتى لو انت داخل بكلمة سر المسؤول. "
+                   "الاعتماد بيتسجل باسم %s، والكود بيتكتب كل مرة ومش بيتحفظ." % APPROVER_NAME)
+        with st.form("apprf_" + sid, clear_on_submit=True):
+            code = approval_code_input("appr_code_" + sid)
+            _pgo = st.form_submit_button("اعتمد الإعداد", width="stretch")
+        if _pgo:
+            if not (code or "").strip():
                 st.error("اكتب كود الاعتماد الأول — الإعداد فضل تجريبي.")
             elif not approval_code_ok(code):
-                st.error(code_err_msg("الاعتماد"))
-            elif not (who or "").strip():
-                st.error("اكتب اسم المعتمد الأول — الاعتماد بيتسجل باسم.")
+                code_fail("appr_code_" + sid, code_err_msg("الاعتماد"))
             else:
-                ok, err = get_store().approve(sid, who.strip())
+                ok, err = get_store().approve(sid, APPROVER_NAME)
+                clear_code_input("appr_code_" + sid)
                 if ok:
-                    st.session_state["appr_msg"] = "تم اعتماد الإعداد %s." % sid
+                    st.session_state["appr_msg"] = "تم اعتماد الإعداد %s باسم %s." % (sid, APPROVER_NAME)
                     st.rerun()
                 else:
                     st.error("الاعتماد مش متحفظ: %s" % err)
@@ -11085,18 +11398,15 @@ def act_panel(kind, key, rec=None, where=""):
         else:
             _cur = txt(rec.get("approve_status", "")) or "غير معتمد"
             st.caption("حالة الاعتماد الحالية: %s" % _cur)
-            with st.form("apprf_" + k, clear_on_submit=False):
-                who = st.text_input("اسم المعتمد", value="", key="ap_aw_" + k,
-                                    placeholder="اكتب اسم المعتمد")
-                code = st.text_input("كود الاعتماد", type="password", key="ap_ac_" + k)
+            with st.form("apprf_" + k, clear_on_submit=True):
+                st.caption("الاعتماد بيتسجل باسم %s — الكود بيتكتب كل مرة ومش بيتحفظ." % APPROVER_NAME)
+                code = approval_code_input("ap_ac_" + k)
                 _go = st.form_submit_button("اعتمد الماكينة", width="stretch", type="primary")
             if _go:
-                if not txt(who).strip():
-                    st.error("اكتب اسم المعتمد الأول — الاعتماد بيتسجل باسم.")
-                elif not approval_code_ok(code):
-                    st.error("كود الاعتماد مش صح — مفيش حاجة اتغيرت.")
+                if not approval_code_ok(code):
+                    code_fail("ap_ac_" + k, "كود الاعتماد مش صح — مفيش حاجة اتغيرت.")
                 else:
-                    ok, msg = _machine_approve_do(get_store(), str(key), txt(who).strip())()
+                    ok, msg = _machine_approve_do(get_store(), str(key), APPROVER_NAME)()
                     if ok:
                         st.session_state.pop(ACT_KEY, None)
                         st.session_state["rs_msg"] = msg
@@ -17427,14 +17737,29 @@ def main():
             st.session_state["_tds_mig_done"] = True
         except Exception:
             st.session_state["_tds_mig_done"] = True
+    if not st.session_state.get("_mat_mig_done"):
+        try:
+            _mm_ok, _mm_err = _material_fix_migrate(store)
+            if _mm_ok:
+                st.session_state["rs_msg"] = ("خامة 0103-013095: ساعات التجفيف بقت 3 ساعات "
+                                              "(الشيت كان مكتوب فيه 1) — الحرارة 70° زي ما هي.")
+            st.session_state["_mat_mig_done"] = True
+        except Exception:
+            st.session_state["_mat_mig_done"] = True
     # الملف الأساسي ممكن يكون جنب app.py أو جوه أي فولدر جواه (master_xlsx بيدوّر في الاتنين)
-    if os.path.exists(master_xlsx()):
+    if has_any_xlsx():
         data = load_data()
     else:
         data = empty_data()
     _ssig = _store_sig(store)
-    data = _memo_get("apply", (_quick_sig(data), _ssig), lambda: apply_store(data, store))
+    data = _memo_get("apply", (_quick_sig(data), _ssig), lambda: _dup_priority(apply_store(data, store)))
     store_warn()
+    if MISSING_FILES:
+        _mlines = "".join("<br>• <b dir=\"ltr\">%s</b> — شيت %s" % (esc(_fn), esc(" / ".join(_sh)))
+                          for _fn, _sh in MISSING_FILES)
+        st.markdown('<div class="warnbox">فيه ملفات من التقسيم مش موجودة، والبيانات اللي فيها ناقصة:%s'
+                    '<br>ارفعها بنفس الاسم في فولدر app.py. باقي الشيتات شغالة عادي.</div>' % _mlines,
+                    unsafe_allow_html=True)
     _dsig = (_quick_sig(data), _ssig)
     links = build_links(data, _dsig)
     items = build_index(data, _dsig)
@@ -17604,6 +17929,22 @@ def main():
                       ("إعدادات تشغيل", len([x for x in data.get("setups", []) if x.get("status_norm") == STATUS_OK]))]
             st.markdown("".join('<span class="chip">%s: %d</span>' % (esc(k), v) for k, v in counts),
                         unsafe_allow_html=True)
+            _sup = data.get("superseded") or {}
+            _sup_n = sum(len(v) for v in _sup.values())
+            if _sup_n:
+                with st.expander("نسخ مكررة قديمة (%d) — متشالة من العدّ" % _sup_n):
+                    st.markdown('<div class="lsub">القاعدة: عند التكرار بنعرض المعتمد الأول، ولو مفيش '
+                                'معتمد بنعرض الأجدد. السجلات دي موجودة زي ما هي بس مش بتتحسب في الأرقام '
+                                'ولا بتظهر في القوايم.</div>', unsafe_allow_html=True)
+                    for _k in ("molds", "resins", "parts", "setups"):
+                        for _r in (_sup.get(_k) or []):
+                            _code = (txt(_r.get("mold_code", "")) or txt(_r.get("resin_code", ""))
+                                     or txt(_r.get("part_code", "")) or txt(_r.get("setup_id", "")))
+                            st.markdown("- %s <b dir=\"ltr\">%s</b> — اتشال لصالح <b dir=\"ltr\">%s</b> (%s)"
+                                        % (DUP_LABEL.get(_k, ""), esc(_code),
+                                           esc(_r.get("_superseded_by", "")),
+                                           esc(_r.get("_superseded_why", ""))),
+                                        unsafe_allow_html=True)
         flagged = data.get("review_flags", [])
         if flagged:
             with st.expander(" تعديلات محتاجة تأكيد من محمد (%d)" % len(flagged)):
