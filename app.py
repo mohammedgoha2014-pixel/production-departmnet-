@@ -45,22 +45,29 @@ def _en_digits(v):
     return str(v).translate(_AR_DIGITS)
 
 
-_orig_text_input = st.text_input
-
-
-def _text_input_en(*a, **k):
+def _make_text_input_en(_inner):
     """نفس st.text_input بالظبط، بس القيمة بتتحول لأرقام إنجليزي قبل ما تتخزن."""
-    _k = k.get("key")
-    if _k and _k in st.session_state:
-        _cur = st.session_state.get(_k)
-        if isinstance(_cur, str):
-            _new = _en_digits(_cur)
-            if _new != _cur:
-                st.session_state[_k] = _new
-    return _orig_text_input(*a, **k)
+
+    def _text_input_en(*a, **k):
+        _k = k.get("key")
+        if _k and _k in st.session_state:
+            _cur = st.session_state.get(_k)
+            if isinstance(_cur, str):
+                _new = _en_digits(_cur)
+                if _new != _cur:
+                    st.session_state[_k] = _new
+        return _inner(*a, **k)
+
+    _text_input_en.__wrapped__ = _inner
+    return _text_input_en
 
 
-st.text_input = _text_input_en
+# اللف بيحصل مرة واحدة على مستوى البروسيس. Streamlit بيعيد تشغيل الملف مع كل ضغطة
+# و st موديول واحد مشترك، فمن غير الحارس ده كل rerun كان بيلف اللفة اللي قبلها
+# (سلسلة بتطول لحد ما تقع). العلامة على st نفسه، فبتفضل موجودة بين الـreruns.
+if not getattr(st, "_ar_digits_text_input", False):
+    st.text_input = _make_text_input_en(st.text_input)
+    st._ar_digits_text_input = True
 
 import openpyxl
 from PIL import Image, ImageDraw
@@ -3830,18 +3837,18 @@ def _fetch_app_data_from_repo():
     return False
 
 
-@st.cache_resource(show_spinner="جاري تحميل البيانات...")
 def _iter_sop_images(doc):
-    """كل مسارات صور الـSOP في الداتا: steps و blocks و extra_images."""
+    """كل مسارات صور الـSOP في الداتا: steps و blocks و extra_images.
+    قايمة عادية مش generator: الـcache_resource كان بيحفظ الـgenerator نفسه،
+    فأول استهلاك كان بيفضيه وكل فحص بعده يبقى فاضي."""
+    out = []
     for s in (doc.get("sops") or []):
-        for x in (s.get("extra_images") or []):
-            yield x
+        out.extend(s.get("extra_images") or [])
         for stp in (s.get("steps") or []):
-            for x in (stp.get("images") or []):
-                yield x
+            out.extend(stp.get("images") or [])
         for blk in (s.get("blocks") or []):
-            for x in (blk.get("images") or []):
-                yield x
+            out.extend(blk.get("images") or [])
+    return out
 
 
 def _data_images_missing(doc, limit=5):
@@ -8801,7 +8808,7 @@ def orphan_block(store):
             st.session_state["_orph_list"] = orph
             st.session_state["_orph_err"] = err
         if st.session_state.get("_orph_err"):
-            st.error(st.session_state["orph_err"])
+            st.error(st.session_state["_orph_err"])
         orph = st.session_state.get("_orph_list")
         if orph:
             folders = {}
