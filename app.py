@@ -77,6 +77,41 @@ XLSX = os.path.join(BASE, "SOP_Workbook_Final.xlsx")
 SOP_FILE = os.path.join(BASE, "SOP_Sheets.xlsx")
 
 
+def _atomic_write(path, data, mode="w"):
+    """كتابة آمنة: ملف مؤقت فريد جنب الهدف، وبعدين os.replace.
+    لو الاتصال اتقطع في النص، الملف الأصلي بيفضل سليم — مفيش نص-ملف مكانه."""
+    _dir = os.path.dirname(os.path.abspath(path)) or "."
+    try:
+        os.makedirs(_dir, exist_ok=True)
+    except Exception:
+        pass
+    _fd, _tmp = tempfile.mkstemp(dir=_dir, prefix=".tmp_", suffix=".part")
+    try:
+        if "b" in mode:
+            with os.fdopen(_fd, "wb") as _fh:
+                _fh.write(data)
+                try:
+                    _fh.flush()
+                    os.fsync(_fh.fileno())
+                except Exception:
+                    pass
+        else:
+            with os.fdopen(_fd, "w", encoding="utf-8") as _fh:
+                _fh.write(data)
+                try:
+                    _fh.flush()
+                    os.fsync(_fh.fileno())
+                except Exception:
+                    pass
+        os.replace(_tmp, path)
+    except Exception:
+        try:
+            os.remove(_tmp)
+        except Exception:
+            pass
+        raise
+
+
 def _writable(path):
     try:
         os.makedirs(path, exist_ok=True)
@@ -3731,8 +3766,7 @@ def build_data():
     }
     _dup_priority(data)   # قاعدة التكرار: المعتمد الأول، وبعده الأجدد
     _log("تكرار              %d سجل قديم متشال من العدّ" % sum(len(v) for v in (data.get("superseded") or {}).values()))
-    with open(DATA_PATH, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=1)
+    _atomic_write(DATA_PATH, json.dumps(data, ensure_ascii=False, indent=1))
     _log("\nتم: %s (%.0f KB)" % (DATA_PATH, os.path.getsize(DATA_PATH) / 1024))
     _log("صور: %d ملف" % sum(len(fs) for _, _, fs in os.walk(os.path.join(ASSETS, "sop"))))
 
@@ -3768,11 +3802,7 @@ def _sha_sidecar():
 
 def _sha_sidecar_save(d):
     try:
-        os.makedirs(DATA_DIR, exist_ok=True)
-        tmp = _sha_sidecar_path() + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(d, f)
-        os.replace(tmp, _sha_sidecar_path())
+        _atomic_write(_sha_sidecar_path(), json.dumps(d))
     except Exception:
         pass
 
@@ -3828,9 +3858,7 @@ def _fetch_app_data_from_repo():
             if code == 200 and isinstance(res, dict) and res.get("content"):
                 raw = base64.b64decode(res["content"])
                 json.loads(raw.decode("utf-8"))          # لازم يكون JSON سليم قبل ما نكتبه
-                os.makedirs(DATA_DIR, exist_ok=True)
-                with open(DATA_PATH, "wb") as fh:
-                    fh.write(raw)
+                _atomic_write(DATA_PATH, raw, "wb")
                 return True
     except Exception:
         return False
@@ -4099,11 +4127,27 @@ def _quick_sig(data):
         return None
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
-def _store_doc_sig(repo, path, branch, token):
-    """بصمة ملف المخزن — بتتحسب مرة واحدة لكل نسخة مقروءة، مش مع كل rerun."""
-    doc = _store_read(repo, path, branch, token) or {}
+@st.cache_data(ttl=120, show_spinner=False)
+def _store_doc_sig(repo, path, branch, tok_sig="", _token=""):
+    """بصمة ملف المخزن — بتتحسب مرة واحدة لكل نسخة مقروءة، مش مع كل rerun.
+    التوكن بره مفتاح الكاش (زي _repo_image_cached): بيتقرا من _token مش من الخانة المتخزنة."""
+    doc = _store_read(repo, path, branch, tok_sig, _token) or {}
     return hashlib.sha256(json.dumps(doc, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:20]
+
+
+def _store_caches_clear():
+    """يمسح كاش المخزن وبس — كاش الإكسل والصور بتاع باقي الجلسات ما يتلمسش."""
+    for _f in (_store_read, _store_doc_sig):
+        try:
+            _f.clear()
+        except Exception:
+            pass
+    try:
+        _m = _perf_memo()
+        for _k in [k for k in list(_m.keys()) if isinstance(k, tuple) and k and k[0] == "apply"]:
+            _m.pop(_k, None)
+    except Exception:
+        pass
 
 
 def _store_sig(store):
@@ -4111,9 +4155,10 @@ def _store_sig(store):
     try:
         if not store.enabled():
             return ""
-        return _store_doc_sig(store.repo, store.path, store.branch, store.token)
+        return _store_doc_sig(store.repo, store.path, store.branch, _tok_sig(store.token),
+                              store.token)
     except Exception:
-        return "err-%d" % int(time.time() * 1000)
+        return "err"
 
 
 def build_index(data, _sig=None):
@@ -5269,13 +5314,26 @@ def _notice_add(doc, nid, text):
     return rows
 
 
+def _notices_seen_session():
+    """الرسائل اللي اتقفلت في الجلسة دي — في session_state، مش في المخزن.
+    عشان ضغطة «شفتها» ما تعملش كوميت في الريبو."""
+    try:
+        v = st.session_state.get("notices_seen")
+        if not isinstance(v, list):
+            v = []
+            st.session_state["notices_seen"] = v
+        return set(v)
+    except Exception:
+        return set()
+
+
 def _notices_pending(store):
-    """الرسائل اللي لسه محمد ما شفهاش."""
+    """الرسائل اللي لسه ما اتقفلتش — المقروء في المخزن (رسائل قديمة) أو في الجلسة دي."""
     try:
         if not store.enabled():
             return []
         doc = safe_doc(store.read() or {})
-        seen = set(doc.get("notices_seen") or [])
+        seen = set(doc.get("notices_seen") or []) | _notices_seen_session()
         return [x for x in (doc.get("notices") or [])
                 if isinstance(x, dict) and x.get("id") and x.get("id") not in seen]
     except Exception:
@@ -5310,19 +5368,19 @@ def _notices_seed(store):
 
 
 def _notices_done(store):
-    """«شفتها»: بتعلّم الرسائل كمقروءة (ما ترجعش تاني) وبتفضي القايمة."""
+    """«شفتها»: بتقفل الرسائل للجلسة دي بس — مفيش أي كتابة في الريبو.
+    الرسائل نفسها بتفضل في المخزن، فأي جلسة جديدة بتشوفها وتقفلها لوحدها."""
     try:
-        if not store.enabled():
-            return
-        def _m(doc):
-            seen = list(doc.get("notices_seen") or [])
-            for x in (doc.get("notices") or []):
-                if isinstance(x, dict) and x.get("id") and x.get("id") not in seen:
-                    seen.append(x.get("id"))
-            doc["notices_seen"] = seen
-            doc["notices"] = []
-            return doc
-        store.save(_m)
+        ids = []
+        if store is not None and store.enabled():
+            try:
+                doc = safe_doc(store.read() or {})
+                ids = [x.get("id") for x in (doc.get("notices") or [])
+                       if isinstance(x, dict) and x.get("id")]
+            except Exception:
+                ids = []
+        cur = _notices_seen_session()
+        st.session_state["notices_seen"] = sorted(cur | set(ids))
     except Exception:
         pass
 
@@ -5848,10 +5906,11 @@ def sheet_menu(s, sid, where=""):
             st.session_state["sheet_act"] = ["edit", sid]
             go("setup", sid)
             st.rerun()
-        if st.button("اعتماد", key="smenu_appr_%s_%s" % (where, sid), width="stretch"):
-            st.session_state["sheet_act"] = ["appr", sid]
-            go("setup", sid)
-            st.rerun()
+        if is_admin():          # الاعتماد مش ظاهر للفنيين
+            if st.button("اعتماد", key="smenu_appr_%s_%s" % (where, sid), width="stretch"):
+                st.session_state["sheet_act"] = ["appr", sid]
+                go("setup", sid)
+                st.rerun()
         if st.button("مسح", key="smenu_del_%s_%s" % (where, sid), width="stretch"):
             st.session_state["sheet_act"] = ["del", sid]
             go("setup", sid)
@@ -6078,6 +6137,8 @@ def sheet_action_block(data, links, s, sid):
     if kind == "edit":
         sheet_edit_block(data, links, s, sid)
     elif kind == "appr":
+        if not is_admin():
+            return          # الاعتماد مش ظاهر للفنيين — بيتفتح بكلمة سر المسؤول
         st.markdown('<div class="sec">اعتماد — %s</div>' % esc(sid), unsafe_allow_html=True)
         if s.get("status_norm") == STATUS_OK:
             st.markdown('<div class="info">الإعداد ده معتمد بالفعل (%s %s).</div>'
@@ -6250,9 +6311,8 @@ def render_setup(data, links, s):
         st.markdown('<div class="info">الإعداد ده معتمد. أي تعديل عليه أو إرجاعه للمسؤول بس.</div>',
                     unsafe_allow_html=True)
 
-    if s.get("status_norm") != STATUS_OK:
+    if s.get("status_norm") != STATUS_OK and is_admin():
         st.markdown('<div class="sec">اعتماد</div>', unsafe_allow_html=True)
-        _adm = is_admin()
         if s.get("status_norm") == STATUS_RECHECK_N:
             st.caption("الإعداد ده كان معتمد واتعدّل بعد الاعتماد، فمحتاج إعادة اعتماد. "
                        "اكتب كود الاعتماد عشان يرجع معتمد بالقيم الجديدة.")
@@ -6746,6 +6806,11 @@ def _app_base_dir():
 
 
 def find_named_file(name):
+    """يدوّر على ملف باسم معيّن (محفوظ 60 ثانية عشان ما يتكررش مع كل ضغطة)."""
+    return _ttl_cached("find:" + str(name), 60, lambda: _find_named_file_impl(name))
+
+
+def _find_named_file_impl(name):
     """يدوّر على ملف باسم معيّن: جنب app.py، وبعدين data/ و docs/، وبعدين أي فولدر جواه (مستوى واحد)."""
     base = _app_base_dir()
     cands = [os.path.join(base, name)]
@@ -8067,6 +8132,14 @@ def _repo_image_cached(repo, path, branch, _tok_sig, _token):
     return None
 
 
+def _tok_sig(tok):
+    """بصمة قصيرة للتوكن — تتحط في مفتاح الكاش بدل التوكن نفسه."""
+    try:
+        return hashlib.sha256(str(tok or "").encode("utf-8")).hexdigest()[:12]
+    except Exception:
+        return ""
+
+
 def _gh(method, url, token, payload=None):
     """طلب واحد لـ GitHub API بـ urllib (من غير مكتبات زيادة). بيرجع (status, json)."""
     # أي حرف مش ASCII في العنوان (زي علامة اتجاه مخفية جوه اسم الريبو) بيوقف urllib
@@ -8118,11 +8191,12 @@ def _store_read_uncached(repo, path, branch, token):
     return doc, res.get("sha")
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
-def _store_read(repo, path, branch, token):
-    """قراءة للعرض بس (ممكن تكون قديمة 120 ثانية). الحفظ مش بيستخدمها."""
+@st.cache_data(ttl=120, show_spinner=False)
+def _store_read(repo, path, branch, tok_sig="", _token=""):
+    """قراءة للعرض بس (ممكن تكون قديمة 120 ثانية). الحفظ مش بيستخدمها.
+    التوكن بره مفتاح الكاش، وبصمته (tok_sig) جواه عشان تغيير التوكن يصفّر الكاش."""
     # مفيش try/except هنا: الفشل لازم يوصل للمستخدم (Store.read بيحوّله لرسالة واضحة)
-    doc, _sha = _store_read_uncached(repo, path, branch, token)
+    doc, _sha = _store_read_uncached(repo, path, branch, _token)
     return doc or {}
 
 
@@ -8230,6 +8304,15 @@ _SAVE_OFF_MSG = ("الحفظ متوقف — التطبيق مش متظبط لل�
                  "اللي كتبته مش محفوظ في الريبو. قول للمسؤول يظبطهم وبعدين احفظ تاني.")
 
 
+def _doc_fingerprint(doc):
+    """بصمة محتوى المستند — بنقارن بيها قبل أي كتابة، فمفيش كوميت من غير تغيير."""
+    try:
+        return hashlib.sha256(json.dumps(doc, sort_keys=True, ensure_ascii=False)
+                              .encode("utf-8")).hexdigest()
+    except Exception:
+        return None
+
+
 class Store:
     """التخزين: ملف JSON صغير في الريبو. لو GH_TOKEN أو GH_REPO مش متظبطين، الحفظ مقفول والباقي شغال."""
 
@@ -8249,7 +8332,8 @@ class Store:
         if not self.enabled():
             return {}
         try:
-            doc = _store_read(self.repo, self.path, self.branch, self.token) or {}
+            doc = _store_read(self.repo, self.path, self.branch, _tok_sig(self.token),
+                              self.token) or {}
             _STORE_FAIL.clear()
             return doc
         except Exception as e:
@@ -8272,19 +8356,13 @@ class Store:
         return _gh("PUT", url, self.token, body)
 
     def _clear_read_cache(self):
-        try:
-            _store_read.clear()
-        except Exception:
-            pass
-        try:
-            _store_doc_sig.clear()
-        except Exception:
-            pass
+        _store_caches_clear()
 
     def save(self, mutate, tries=3):
         """حفظ آمن: قراءة جديدة (مش كاش) + تعديل + كتابة.
         لو حد تاني كتب في نفس اللحظة (409) بيقرا تاني ويعمل التعديل على النسخة الجديدة
         بدل ما يكتب فوقها. لو القراءة نفسها فشلت بيرجع رسالة وبس — مفيش كتابة خالص.
+        ولو التعديل ما غيّرش ولا بايت، مفيش كتابة ولا كوميت خالص.
         بيرجع (نجح, رسالة الخطأ, الناتج من mutate لو رجّع tuple)."""
         if not self.enabled():
             return False, "الحفظ مش مفعّل", None
@@ -8294,10 +8372,15 @@ class Store:
                 doc, sha = self.read_fresh()
             except Exception:
                 return False, STORE_READ_MSG, None
+            _before = _doc_fingerprint(doc)
             out = mutate(doc)
             payload = None
             if isinstance(out, tuple):
                 doc, payload = out
+            _after = _doc_fingerprint(doc)
+            if _before and _after and _before == _after:
+                # مفيش تغيير حقيقي: بنقول نجح من غير أي كتابة في الريبو
+                return True, "", payload
             code, res = self._put(doc, sha)
             if code in (200, 201):
                 self._clear_read_cache()
@@ -9614,7 +9697,23 @@ PDF_SYS_FONTS = ("/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
                  "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
                  "/usr/share/fonts/truetype/amiri/Amiri-Regular.ttf",
                  "/usr/share/fonts/truetype/gentium/GentiumPlus-Regular.ttf")
-_FONT_DL_TRIED = {"done": False}
+FONT_RETRY_SECONDS = 600      # بعد فشل التنزيل، بنجرّب تاني بعد ١٠ دقايق (مش كل rerun)
+
+
+def _font_try_due():
+    """وقت تجربة تنزيل الخط؟ بنحفظ وقت آخر محاولة في كاش البروسيس."""
+    try:
+        _last = float(_perf_memo().get("font_try") or 0)
+    except Exception:
+        return True
+    return (time.time() - _last) >= FONT_RETRY_SECONDS
+
+
+def _font_try_mark():
+    try:
+        _perf_memo()["font_try"] = time.time()
+    except Exception:
+        pass
 
 
 def pdf_font_path():
@@ -9641,14 +9740,13 @@ def pdf_font_path():
             return out
     except Exception:
         pass
-    if not _FONT_DL_TRIED["done"]:
-        _FONT_DL_TRIED["done"] = True
+    if _font_try_due():
+        _font_try_mark()
         try:
             with urllib.request.urlopen(AMIRI_URL, timeout=6) as _r:
                 _raw = _r.read()
             if len(_raw) > 100000:
-                with open(out, "wb") as _fh:
-                    _fh.write(_raw)
+                _atomic_write(out, _raw, "wb")
                 return out
         except Exception:
             pass
@@ -10853,10 +10951,7 @@ def _followup_save(store, kind, key_label, rec, ok_msg):
         return
     ok, err = store.add(kind, rec)
     if ok:
-        try:
-            st.cache_data.clear()
-        except Exception:
-            pass
+        _store_caches_clear()                    # كاش المخزن بس، مش كاش كل الجلسات
         st.session_state["rs_msg"] = ok_msg      # الرسالة بتتعرض بعد الـrerun
         st.rerun()
     else:
@@ -12868,7 +12963,31 @@ def _sheet_photos(path, size, mtime, sheet, slug=None):
 DOC_EXT = (".docx", ".pdf")
 
 
+def _ttl_cached(name, ttl, fn):
+    """قيمة محفوظة في كاش البروسيس لمدة ttl ثانية — للملفات اللي بتتقرا مع كل ضغطة."""
+    _m = None
+    try:
+        _m = _perf_memo()
+        _hit = _m.get("ttl:" + name)
+        if _hit and (time.time() - _hit[0]) < ttl:
+            return _hit[1]
+    except Exception:
+        _m = None
+    _val = fn()
+    try:
+        if _m is not None:
+            _m["ttl:" + name] = (time.time(), _val)
+    except Exception:
+        pass
+    return _val
+
+
 def doc_files():
+    """ملفات Word/PDF جوه فولدر التطبيق وأي فولدر جواه (محفوظة 60 ثانية)."""
+    return _ttl_cached("docfiles", 60, _doc_files_impl)
+
+
+def _doc_files_impl():
     """ملفات Word/PDF جوه فولدر التطبيق وأي فولدر جواه."""
     out = []
     for root, dirs, files in os.walk(BASE):
@@ -12929,7 +13048,20 @@ DOC_IMG_DIR = "general_tables"
 DOC_IMG_PREFIX = {"injection جداول": "injection_tables_p"}
 
 
+@st.cache_data(ttl=600, show_spinner=False, max_entries=8)
+def _doc_images_cached(path, name):
+    return _doc_images_impl({"path": path, "name": name})
+
+
 def _doc_images(f):
+    """صور صفحات ملف PDF — متخزنة بمفتاح (المسار + الاسم) عشان الـzip ما يتفكش كل ضغطة."""
+    try:
+        return _doc_images_cached(str(f.get("path") or ""), str(f.get("name") or ""))
+    except Exception:
+        return _doc_images_impl(f)
+
+
+def _doc_images_impl(f):
     """صور صفحات ملف PDF (لما الملف يكون صور ممسوحة) من فولدر general_tables."""
     base = _nrm(os.path.splitext(disp_name(f["name"]))[0])
     prefix = ""
@@ -14841,6 +14973,11 @@ def _course_card():
 
 # ---------------------------------------------------------------- كورس مصنع الحقن
 def _course_path():
+    """ملف محتوى الكورس (محفوظ 60 ثانية — اللف على الفولدرات مش بيتكرر مع كل ضغطة)."""
+    return _ttl_cached("coursepath", 60, _course_path_impl)
+
+
+def _course_path_impl():
     """ملف محتوى الكورس جنب app.py (أو جوه فولدر واحد جواه، زي ملف الماستر)."""
     try:
         base = os.path.dirname(os.path.abspath(__file__))
@@ -18558,19 +18695,9 @@ def main():
     items = build_index(data, _dsig)
 
     def _do_refresh():
-        """تحديث: يمسح الكاش ويعيد قراءة الملفات من غير Refresh للمتصفح."""
-        try:
-            st.cache_data.clear()
-        except Exception:
-            pass
-        try:
-            _perf_memo().clear()
-        except Exception:
-            pass
-        try:
-            _data_memo().clear()
-        except Exception:
-            pass
+        """تحديث بيانات المخزن: يصفّي كاش المخزن بس ويعيد قراءته —
+        من غير ما يمسح كاش باقي الجلسات ولا يعيد بناء الإكسل."""
+        _store_caches_clear()
         for _k in ("ask_models", "ask_list_diag", "ask_model_ok", "_orph_list", "ask_diag_res"):
             st.session_state.pop(_k, None)
         st.rerun()
@@ -18805,21 +18932,22 @@ def main():
         st.caption("الحفظ محتاج GH_TOKEN و GH_REPO في secrets التطبيق. من غيرهم الصفحة شغالة وبتنزّل الملف.")
 
     orphan_block(get_store())
-    if st.button("حدّث الداتا (امسح الكاش وأعد بناء الملفات)", key="refresh_data", width="stretch"):
-        try:
-            st.cache_data.clear()
-        except Exception:
-            pass
-        try:
-            st.cache_resource.clear()
-        except Exception:
-            pass
-        try:
-            build_data()
-        except Exception as _be:
-            st.error("إعادة بناء الملفات وقفت: %s — الملفات اللي في الريبو زي ما هي، مفيش حاجة اتغيرت." % _be)
-        else:
-            st.rerun()
+    if is_admin():
+        if st.button("حدّث الداتا (امسح الكاش وأعد بناء الملفات)", key="refresh_data", width="stretch"):
+            try:
+                build_data()
+            except Exception as _be:
+                st.error("إعادة بناء الملفات وقفت: %s — الملفات اللي في الريبو زي ما هي، مفيش حاجة اتغيرت." % _be)
+            else:
+                # إعادة البناء بتغير ملف الداتا، فبنصفّي المشتق منه بس
+                for _c in (_data_memo, _perf_memo):
+                    try:
+                        _c().clear()
+                    except Exception:
+                        pass
+                st.rerun()
+    else:
+        st.caption("إعادة بناء الملفات من الإكسل للمسؤول بس.")
     admin_login_box()
     st.markdown('<div style="margin-top:28px;color:var(--t3);font-size:.8rem;text-align:right">'
                 'البيانات من ملفات <span dir="ltr">%s</span> — آخر بناء <span dir="ltr">%s</span></div>'
