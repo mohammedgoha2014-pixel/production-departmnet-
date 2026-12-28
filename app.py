@@ -539,6 +539,27 @@ st.markdown("""<style>
   text-decoration:none!important;font-size:16px;z-index:6}
 .pdfnum{position:absolute;right:10px;top:8px;background:rgba(15,32,51,.6);color:#fff;font-size:11px;
   padding:2px 8px;border-radius:999px;z-index:6}
+/* ===== ملء الشاشة للملفات والصور: يملأ الشاشة، تكبير وتصغير، وسهم تنقّل تحت إيدك ===== */
+.fsov{position:fixed;inset:0;background:#0b1117;z-index:99990;overflow:auto;
+  -webkit-overflow-scrolling:touch;padding:44px 6px 104px;text-align:center}
+.fsov img{width:calc(100% * var(--z,1));height:auto;max-width:none;display:block;margin:0 auto;
+  border-radius:6px;background:#fff}
+.fsov .fsmsg{color:#fff;font-size:14px;padding:40px 12px}
+.fshead{position:fixed;top:6px;left:0;right:0;z-index:1000001;display:flex;justify-content:center;
+  pointer-events:none}
+.fscount{background:rgba(255,255,255,.94);color:#0F2033;font-size:12.5px;font-weight:700;
+  padding:4px 12px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+[class*="st-key-fstools_"]{position:fixed!important;left:8px!important;right:8px!important;
+  direction:ltr!important;
+  bottom:calc(8px + env(safe-area-inset-bottom))!important;z-index:1000002!important;
+  background:rgba(11,17,23,.95)!important;border:1px solid rgba(255,255,255,.16)!important;
+  border-radius:16px!important;padding:6px!important;max-width:560px!important;margin:0 auto!important}
+[class*="st-key-fstools_"] button{min-height:44px!important;font-size:17px!important;
+  font-weight:700!important;background:#fff!important;color:#0F2033!important;border:0!important}
+[class*="st-key-fs_close_"]{position:fixed!important;top:70px!important;right:10px!important;
+  left:auto!important;width:auto!important;z-index:1000003!important}
+[class*="st-key-fs_close_"] button{background:#fff!important;color:#0F2033!important;border:0!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.4)!important;font-weight:700!important;min-height:44px!important}
 
 .warnbox.compact{padding:9px 12px!important;font-size:13.5px!important;line-height:1.6!important;margin:4px 0 8px!important}
 [class*="st-key-bnav_box"]{position:fixed;bottom:0;left:0;right:0;z-index:999;background:rgba(255,255,255,.97);
@@ -1349,6 +1370,10 @@ def sheet_images_block(f, sheet, key_prefix=""):
                     st.markdown('<div class="sub">\u2066%s\u2069</div>' % esc(_h), unsafe_allow_html=True)
                     _last = _h
                 st.image(_fp, width=320)
+    _fs_key = "shimg_%s_%s" % (key_prefix, code_key(sheet))
+    fs_button([os.path.join(ASSETS, _p) for _r in sorted(imgs) for _p in imgs[_r]
+               if os.path.exists(os.path.join(ASSETS, _p))], _fs_key, title="صور الشيت")
+    fs_image_overlay(_fs_key)
     return total
 
 
@@ -2854,7 +2879,7 @@ def _skipped_file(name):
     return norm(file_label(name)) in SKIP_FILES
 
 
-def walk_xlsx():
+def _walk_xlsx_impl():
     """كل ملفات الاكسل جوه فولدر التطبيق وأي فولدر جواه، بأي عمق."""
     out = []
     for root, dirs, files in os.walk(BASE):
@@ -2872,6 +2897,25 @@ def walk_xlsx():
             out.append({"name": n, "path": p, "size": stt.st_size, "mtime": int(stt.st_mtime),
                         "rel": os.path.relpath(p, BASE).replace(os.sep, "/")})
     return out
+
+
+def walk_xlsx():
+    """قايمة ملفات الاكسل — محفوظة 60 ثانية عشان ما نلفّش الفولدر مع كل rerun.
+    (أي ملف جديد بيوصل الريبو معاه restart للتطبيق، فالتحديث فوري في الحالة دي.)"""
+    try:
+        _m = _perf_memo()
+        _hit = _m.get("walk")
+        if _hit and (time.time() - _hit[0]) < 60:
+            return _hit[1]
+    except Exception:
+        _m = None
+    _out = _walk_xlsx_impl()
+    try:
+        if _m is not None:
+            _m["walk"] = (time.time(), _out)
+    except Exception:
+        pass
+    return _out
 
 
 def master_xlsx():
@@ -3696,9 +3740,39 @@ def _sha_cache():
     return {}
 
 
+SHA_SIDECAR = "sha_cache.json"
+
+
+def _sha_sidecar_path():
+    return os.path.join(DATA_DIR, SHA_SIDECAR)
+
+
+@st.cache_resource(show_spinner=False)
+def _sha_sidecar():
+    """بصمات محفوظة على الديسك: لو التطبيق قام من جديد والملفات زي ما هي،
+    مش بنعيد قراءة ٢٣٦ ميجا إكسل من الأول."""
+    try:
+        with open(_sha_sidecar_path(), encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _sha_sidecar_save(d):
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        tmp = _sha_sidecar_path() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        os.replace(tmp, _sha_sidecar_path())
+    except Exception:
+        pass
+
+
 def file_sha256(path):
-    """بصمة الملف. بنحفظها في الرام لحد ما حجم/تاريخ الملف يتغير،
-    عشان ملفات الـ85 ميجا ما تتقراش كل مرة المستخدم يدوس زرار."""
+    """بصمة الملف. بنحفظها في الرام وبعدها على الديسك لحد ما حجم/تاريخ الملف يتغير،
+    عشان ملفات الـ85 ميجا ما تتقراش كل مرة المستخدم يدوس زرار ولا مع كل تشغيل."""
     _cache = _sha_cache()
     try:
         stt = os.stat(path)
@@ -3707,6 +3781,12 @@ def file_sha256(path):
             return _cache[key]
     except OSError:
         key = None
+    _side = _sha_sidecar()
+    _sk = "%s|%s|%s" % key if key is not None else ""
+    if _sk and _sk in _side:
+        digest = _side[_sk]
+        _cache[key] = digest
+        return digest
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -3714,6 +3794,14 @@ def file_sha256(path):
     digest = h.hexdigest()
     if key is not None:
         _cache[key] = digest
+        try:
+            _side[_sk] = digest
+            if len(_side) > 400:
+                for _kk in list(_side.keys())[:100]:
+                    _side.pop(_kk, None)
+            _sha_sidecar_save(_side)
+        except Exception:
+            pass
     return digest
 
 
@@ -3764,7 +3852,9 @@ def _data_images_missing(doc, limit=5):
             if not p:
                 continue
             try:
-                if (os.path.exists(p) or os.path.exists(os.path.join(ASSETS, p))
+                # المسار النسبي جوه assets هو الحالة الغالبة — بنجربه الأول
+                # عشان نستغنى عن تلات stat لكل صورة.
+                if (os.path.exists(os.path.join(ASSETS, p)) or os.path.exists(p)
                         or os.path.exists(os.path.join(DATA_ROOT, p))):
                     continue
             except Exception:
@@ -3775,8 +3865,29 @@ def _data_images_missing(doc, limit=5):
     return False
 
 
-def load_data():
-    """يقرا app_data.json الجاهز من الريبو، ولو مش موجود أو الإكسل اتغير بيبني من الاكسل."""
+@st.cache_resource(show_spinner=False)
+def _data_memo():
+    """كاش الداتا المحمّلة — عايش على مستوى البروسيس: قراءة واحدة، وبعدها نفس الأوبجكت."""
+    return {}
+
+
+def _sources_sig_cached(ttl=60):
+    """بصمة ملفات الإكسل، محسوبة على الأكثر مرة كل 60 ثانية
+    (البصمة نفسها محفوظة على الديسك، فالملفات ما تتقراش تاني لو مفيش تغيير)."""
+    _m = _data_memo()
+    _now = time.time()
+    if _m.get("src") is not None and (_now - float(_m.get("src_at") or 0)) < ttl:
+        return _m["src"]
+    try:
+        _v = sources_sha256()
+    except Exception:
+        _v = ""
+    _m["src"] = _v
+    _m["src_at"] = _now
+    return _v
+
+
+def _load_data_uncached():
     global MISSING_FILES
     _have_master = has_any_xlsx()
     if not os.path.exists(DATA_PATH):
@@ -3811,6 +3922,41 @@ def load_data():
     with open(DATA_PATH, encoding="utf-8") as f:
         _d = json.load(f)
     MISSING_FILES = [tuple(x) for x in (_d.get("missing_files") or []) if isinstance(x, (list, tuple))]
+    return _d
+
+
+def _data_file_key():
+    try:
+        _st = os.stat(DATA_PATH)
+        return (DATA_PATH, _st.st_size, int(_st.st_mtime))
+    except OSError:
+        return None
+
+
+def load_data():
+    """يقرا app_data.json الجاهز من الريبو، ولو مش موجود أو الإكسل اتغير بيبني من الاكسل.
+    النتيجة بتتحفظ على مستوى البروسيس: الـrerun بعد كده بياخد نفس الأوبجكت
+    من غير قراءة ملف ولا فحص صور ولا بصمة ملفات."""
+    global MISSING_FILES
+    _m = _data_memo()
+    _have_master = has_any_xlsx()
+    _sig = (_data_file_key(), bool(_have_master),
+            _sources_sig_cached() if _have_master else "")
+    if _m.get("sig") == _sig and _m.get("doc") is not None:
+        MISSING_FILES = _m.get("missing") or []
+        if _m.get("img_warn"):
+            st.session_state["_img_warn"] = True
+        return _m["doc"]
+    _d = _load_data_uncached()
+    _img_warn = bool(st.session_state.get("_img_warn"))
+    try:
+        _m["sig"] = (_data_file_key(), bool(has_any_xlsx()),
+                     _sources_sig_cached() if has_any_xlsx() else "")
+        _m["doc"] = _d
+        _m["missing"] = MISSING_FILES
+        _m["img_warn"] = _img_warn
+    except Exception:
+        pass
     return _d
 
 
@@ -3946,13 +4092,19 @@ def _quick_sig(data):
         return None
 
 
+@st.cache_data(ttl=1800, show_spinner=False)
+def _store_doc_sig(repo, path, branch, token):
+    """بصمة ملف المخزن — بتتحسب مرة واحدة لكل نسخة مقروءة، مش مع كل rerun."""
+    doc = _store_read(repo, path, branch, token) or {}
+    return hashlib.sha256(json.dumps(doc, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:20]
+
+
 def _store_sig(store):
     """بصمة المخزن — بتتغير مع أي حفظ، فالليستات بتتبني تاني لما الداتا تتغير بس."""
     try:
         if not store.enabled():
             return ""
-        doc = store.read()
-        return hashlib.sha256(json.dumps(doc, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:20]
+        return _store_doc_sig(store.repo, store.path, store.branch, store.token)
     except Exception:
         return "err-%d" % int(time.time() * 1000)
 
@@ -6696,9 +6848,10 @@ def _course_chunks(d):
         for x in (_m.get("processing_specs") or []):
             def _r(v):
                 return ("%s – %s" % (txt(v[0]), txt(v[1]))) if isinstance(v, list) and len(v) == 2 else txt(v)
-            out.append({"t": "تشغيل خامة %s: كثافة نوعية %s، تجفيف %s، حرارة قالب %s °F، حرارة مصهور %s °F، انكماش %s." % (
+            out.append({"t": "تشغيل خامة %s: كثافة نوعية %s، تجفيف %s، حرارة قالب %s °C، حرارة مصهور %s °C، انكماش %s." % (
                 txt(x.get("name_ar")), txt(x.get("specific_gravity")), txt(x.get("drying_c")),
-                _r(x.get("mold_temp_f")), _r(x.get("melt_temp_f")), txt(x.get("shrinkage")))})
+                _f2c_range(x.get("mold_temp_f")), _f2c_range(x.get("melt_temp_f")),
+                txt(x.get("shrinkage")))})
         for x in (_m.get("additives") or []):
             out.append({"t": "إضافة %s: الغرض %s، الجرعة %s، أثرها %s، خطر عيوب %s." % (
                 txt(x.get("nameAr")), txt(x.get("purposeAr")), txt(x.get("typicalDosage")),
@@ -8116,6 +8269,10 @@ class Store:
             _store_read.clear()
         except Exception:
             pass
+        try:
+            _store_doc_sig.clear()
+        except Exception:
+            pass
 
     def save(self, mutate, tries=3):
         """حفظ آمن: قراءة جديدة (مش كاش) + تعديل + كتابة.
@@ -8864,7 +9021,7 @@ def _filter_hidden(out, hid):
 def apply_store(data, store):
     """يضيف الاسطمبات وإعدادات التشغيل المحفوظة من الموبايل على داتا الملفات."""
     if not store.enabled():
-        return data
+        return dict(data)          # نسخة: الكاش المشترك ما يتعدلش
     doc = safe_doc(store.read())
     molds, setups = doc.get("molds") or [], doc.get("setups") or []
     mats = doc.get("materials") or []
@@ -8874,7 +9031,7 @@ def apply_store(data, store):
     _hid = [x for x in (doc.get(HIDDEN_KEY) or []) if isinstance(x, dict)]
     if not molds and not setups and not mats and not spec_rows and not new_parts:
         if not _del_sigs and not _hid:
-            return data
+            return dict(data)      # نسخة: الكاش المشترك ما يتعدلش
         out = dict(data)
         out["setups"] = [r for r in (data.get("setups") or []) if setup_sig(r) not in _del_sigs]
         return _filter_hidden(out, _hid)
@@ -12835,6 +12992,173 @@ def pdf_page_png(path, size=0, mtime=0, page=1, dpi=110):
         return None
 
 
+@st.cache_data(show_spinner=False)
+def pdf_page_b64(path, size=0, mtime=0, page=1, dpi=110):
+    """صفحة PDF جاهزة كـbase64 — الترميز بيحصل مرة واحدة لكل صفحة."""
+    png = pdf_page_png(path, size, mtime, page, dpi)
+    if not png:
+        return None
+    return base64.b64encode(png).decode("ascii")
+
+
+# ---------------------------------------------- عارض ملء الشاشة (ملفات وصور)
+def _fs_pdf_move(pk, n, step):
+    try:
+        i = int(st.session_state.get(pk) or 1)
+    except Exception:
+        i = 1
+    st.session_state[pk] = max(1, min(int(n), i + int(step)))
+
+
+def _fs_zoom_set(zk, delta):
+    try:
+        z = int(st.session_state.get(zk) or 100)
+    except Exception:
+        z = 100
+    z = 100 if int(delta) == 0 else z + int(delta)
+    st.session_state[zk] = max(50, min(300, z))
+
+
+@st.cache_data(show_spinner=False)
+def _fs_local_uri(path):
+    """صورة من الديسك كـdata URI عشان تتعرض في العارض المكبر."""
+    try:
+        with open(path, "rb") as fh:
+            raw = fh.read()
+        ext = os.path.splitext(str(path))[1].lower()
+        mime = ("image/png" if ext == ".png" else
+                "image/webp" if ext == ".webp" else
+                "image/gif" if ext == ".gif" else "image/jpeg")
+        return "data:%s;base64,%s" % (mime, base64.b64encode(raw).decode("ascii"))
+    except Exception:
+        return ""
+
+
+def fs_open(items, i=0, title="", key=""):
+    items = [str(x) for x in (items or []) if x]
+    if not items:
+        return
+    st.session_state["fs_view"] = {"items": items, "i": int(i or 0), "zoom": 100,
+                                   "title": title or "", "key": key or ""}
+
+
+def fs_close():
+    st.session_state.pop("fs_view", None)
+
+
+def _fs_img_move(n, step):
+    v = dict(st.session_state.get("fs_view") or {})
+    if not v:
+        return
+    v["i"] = (int(v.get("i") or 0) + int(step)) % max(1, int(n))
+    st.session_state["fs_view"] = v
+
+
+def _fs_img_zoom(delta):
+    v = dict(st.session_state.get("fs_view") or {})
+    if not v:
+        return
+    z = int(v.get("zoom") or 100)
+    z = 100 if int(delta) == 0 else z + int(delta)
+    v["zoom"] = max(50, min(300, z))
+    st.session_state["fs_view"] = v
+
+
+def fs_button(items, key, title="", label="⛶ عرض ملء الشاشة", i=0):
+    """زرار صغير يفتح الصور دي في العارض اللي بيملا الشاشة."""
+    items = [str(x) for x in (items or []) if x]
+    if not items:
+        return
+    st.button(label, key="fsb_" + key, on_click=fs_open, args=(items, int(i), title, key))
+
+
+def fs_image_overlay(key):
+    """العارض المكبر — بيتعرض بس للجروب اللي اتفتح، وفيه تكبير/تصغير وتنقّل بين الصور."""
+    v = st.session_state.get("fs_view")
+    if not isinstance(v, dict) or str(v.get("key") or "") != key:
+        return
+    items = v.get("items") or []
+    if not items:
+        return
+    n = len(items)
+    i = max(0, min(n - 1, int(v.get("i") or 0)))
+    z = max(50, min(300, int(v.get("zoom") or 100)))
+    src = str(items[i])
+    _uri = src if (re.match(r"^https?://", src) or src.startswith("data:")) else _fs_local_uri(src)
+    _ar = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+    if _uri:
+        _body = '<img src="%s" style="--z:%.2f" alt="صورة %d">' % (
+            _uri.replace('"', "&quot;"), z / 100.0, i + 1)
+    else:
+        _body = '<div class="fsmsg">الصورة مش موجودة على السيرفر.</div>'
+    _cnt = ("صورة %s من %s" % (str(i + 1).translate(_ar), str(n).translate(_ar))) if n > 1 else "صورة"
+    st.markdown('<style>[data-testid="stHeader"]{display:none!important}</style>'
+                '<div class="fsov"><div class="fshead"><span class="fscount">%s</span></div>%s</div>'
+                % (_cnt, _body), unsafe_allow_html=True)
+    _k = re.sub(r"\W+", "_", key)
+    with st.container(key="fstools_" + _k):
+        c1, c2, c3, c4, c5 = st.columns([1, 1, 1, 1, 1])
+        with c1:
+            st.button("‹", key="fsi_prev_" + _k, width="stretch", disabled=(n < 2),
+                      on_click=_fs_img_move, args=(n, -1))
+        with c2:
+            st.button("−", key="fsi_zo_" + _k, width="stretch", on_click=_fs_img_zoom, args=(-25,))
+        with c3:
+            st.button("%d%%" % z, key="fsi_zr_" + _k, width="stretch", on_click=_fs_img_zoom, args=(0,))
+        with c4:
+            st.button("+", key="fsi_zi_" + _k, width="stretch", on_click=_fs_img_zoom, args=(25,))
+        with c5:
+            st.button("›", key="fsi_next_" + _k, width="stretch", disabled=(n < 2),
+                      on_click=_fs_img_move, args=(n, 1))
+    if st.button("✕ قفل الشاشة الكاملة", key="fs_close_" + _k, width="stretch"):
+        fs_close()
+        st.rerun()
+
+
+def _pdf_full(f, n, k):
+    """ملء الشاشة لملف PDF: صفحة واحدة كبيرة، تكبير/تصغير، وسهم تنقّل بين الصفحات."""
+    pk, zk = "pdf_fsp_" + k, "pdf_fsz_" + k
+    try:
+        i = int(st.session_state.get(pk) or 1)
+    except Exception:
+        i = 1
+    i = max(1, min(int(n), i))
+    try:
+        z = int(st.session_state.get(zk) or 100)
+    except Exception:
+        z = 100
+    z = max(50, min(300, z))
+    _ar = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+    b64 = pdf_page_b64(f["path"], f.get("size", 0), f.get("mtime", 0), i)
+    _img = ('<img src="data:image/png;base64,%s" style="--z:%.2f" alt="صفحة %d">' % (b64, z / 100.0, i)
+            if b64 else '<div class="fsmsg">صفحة %d مش راضية تترسم.</div>' % i)
+    st.markdown('<style>[data-testid="stHeader"]{display:none!important}</style>'
+                '<div class="fsov"><div class="fshead"><span class="fscount">صفحة %s من %s</span></div>'
+                '%s</div>' % (str(i).translate(_ar), str(n).translate(_ar), _img),
+                unsafe_allow_html=True)
+    with st.container(key="fstools_" + k):
+        c1, c2, c3, c4, c5 = st.columns([1, 1, 1, 1, 1])
+        with c1:
+            st.button("‹", key="fs_pdf_prev_" + k, width="stretch", disabled=(i <= 1),
+                      on_click=_fs_pdf_move, args=(pk, n, -1))
+        with c2:
+            st.button("−", key="fs_pdf_zo_" + k, width="stretch", on_click=_fs_zoom_set, args=(zk, -25))
+        with c3:
+            st.button("%d%%" % z, key="fs_pdf_zr_" + k, width="stretch", on_click=_fs_zoom_set, args=(zk, 0))
+        with c4:
+            st.button("+", key="fs_pdf_zi_" + k, width="stretch", on_click=_fs_zoom_set, args=(zk, 25))
+        with c5:
+            st.button("›", key="fs_pdf_next_" + k, width="stretch", disabled=(i >= n),
+                      on_click=_fs_pdf_move, args=(pk, n, 1))
+    if st.button("✕ قفل الشاشة الكاملة", key="pdf_fs_close_" + k, width="stretch"):
+        st.session_state["pdf_fs"] = ""
+        try:
+            st.query_params.pop("pdf_fs", None)
+        except Exception:
+            pass
+        st.rerun()
+
+
 def pdf_pages_view(f):
     """عرض PDF بالتمرير: الصفحات تحت بعض في صندوق بيتزحلق (ماوس أو صباع)،
     سهم صغير على اليمين بينقّل للي بعدها، وأيقونة صغيرة تحت على اليمين للشاشة الكاملة."""
@@ -12846,6 +13170,9 @@ def pdf_pages_view(f):
         return
     k = code_key(f["name"])[:14]
     full = str(st.session_state.get("pdf_fs") or "") == k
+    if full:
+        _pdf_full(f, n, k)
+        return
     # كم صفحة نعرض دلوقتي؟ ٦ في الأول وبيزيدوا بزر — عشان الملف الكبير ما يبطّلش الموبايل
     more_key = "pdfmore_" + k
     shown = int(st.session_state.get(more_key) or 0) or min(n, 6)
@@ -12856,12 +13183,11 @@ def pdf_pages_view(f):
     parts = []
     parts.append('<div class="pdfsc%s" id="pdfsc_%s">' % (" full" if full else "", k))
     for i in range(1, shown + 1):
-        png = pdf_page_png(f["path"], size, mtime, i)
-        if not png:
+        b64 = pdf_page_b64(f["path"], size, mtime, i)
+        if not b64:
             parts.append('<div class="pdfpg" id="pg_%s_%d"><div class="info">صفحة %d مش راضية تترسم.</div></div>'
                          % (k, i, i))
             continue
-        b64 = base64.b64encode(png).decode("ascii")
         _arrow = ('<a class="pdfarrow" target="_self" href="#pg_%s_%d" title="الصفحة اللي بعدها">▼</a>'
                   % (k, i + 1)) if i < shown else ""
         parts.append('<div class="pdfpg" id="pg_%s_%d">'
@@ -12918,6 +13244,9 @@ def render_doc_file(f):
             for i, pp in enumerate(imgs, 1):
                 st.caption("صفحة %d" % i)
                 st.image(pp, width="stretch")
+            _fs_key = "docimg_" + code_key(f.get("name", ""))
+            fs_button(imgs, _fs_key, title=disp_name(f.get("name", "")))
+            fs_image_overlay(_fs_key)
             return
         st.markdown('<div class="info">الملف مفيهوش نص مقروء — ممكن يكون صور بس.</div>',
                     unsafe_allow_html=True)
@@ -14586,17 +14915,65 @@ def _course_index_impl(d):
     return out
 
 
+def _f2c_val(v):
+    """فهرنهايت → مئوي. بيرجع None لو القيمة مش رقم."""
+    try:
+        return (float(str(v).strip()) - 32.0) * 5.0 / 9.0
+    except Exception:
+        return None
+
+
+def _f2c_range(v):
+    """حرارة أو مدى حرارة بالفهرنهايت → نص مئوي جاهز للعرض."""
+    if isinstance(v, list) and len(v) == 2:
+        a, b = _f2c_val(v[0]), _f2c_val(v[1])
+        if a is None or b is None:
+            return ""
+        return "%d – %d" % (int(round(a)), int(round(b)))
+    c = _f2c_val(v)
+    return ("%d" % int(round(c))) if c is not None else ""
+
+
+_F2C_RE_RANGE = re.compile(r"(-?\d+(?:\.\d+)?)\s*[–\-]\s*(-?\d+(?:\.\d+)?)\s*°?\s*F\b")
+_F2C_RE_ONE = re.compile(r"(-?\d+(?:\.\d+)?)\s*°?\s*F\b")
+
+
+def _f2c_text(s):
+    """أي حرارة مكتوبة بالفهرنهايت جوه نص بتتحول لمئوي: 180°F ← 82°C، و180–220°F ← 82–104°C."""
+    if not isinstance(s, str) or "F" not in s:
+        return s
+
+    def _rng(m):
+        a, b = _f2c_val(m.group(1)), _f2c_val(m.group(2))
+        if a is None or b is None:
+            return m.group(0)
+        return "%d – %d°C" % (int(round(a)), int(round(b)))
+
+    def _one(m):
+        c = _f2c_val(m.group(1))
+        if c is None:
+            return m.group(0)
+        return "%d°C" % int(round(c))
+
+    try:
+        s = _F2C_RE_RANGE.sub(_rng, s)
+        s = _F2C_RE_ONE.sub(_one, s)
+    except Exception:
+        return s
+    return s
+
+
 def _crs_ul(items):
     if isinstance(items, str):
         items = [items]
     items = [x for x in (items or []) if txt(x)]
     if not items:
         return ""
-    return '<ul class="crsul">%s</ul>' % "".join("<li>%s</li>" % esc(x) for x in items)
+    return '<ul class="crsul">%s</ul>' % "".join("<li>%s</li>" % esc(_f2c_text(x)) for x in items)
 
 
 def _crs_kv(pairs):
-    rows = "".join('<tr><th>%s</th><td>%s</td></tr>' % (esc(k), esc(v))
+    rows = "".join('<tr><th>%s</th><td>%s</td></tr>' % (esc(k), esc(_f2c_text(v)))
                    for k, v in pairs if txt(v))
     if not rows:
         return ""
@@ -14608,7 +14985,8 @@ def _crs_table(cols, rows, ltr=()):
     body = []
     for r in rows:
         body.append("<tr>%s</tr>" % "".join(
-            ('<td class="num">%s</td>' % esc(v)) if i in ltr else ("<td>%s</td>" % esc(v))
+            ('<td class="num">%s</td>' % esc(_f2c_text(v))) if i in ltr
+            else ("<td>%s</td>" % esc(_f2c_text(v)))
             for i, v in enumerate(r)))
     if not body:
         return ""
@@ -14630,6 +15008,9 @@ def _crs_gallery(imgs):
     if not cells:
         return
     st.markdown('<div class="crsgal">%s</div>' % "".join(cells), unsafe_allow_html=True)
+    _urls = [str(im.get("url") or "") for im in (imgs or []) if str(im.get("url") or "")]
+    fs_button(_urls, "crsgal", title="صور العيب")
+    fs_image_overlay("crsgal")
 
 
 def _course_head(d):
@@ -14652,14 +15033,17 @@ def _course_head(d):
 def _course_tabs(d):
     labels = [l for _k, l in COURSE_TABS]
     keys = [k for k, _l in COURSE_TABS]
-    cur = labels[0]
+    cur = None
     try:
-        cur = st.segmented_control("أقسام الكورس", labels, default=labels[0], key="crs_tab",
-                                   label_visibility="collapsed") or labels[0]
+        cur = st.segmented_control("أقسام الكورس", labels, default=None, key="crs_tab",
+                                   label_visibility="collapsed")
     except Exception:
-        cur = labels[0]
+        cur = None
     if cur not in labels:
-        cur = labels[0]
+        # مفيش قسم مفتوح من الأول — الصفحة تفضل خفيفة لحد ما هو يختار
+        st.markdown('<div class="info">اختار قسم من فوق عشان يفتح محتواه.</div>',
+                    unsafe_allow_html=True)
+        return
     tab = keys[labels.index(cur)]
     try:
         if tab == "defects":
@@ -14693,6 +15077,7 @@ def _crs_ref_boards(boards, title="لوحات مرجعية"):
     """لوحات المرجع (صور من الكورس الأصلي) — بعنوانها ووصفها."""
     if not boards:
         return
+    _board_urls = []
     st.markdown('<div class="sec">%s (%d)</div>' % (esc(title), len(boards)), unsafe_allow_html=True)
     for b in boards:
         _u = str(b.get("src") or b.get("url") or "")
@@ -14702,10 +15087,13 @@ def _crs_ref_boards(boards, title="لوحات مرجعية"):
                     % (esc(_t), ('<div class="lsub">%s</div>' % esc(_sub)) if _sub else ""),
                     unsafe_allow_html=True)
         if _u.startswith("http"):
+            _board_urls.append(_u)
             st.markdown('<div class="crsgal"><figure class="crsfig"><img src="%s" loading="lazy" '
                         'alt="%s" onerror="this.parentNode.style.display=\'none\'"></figure></div>'
                         % (html.escape(_u, quote=True), html.escape(_t or "لوحة", quote=True)),
                         unsafe_allow_html=True)
+    fs_button(_board_urls, "crsboards", title=title)
+    fs_image_overlay("crsboards")
 
 
 def _crs_diag_matrix(d):
@@ -15076,8 +15464,10 @@ def _crs_materials(d):
                     % (esc(x.get("name_ar")), _crs_pairs([
                         ("الكثافة النوعية", x.get("specific_gravity")),
                         ("التجفيف", x.get("drying_c")),
-                        ("حرارة القالب", ("%s °F" % _rng(x.get("mold_temp_f"))) if _rng(x.get("mold_temp_f")) else ""),
-                        ("حرارة المصهور", ("%s °F" % _rng(x.get("melt_temp_f"))) if _rng(x.get("melt_temp_f")) else ""),
+                        ("حرارة القالب", ("%s °C" % _f2c_range(x.get("mold_temp_f")))
+                         if _f2c_range(x.get("mold_temp_f")) else ""),
+                        ("حرارة المصهور", ("%s °C" % _f2c_range(x.get("melt_temp_f")))
+                         if _f2c_range(x.get("melt_temp_f")) else ""),
                         ("الانكماش", x.get("shrinkage")),
                     ])), unsafe_allow_html=True)
     fams = m.get("polymer_families") or []
@@ -17829,10 +18219,28 @@ def home_map_bytes():
         return None
 
 
+@st.cache_data(show_spinner=False)
+def _map_thumb_b64(width=192):
+    """نسخة مصغّرة من خريطة المصنع للعرض الصغير (96px ×2 للشاشات الدقيقة).
+    الصورة الأصلية بتتبعت كاملة لما حد يفتحها بس."""
+    try:
+        raw = base64.b64decode(HOME_MAP_B64)
+        im = Image.open(BytesIO(raw))
+        if im.width <= width:
+            return HOME_MAP_B64
+        im = im.convert("RGB").resize((width, max(1, int(im.height * width / im.width))),
+                                      resample=Image.BILINEAR)
+        buf = BytesIO()
+        im.save(buf, format="JPEG", quality=90)
+        return base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception:
+        return HOME_MAP_B64
+
+
 def home_map_thumb_html():
     """الصورة المصغّرة جنب العنوان — بتفتح الصورة الكاملة."""
     return ('<a class="mapthumb" href="?p=home&map=1" target="_self" title="خريطة المصنع — دوس تشوفها كبيرة">'
-            '<img src="data:image/jpeg;base64,%s" alt="خريطة المصنع"></a>' % HOME_MAP_B64)
+            '<img src="data:image/jpeg;base64,%s" alt="خريطة المصنع"></a>' % _map_thumb_b64())
 
 
 def page_head(title, desc="", thumb=""):
@@ -18085,6 +18493,17 @@ def main():
     except Exception:
         pass
 
+    # لو اتنقل لصفحة تانية والعارض المكبر مفتوح، بيتقفل مع النقلة
+    try:
+        _r0 = st.session_state.get("rec") or {}
+        _ctx = (st.session_state.get("page") or "", st.session_state.get("sec") or "",
+                str(_r0.get("kind") or ""), str(_r0.get("key") or ""),
+                str(st.session_state.get("m_path") or ""))
+        if st.session_state.get("_fs_ctx") != _ctx:
+            st.session_state["_fs_ctx"] = _ctx
+            st.session_state.pop("fs_view", None)
+    except Exception:
+        pass
     store = get_store()
     if not st.session_state.get("_tds_mig_done"):
         try:
@@ -18139,6 +18558,10 @@ def main():
             pass
         try:
             _perf_memo().clear()
+        except Exception:
+            pass
+        try:
+            _data_memo().clear()
         except Exception:
             pass
         for _k in ("ask_models", "ask_list_diag", "ask_model_ok", "_orph_list", "ask_diag_res"):
