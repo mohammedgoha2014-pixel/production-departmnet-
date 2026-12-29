@@ -3822,6 +3822,12 @@ def build_data():
         "superseded": {},
     }
     _dup_priority(data)   # قاعدة التكرار: المعتمد الأول، وبعده الأجدد
+    # الإعدادات اللي اتشالت من التطبيق: ما ترجعش في البناء حتى لو لسه في ملف الإكسل
+    _tsigs = tombstone_sigs()
+    if _tsigs:
+        _before_n = len(data.get("setups") or [])
+        data["setups"] = [r for r in (data.get("setups") or []) if setup_sig(r) not in _tsigs]
+        _log("محذوفات        %d إعداد متحذوف اتشال من البناء" % (_before_n - len(data["setups"])))
     _log("تكرار              %d سجل قديم متشال من العدّ" % sum(len(v) for v in (data.get("superseded") or {}).values()))
     _atomic_write(DATA_PATH, json.dumps(data, ensure_ascii=False, indent=1))
     _clean_sop_dirs(data)
@@ -9738,13 +9744,18 @@ def _filter_hidden(out, hid):
 def apply_store(data, store):
     """يضيف الاسطمبات وإعدادات التشغيل المحفوظة من الموبايل على داتا الملفات."""
     if not store.enabled():
-        return dict(data)          # نسخة: الكاش المشترك ما يتعدلش
+        out = dict(data)           # نسخة: الكاش المشترك ما يتعدلش
+        _loc = {str(e.get("sig")) for e in _ds_entries() if e.get("sig")}
+        if _loc and out.get("setups"):
+            out["setups"] = [r for r in out["setups"] if setup_sig(r) not in _loc]
+        return out
     doc = safe_doc(store.read())
     molds, setups = doc.get("molds") or [], doc.get("setups") or []
     mats = doc.get("materials") or []
     spec_rows = doc.get("mold_specs") or []
     new_parts = doc.get("new_parts") or []
     _del_sigs = {d.get("sig") for d in (doc.get(DELETED_KEY) or []) if isinstance(d, dict) and d.get("sig")}
+    _del_sigs |= {str(e.get("sig")) for e in _ds_entries() if e.get("sig")}
     _hid = [x for x in (doc.get(HIDDEN_KEY) or []) if isinstance(x, dict)]
     if (not molds and not setups and not mats and not spec_rows and not new_parts
             and not (doc.get("approvals") or [])):
@@ -9889,6 +9900,131 @@ def apply_store(data, store):
 
 
 DELETED_KEY = "deleted_setups"
+DS_FILE = "deleted_setups.json"
+
+
+def ds_store():
+    """مخزن الإعدادات المحذوفة — ملف JSON صغير في الريبو، منفصل عن app_store.json."""
+    _s = Store()
+    _s.path = DS_FILE
+    return _s
+
+
+def _ds_local():
+    """نسخة الملف اللي جنب app.py — بتروح مع الريبو، فبتتقرا من غير توكن."""
+    try:
+        with open(os.path.join(BASE, DS_FILE), encoding="utf-8") as _f:
+            d = json.load(_f)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _ds_entries():
+    """المحذوفات المسجلة في الملف المحلي (بيوصل مع الريبو)."""
+    out, seen = [], set()
+    for e in (_ds_local().get("deleted") or []):
+        if not isinstance(e, dict):
+            continue
+        _sg = str(e.get("sig") or "")
+        if not _sg or _sg in seen:
+            continue
+        seen.add(_sg)
+        out.append(e)
+    return out
+
+
+def tombstone_sigs(store=None):
+    """بصمات الإعدادات اللي اتشالت — من deleted_setups.json، ومعاها أي سطور قديمة
+    كانت متسجلة في app_store.json (توافق مع اللي اتحذف قبل كده)."""
+    sigs = {str(e.get("sig")) for e in _ds_entries() if e.get("sig")}
+    try:
+        doc = (store or get_store()).read() or {}
+    except Exception:
+        doc = {}
+    for e in (doc.get(DELETED_KEY) or []):
+        if isinstance(e, dict) and e.get("sig"):
+            sigs.add(str(e.get("sig")))
+    return sigs
+
+
+def drop_tombstoned(data):
+    """يشيل من الداتا أي إعداد متحذوف (بصمته في الـtombstones)."""
+    try:
+        sigs = tombstone_sigs()
+    except Exception:
+        return data
+    if not sigs or not isinstance(data, dict) or not data.get("setups"):
+        return data
+    out = dict(data)
+    out["setups"] = [r for r in (data.get("setups") or []) if setup_sig(r) not in sigs]
+    return out
+
+
+def ds_add(entry, store=None):
+    """يسجل إعداد متحذوف في deleted_setups.json. بيرجع (نجح, رسالة)."""
+    entry = dict(entry or {})
+    if not entry.get("sig"):
+        return False, "مفيش بصمة للإعداد — المسح مش اتحفظ."
+    _s = ds_store()
+    if _s.enabled():
+        def _mut(doc):
+            doc = doc if isinstance(doc, dict) else {}
+            rows = [x for x in (doc.get("deleted") or []) if isinstance(x, dict)]
+            if any(str(x.get("sig")) == str(entry["sig"]) for x in rows):
+                return doc
+            rows.append(entry)
+            doc["deleted"] = rows
+            return doc
+
+        ok, err, _res = _s.save(_mut)
+        if ok:
+            return True, ""
+        return False, err or "الحفظ في الريبو فشل"
+    try:
+        doc = _ds_local()
+        rows = [x for x in (doc.get("deleted") or []) if isinstance(x, dict)]
+        if not any(str(x.get("sig")) == str(entry["sig"]) for x in rows):
+            rows.append(entry)
+        doc["deleted"] = rows
+        _atomic_write(os.path.join(BASE, DS_FILE), json.dumps(doc, ensure_ascii=False, indent=1))
+        return True, ""
+    except Exception as _e:
+        return False, type(_e).__name__
+
+
+def ds_remove(sig, store=None):
+    """يشيل الـtombstone (رجوع الإعداد). بيرجع (نجح, رسالة)."""
+    sig = str(sig or "")
+    if not sig:
+        return False, "مفيش بصمة."
+    ok, err = True, ""
+    _s = ds_store()
+    if _s.enabled():
+        def _mut(doc):
+            doc = doc if isinstance(doc, dict) else {}
+            doc["deleted"] = [x for x in (doc.get("deleted") or [])
+                              if isinstance(x, dict) and str(x.get("sig")) != sig]
+            return doc
+
+        ok, err, _res = _s.save(_mut)
+    try:
+        doc = _ds_local()
+        rows = [x for x in (doc.get("deleted") or []) if isinstance(x, dict)]
+        kept = [x for x in rows if str(x.get("sig")) != sig]
+        if len(kept) != len(rows):
+            doc["deleted"] = kept
+            _atomic_write(os.path.join(BASE, DS_FILE), json.dumps(doc, ensure_ascii=False, indent=1))
+    except Exception:
+        pass
+    # توافق: لو كان متسجل في app_store.json كمان
+    try:
+        _st = store or get_store()
+        if _st.enabled():
+            _st.remove(DELETED_KEY, "sig", sig)
+    except Exception:
+        pass
+    return ok, err
 
 
 def setup_sig(s):
@@ -9901,12 +10037,35 @@ def setup_sig(s):
 
 
 def deleted_setups(store=None):
-    """قايمة الإعدادات المحذوفة من التطبيق (الملفات ما بتتلمسش)."""
+    """قايمة الإعدادات المحذوفة: deleted_setups.json + أي سطور قديمة في app_store.json.
+    (الملفات الأصلية ما بتتلمسش — دي سجلات إخفاء بس.)"""
+    rows = _ds_entries()
+    seen = {str(x.get("sig")) for x in rows}
     try:
         doc = safe_doc((store or get_store()).read())
     except Exception:
-        return []
-    return [d for d in (doc.get(DELETED_KEY) or []) if isinstance(d, dict) and d.get("sig")]
+        doc = {}
+    for d in (doc.get(DELETED_KEY) or []):
+        if isinstance(d, dict) and d.get("sig") and str(d.get("sig")) not in seen:
+            rows.append(d)
+            seen.add(str(d.get("sig")))
+    return rows
+
+
+def _share_check_data():
+    """الإعدادات من ملف الداتا + من المخزن — عشان الحماية من مسح صورة مستخدمة في إعداد تاني
+    تشوف الاتنين مهما كان اللي بيتعرض دلوقتي."""
+    setups = []
+    try:
+        with open(DATA_PATH, encoding="utf-8") as _f:
+            setups.extend((json.load(_f) or {}).get("setups") or [])
+    except Exception:
+        pass
+    try:
+        setups.extend((get_store().read() or {}).get("setups") or [])
+    except Exception:
+        pass
+    return {"setups": setups}
 
 
 def _images_shared_elsewhere(data, sid, paths):
@@ -9950,7 +10109,7 @@ def setup_soft_delete_block(s, sid, where=""):
                  "product_id": txt(s.get("product_id")), "date": txt(s.get("date")),
                  "status": txt(s.get("status")) or txt(s.get("status_norm")),
                  "deleted_at": datetime.now().strftime("%d/%m/%Y %H:%M"), "deleted_by": "محمد"}
-        ok, err = get_store().add(DELETED_KEY, entry)
+        ok, err = ds_add(entry)
         if not ok:
             st.error("المسح مش اتحفظ: %s" % err)
             return
@@ -10000,7 +10159,7 @@ def render_deleted(data, links):
         if not _can_restore:
             st.caption("الرجوع محتاج كلمة سر المسؤول.")
         elif st.button("رجّعه زي الأول", key="restore_%d_%s" % (_i, str(d.get("sig", ""))[:12]), width="stretch"):
-            ok, err = store.remove(DELETED_KEY, "sig", d.get("sig"))
+            ok, err = ds_remove(d.get("sig"), store)
             if not ok:
                 st.error("الرجوع مش اتم: %s" % err)
             else:
@@ -10183,6 +10342,19 @@ def entry_images():
                         "comment": _s(st.session_state.get("e_run_note_%d" % i))[:300],
                         "data": f.getvalue()})
     return out
+
+
+def photo_gap_counts(saved_images, new_images):
+    """عدّ صور الإعداد: معايير القبول (4) وSOP التشغيل (6).
+    في وضع التحديث بنعدّ صور السجل المحفوظ + الصور الجديدة اللي اتاختارت دلوقتي،
+    وإلا كان الحفظ بيترفض لمجرد إن الفني مش بيرفع الصور تاني عند التحديث."""
+    def _n(rows, pref):
+        return sum(1 for x in (rows or []) if str((x or {}).get("slot", "")).startswith(pref))
+
+    acc_old, sop_old = _n(saved_images, "acc_"), _n(saved_images, "run_")
+    acc_new, sop_new = _n(new_images, "acc_"), _n(new_images, "run_")
+    return {"acc": acc_old + acc_new, "sop": sop_old + sop_new,
+            "acc_old": acc_old, "acc_new": acc_new, "sop_old": sop_old, "sop_new": sop_new}
 
 
 def _git_blob_sha(data):
@@ -12487,14 +12659,17 @@ def render_entry(data, links, store):
         if _mat_code and code_key(_mat_code) not in links["resins_by_code"]:
             errs.append("الخامة %s مش مسجلة في شيت الخامات — سجلها الأول." % _mat_code)
         _imgs = entry_images()
-        _acc_n = sum(1 for x in _imgs if str(x.get("slot", "")).startswith("acc_"))
-        _sop_n = sum(1 for x in _imgs if str(x.get("slot", "")).startswith("run_"))
-        if _acc_n < 4:
-            errs.append("صور «معايير قبول الجودة للمنتج» لازم 4 على الأقل — انت رافع %d، ناقص %d."
-                        % (_acc_n, 4 - _acc_n))
-        if _sop_n < 6:
-            errs.append("صور «SOP للتشغيل» لازم 6 على الأقل — انت رافع %d، ناقص %d."
-                        % (_sop_n, 6 - _sop_n))
+        # وضع التحديث: صور السجل المحفوظ بتتحسب مع الجديدة (نفس اللي free_slots بيدمجه بعدين)
+        _saved_imgs = (_same[0].get("images") or []) if (_mode == "update" and _same) else []
+        _cnt = photo_gap_counts(_saved_imgs, _imgs)
+        if _cnt["acc"] < 4:
+            errs.append("صور «معايير قبول الجودة للمنتج» لازم 4 على الأقل — موجود %d "
+                        "(%d في السجل المحفوظ + %d جديدة)، ناقص %d."
+                        % (_cnt["acc"], _cnt["acc_old"], _cnt["acc_new"], 4 - _cnt["acc"]))
+        if _cnt["sop"] < 6:
+            errs.append("صور «SOP للتشغيل» لازم 6 على الأقل — موجود %d "
+                        "(%d في السجل المحفوظ + %d جديدة)، ناقص %d."
+                        % (_cnt["sop"], _cnt["sop_old"], _cnt["sop_new"], 6 - _cnt["sop"]))
         if errs:
             for e in errs:
                 st.error(e)
@@ -13019,19 +13194,23 @@ def _del_setup(store, s):
             ok, err = _store_remove(store, "setups", "setup_id", sid)
             if not ok:
                 return False, "المسح مش اتحفظ: %s" % err
-            if not _dimg:
-                return True, "الإعداد %s اتمسح." % sid
-            _iok, _ierr = repo_delete_paths(store, _dimg, "app: حذف إعداد %s وصوره (%d صورة)" % (sid, len(_dimg)))
+            # صورة مستخدمة في إعداد تاني ما تتمسحش مع الإعداد ده (نفس حماية صفحة الإعداد)
+            _shared = _images_shared_elsewhere(_share_check_data(), sid, _dimg)
+            _del = [p for p in _dimg if p not in _shared]
+            _keep_msg = (" سيبت %d صورة لأنها مستخدمة في إعداد تاني." % len(_shared)) if _shared else ""
+            if not _del:
+                return True, "الإعداد %s اتمسح.%s" % (sid, _keep_msg)
+            _iok, _ierr = repo_delete_paths(store, _del, "app: حذف إعداد %s وصوره (%d صورة)" % (sid, len(_del)))
             if _iok:
-                return True, "الإعداد %s اتمسح وصوره %d اتمسحت." % (sid, len(_dimg))
-            return True, ("الإعداد %s اتمسح، بس صوره (%d) لسه في الريبو: %s — نضّفها من «الصور غير المستخدمة»."
-                          % (sid, len(_dimg), _ierr))
+                return True, "الإعداد %s اتمسح وصوره %d اتمسحت.%s" % (sid, len(_del), _keep_msg)
+            return True, ("الإعداد %s اتمسح، بس صوره (%d) لسه في الريبو: %s — نضّفها من «الصور غير المستخدمة».%s"
+                          % (sid, len(_del), _ierr, _keep_msg))
         entry = {"sig": setup_sig(s), "setup_id": sid, "source": s.get("source", ""),
                  "machine_id": txt(s.get("machine_id")), "mold_id": txt(s.get("mold_id")),
                  "product_id": txt(s.get("product_id")), "date": txt(s.get("date")),
                  "status": txt(s.get("status")) or txt(s.get("status_norm")),
                  "deleted_at": datetime.now().strftime("%d/%m/%Y %H:%M"), "deleted_by": "محمد"}
-        ok, err = store.add(DELETED_KEY, entry)
+        ok, err = ds_add(entry)
         if not ok:
             return False, "المسح مش اتحفظ: %s" % err
         _approvals_drop(store, sid)
@@ -20003,7 +20182,8 @@ def main():
     else:
         data = empty_data()
     _ssig = _store_sig(store)
-    data = _memo_get("apply", (_quick_sig(data), _ssig), lambda: _dup_priority(apply_store(data, store)))
+    data = _memo_get("apply", (_quick_sig(data), _ssig),
+                     lambda: _dup_priority(drop_tombstoned(apply_store(data, store))))
     store_warn()
     _on_home = ((not st.session_state.get("page")) and (not st.session_state.get("rec"))
                 and ((st.session_state.get("sec") or "بحث") == "بحث")
