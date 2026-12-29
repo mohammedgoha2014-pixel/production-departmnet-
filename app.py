@@ -697,11 +697,17 @@ st.markdown("""<style>
 [class*="st-key-bnav_btn_admin"] button{padding:4px 0!important}
 }
 /* عنصر المسؤول في شريط التنقل + لوحة الدخول اللي بتفتح فوقه */
+.rolebadge{display:inline-block;margin:2px 0 8px;padding:3px 10px;border-radius:999px;
+  font-size:12px;font-weight:700;border:1px solid var(--bd);color:var(--t2);background:var(--surf)}
+.rolebadge.role-admin{background:var(--accent);border-color:var(--accent);color:#fff}
+.rolebadge.role-editor{background:var(--accent-s);border-color:var(--accent);color:var(--accent)}
+.rolebadge.role-reader{background:var(--surf);color:var(--t3)}
 /* لوحة الدخول: كارت صغير فوق الأيقونة، من غير ما تنقل لصفحة تانية */
 [class*="st-key-admfab_panel"]{position:fixed!important;
   left:max(6px,calc((100% - 22px)/12 - 19px))!important;
   bottom:calc(80px + env(safe-area-inset-bottom))!important;z-index:999981!important;
-  width:238px!important;background:var(--surf)!important;border:1px solid var(--bd)!important;
+  max-height:calc(100vh - 160px)!important;overflow:auto!important;
+  width:252px!important;background:var(--surf)!important;border:1px solid var(--bd)!important;
   border-radius:16px!important;padding:10px 12px 6px!important;
   box-shadow:0 10px 30px rgba(15,32,51,.24)!important}
 [class*="st-key-admfab_panel"] .stButton>button{min-height:38px!important;font-size:13.5px!important}
@@ -2269,6 +2275,35 @@ def _pw_ok(v):
     return False
 
 
+EDITOR_KEY = "_editor_ok"          # جلسة «الدخول كمعدل» (بتفضل لحد ما يرجع قارئ)
+ROLE_LABELS = {"reader": "قارئ", "editor": "معدل", "admin": "مسؤول"}
+
+
+def current_role():
+    """وضع الجلسة الحالي: مسؤول (كلمة سر) / معدل (كود التعديل) / قارئ."""
+    if st.session_state.get("admin_ok"):
+        return "admin"
+    if st.session_state.get(EDITOR_KEY):
+        return "editor"
+    return "reader"
+
+
+def editor_mode():
+    return bool(st.session_state.get(EDITOR_KEY))
+
+
+def set_role(role):
+    """تبديل الوضع: بيمسح التانيين الأول، فمستحيل تبقى مسؤول ومعدل في نفس الوقت."""
+    st.session_state.pop("admin_ok", None)
+    st.session_state.pop(EDITOR_KEY, None)
+    if role == "admin":
+        st.session_state["admin_ok"] = True
+    elif role == "editor":
+        st.session_state[EDITOR_KEY] = True
+    st.session_state["_admfab_open"] = False
+    st.session_state.pop("_admfab_pick", None)
+
+
 def approve_code_set():
     """كود الاعتماد متاح؟ (سر APPROVE_CODE بس)."""
     return _code_set("APPROVE_CODE")
@@ -2311,7 +2346,10 @@ def approval_code_ok(v):
 
 
 def edit_code_ok(v):
-    """صحة كود تعديل الإعداد: سر EDIT_CODE بس."""
+    """صحة كود تعديل الإعداد: سر EDIT_CODE بس.
+    لو الجلسة داخلة «كمعدل»، التعديل مفتوح خلاص من غير ما يكتب الكود كل مرة."""
+    if editor_mode():
+        return True
     return _code_ok("EDIT_CODE", v)
 
 
@@ -8662,29 +8700,76 @@ def admin_login_box():
 
 
 def admin_panel():
-    """لوحة دخول المسؤول: كارت صغير فوق شريط التنقل، بتفتح من عنصر «المسؤول» في الشريط.
-    مفيش أي تنقل لصفحة تانية — كلمة السر بتتكتب هنا."""
-    if not app_password():
+    """«إعدادات المسؤول»: لوحة صغيرة فوق شريط التنقل فيها 3 اختيارات —
+    الدخول كمسؤول (APP_PASSWORD) · الدخول كمعدل (EDIT_CODE) · الرجوع قارئ.
+    الوضع الحالي ظاهر دايمًا في اللوحة وفي اسم عنصر الشريط."""
+    if not st.session_state.get("_admfab_open"):
         return
-    if st.session_state.get("admin_ok") or not st.session_state.get("_admfab_open"):
+    if not (app_password() or edit_code_set()):
         return
+    _role = current_role()
     with st.container(key="admfab_panel"):
-        st.markdown('<div class="rec-title">دخول المسؤول</div>', unsafe_allow_html=True)
-        if try_blocked("pw"):
-            st.error(TRY_BLOCK_MSG)
-        _pw = st.text_input("كلمة السر", type="password", key="admfab_pw",
-                            label_visibility="collapsed", placeholder="كلمة السر")
-        _fc1, _fc2 = st.columns(2)
-        if _fc1.button("دخول", key="admfab_go", width="stretch"):
-            if _pw_ok(_pw):
-                st.session_state["admin_ok"] = True
-                st.session_state["_admfab_open"] = False
-                st.rerun()
+        st.markdown('<div class="rec-title">إعدادات المسؤول</div>', unsafe_allow_html=True)
+        st.markdown('<div class="rolebadge role-%s">الوضع الحالي: %s</div>'
+                    % (_role, ROLE_LABELS[_role]), unsafe_allow_html=True)
+        _pick = st.session_state.get("_admfab_pick")
+        if _pick in ("admin", "editor"):
+            _need = "APP_PASSWORD" if _pick == "admin" else "EDIT_CODE"
+            _have = bool(app_password()) if _pick == "admin" else edit_code_set()
+            st.caption("الدخول كمسؤول بكلمة السر" if _pick == "admin" else "الدخول كمعدل بكود التعديل")
+            if not _have:
+                st.markdown('<div class="warnbox">%s مش متظبط في Secrets — الاختيار ده مقفول '
+                            'لحد ما المسؤول يظبطه.</div>' % _need, unsafe_allow_html=True)
             else:
-                st.error("كلمة السر غلط.")
-        if _fc2.button("إلغاء", key="admfab_cancel", width="stretch"):
-            st.session_state["_admfab_open"] = False
+                if try_blocked("pw" if _pick == "admin" else "code"):
+                    st.error(TRY_BLOCK_MSG)
+                _v = st.text_input("كلمة السر" if _pick == "admin" else "كود التعديل",
+                                   type="password", key="admfab_pw",
+                                   label_visibility="collapsed",
+                                   placeholder="كلمة السر" if _pick == "admin" else "كود التعديل")
+                _b1, _b2 = st.columns(2)
+                if _b1.button("دخول", key="admfab_go", width="stretch"):
+                    _ok = _pw_ok(_v) if _pick == "admin" else _code_ok("EDIT_CODE", _v)
+                    if _ok:
+                        set_role("admin" if _pick == "admin" else "editor")
+                        st.rerun()
+                    else:
+                        st.error("كلمة السر غلط." if _pick == "admin" else "كود التعديل مش صح.")
+                if _b2.button("إلغاء", key="admfab_cancel", width="stretch"):
+                    st.session_state.pop("_admfab_pick", None)
+                    st.rerun()
+            return
+        if st.button("الدخول كمسؤول", key="admfab_sel_admin", width="stretch"):
+            st.session_state["_admfab_pick"] = "admin"
             st.rerun()
+        st.caption("يفتح الاعتماد والحذف وإعدادات المسؤول — بكلمة السر (%s)."
+                   % ("APP_PASSWORD" if app_password() else "APP_PASSWORD مش متظبط"))
+        if st.button("الدخول كمعدل", key="admfab_sel_editor", width="stretch"):
+            st.session_state["_admfab_pick"] = "editor"
+            st.rerun()
+        st.caption("يفتح تسجيل وتعديل الإعدادات بس — بكود التعديل (%s). مش بيفتح اعتماد ولا حذف."
+                   % ("EDIT_CODE" if edit_code_set() else "EDIT_CODE مش متظبط"))
+        if st.button("الرجوع قارئ", key="admfab_sel_reader", width="stretch"):
+            set_role("reader")
+            st.session_state.pop("_admfab_pick", None)
+            st.rerun()
+        st.caption("يقفل كل خانة كتابة ويمسح حالة الدخول (مسؤول ومعدل).")
+        if _role in ("admin", "editor"):
+            if st.button("تعديل البيانات من الاب", key="admfab_edits", width="stretch"):
+                set_role(_role)
+                st.session_state["_admfab_open"] = False
+                st.session_state["page"] = ""
+                st.session_state.pop("m_path", None)
+                st.session_state.pop("rec", None)
+                st.session_state["sec"] = "تعديلات"
+                st.rerun()
+            st.caption("تعديل الخانات فوق الاكسل (بيتحفظ في %s)." % EDITS_NAME)
+        if _role == "admin":
+            if st.button("افتح صفحة الإعدادات", key="admfab_open_settings", width="stretch"):
+                set_role("admin")
+                _set_sec("إعدادات")
+                st.session_state["page"] = ""
+                st.rerun()
 
 
 def _ghp(path):
@@ -20044,21 +20129,18 @@ def _bnav_go(pid):
 
 
 def _bnav_admin():
-    """عنصر المسؤول في الشريط: مقفول → يفتح لوحة كلمة السر. مفتوح → إعدادات المسؤول."""
-    if st.session_state.get("admin_ok"):
-        _set_sec("إعدادات")
-        st.session_state["page"] = ""
-        st.session_state.pop("_admfab_open", None)
-    else:
-        st.session_state["_admfab_open"] = not st.session_state.get("_admfab_open")
+    """عنصر الشريط بيفتح «إعدادات المسؤول» (التلات اختيارات) في أي وضع."""
+    st.session_state["_admfab_open"] = not st.session_state.get("_admfab_open")
+    st.session_state.pop("_admfab_pick", None)
 
 
 def bottom_nav(active=""):
     """شريط سفلي ثابت بأزرار Streamlit (مش لينكات) — التنقل كله جوه نفس الصفحة."""
     _adm = bool(st.session_state.get("admin_ok"))
     _items = list(NAV_ITEMS)
-    if app_password():
-        _items.append(("admin", "إعدادات المسؤول" if _adm else "الدخول كمسؤول", "admin"))
+    if app_password() or edit_code_set():
+        _items.append(("admin", {"admin": "وضع مسؤول", "editor": "وضع معدل",
+                                 "reader": "الدخول كمسؤول"}[current_role()], "admin"))
     _box = st.container(key="bnav_box")
     with _box:
         _cols = st.columns(len(_items))
@@ -20747,6 +20829,234 @@ def migrate_block(store):
                 st.session_state["_mig_plan"] = None
             st.rerun()
 
+# ============================================================ تعديلات الأب فوق الاكسل
+# التعديلات بتتخزن في app_edits.json في الريبو (نفس طريق app_store.json).
+# ملفات الاكسل الأصلية ما بتتلمسش خالص — القراءة بس، والتعديل طبقة فوقها.
+EDITS_NAME = "app_edits.json"
+EDIT_FIELDS = {
+    "machines": ("machine_no", "رقم الماكينة", [("model", "الموديل"), ("place", "المكان"),
+                 ("clamp_ton", "قوة القفل"), ("power_kw", "القدرة"), ("status", "الحالة"),
+                 ("year", "سنة الصنع"), ("serial", "السيريال")]),
+    "molds": ("mold_code", "كود الاسطمبة", [("client", "العميل"), ("heaters", "عدد السخانات"),
+              ("valves", "عدد الفلفات"), ("sensor", "السنسور"), ("nozzle_r", "نوزل R")]),
+    "resins": ("resin_code", "كود الخامة", [("resin_type", "النوع"), ("dry_hours", "ساعات التجفيف"),
+               ("dry_temp", "حرارة التجفيف"), ("scrap_pct", "نسبة الهوالك")]),
+    "parts": ("part_code", "كود المنتج", [("part_name", "اسم الجزء"), ("client", "العميل"),
+              ("mold_code", "كود الاسطمبة"), ("resin_code", "كود الخامة")]),
+}
+EDIT_KIND_LABEL = {"machines": "الماكينات", "molds": "الاسطمبات", "resins": "الخامات",
+                   "parts": "الأجزاء", "sops": "خطوات SOP"}
+
+
+def edits_store(store=None):
+    """مخزن التعديلات: نفس الريبو والتوكن، بس الملف app_edits.json."""
+    try:
+        e = Store()
+        e.path = EDITS_NAME
+        return e
+    except Exception:
+        return store
+
+
+def edit_key(kind, rid, field):
+    return "%s|%s|%s" % (kind, rid, field)
+
+
+def sop_step_key(sheet, n):
+    return "sops|%s|%d|text" % (sheet, n)
+
+
+def edits_read(store=None):
+    _s = edits_store(store)
+    if not (_s and _s.enabled()):
+        return {}
+    try:
+        return (_s.read() or {}).get("edits") or {}
+    except Exception:
+        return {}
+
+
+def apply_edits(data, store=None):
+    """بيرجّع نسخة من الداتا بعد ما يطبّق تعديلات الاب فوق قيم الاكسل.
+    كل خانة معدلة بتاخد علامة _edits فيها: القيمة الأصلية في الاكسل، مين عدل، وإمتى."""
+    ed = edits_read(store)
+    out = dict(data or {})
+    if not ed:
+        return out
+    for kind, (idf, _lab, fields) in EDIT_FIELDS.items():
+        recs = []
+        for r0 in (data.get(kind) or []):
+            r = dict(r0)
+            rid = str(r.get(idf) or "").strip()
+            for f, _flab in fields:
+                e = ed.get(edit_key(kind, rid, f))
+                if not e:
+                    continue
+                r.setdefault("_edits", {})
+                r["_edits"][f] = {"base": e.get("base"), "by": e.get("by"), "at": e.get("at"),
+                                  "excel": r.get(f), "changed_in_excel": str(r.get(f)) != str(e.get("base"))}
+                r[f] = e.get("v")
+            recs.append(r)
+        if kind in out or recs:
+            out[kind] = recs
+    sops = []
+    for s0 in (data.get("sops") or []):
+        s = dict(s0)
+        sheet = str(s.get("sheet") or "")
+        steps = []
+        for i, st0 in enumerate(s.get("steps") or []):
+            st = dict(st0)
+            e = ed.get(sop_step_key(sheet, i + 1))
+            if e:
+                st["_edit"] = {"by": e.get("by"), "at": e.get("at"),
+                               "changed_in_excel": str(st.get("text")) != str(e.get("base"))}
+                st["text"] = e.get("v")
+            steps.append(st)
+        s["steps"] = steps
+        sops.append(s)
+    if sops:
+        out["sops"] = sops
+    return out
+
+
+def edits_save(store, changes, role):
+    """حفظ التعديلات: كل خانة بتياخد قيمتها القديمة (base) والجديدة ومين وإمتى."""
+    _s = edits_store(store)
+    if not (_s and _s.enabled()):
+        return False, "الحفظ محتاج GH_TOKEN و GH_REPO في Secrets."
+    _who = ROLE_LABELS.get(role, role)
+    _at = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    def _m(doc):
+        if not isinstance(doc, dict):
+            doc = {}
+        ed = doc.get("edits")
+        if not isinstance(ed, dict):
+            ed = {}
+        for k, (base, new) in (changes or {}).items():
+            if str(base) == str(new):
+                ed.pop(k, None)          # رجع لقيمة الاكسل → التعديل بيتشال
+            else:
+                ed[k] = {"v": new, "base": base, "by": _who, "at": _at}
+        doc["edits"] = ed
+        doc["updated_at"] = _at
+        return doc
+
+    ok, err, _ = _s.save(_m)
+    return ok, err
+
+
+def edits_xlsx(data):
+    """نسخة اكسل محدثة بالداتا بعد التعديلات — للتنزيل بس، مش بتترفع على الريبو."""
+    wb = openpyxl.Workbook()
+    wb.remove(wb.active)
+    _m = [("machines", "الماكينات", "machine_no"), ("molds", "الاسطمبات", "mold_code"),
+          ("resins", "الخامات", "resin_code"), ("parts", "الأجزاء", "part_code")]
+    for kind, title, idf in _m:
+        ws = wb.create_sheet(title)
+        fields = [f for f, _l in EDIT_FIELDS[kind][2]]
+        ws.append([EDIT_FIELDS[kind][1]] + [l for _f, l in EDIT_FIELDS[kind][2]])
+        for r in (data.get(kind) or []):
+            ws.append([r.get(idf)] + [r.get(f) for f in fields])
+    ws = wb.create_sheet("خطوات SOP")
+    ws.append(["الشيت", "رقم الخطوة", "النص"])
+    for s in (data.get("sops") or []):
+        for i, st in enumerate(s.get("steps") or []):
+            ws.append([s.get("sheet"), i + 1, st.get("text")])
+    from io import BytesIO
+    bio = BytesIO()
+    wb.save(bio)
+    return bio.getvalue()
+
+
+def render_edits_page(data, links, store):
+    """صفحة «تعديلات الأب»: تعديل الخانات فوق الاكسل، وسجل مين عدل وإمتى."""
+    st.button("→ رجوع للرئيسية", key="ed_back", width="stretch",
+              on_click=_home_view_set, args=("",))
+    st.markdown('<div class="rec-title">تعديلات الأب</div>', unsafe_allow_html=True)
+    _role = current_role()
+    _can = _role in ("admin", "editor")
+    ed = edits_read(store)
+    st.markdown('<div class="rolebadge role-%s">الوضع الحالي: %s</div>'
+                % (_role, ROLE_LABELS[_role]), unsafe_allow_html=True)
+    st.caption("التعديل بيغلب قيمة الاكسل، وبيتخزن في %s في الريبو. ملفات الاكسل نفسها ما بتتلمسش."
+               % EDITS_NAME)
+    if not _can:
+        st.markdown('<div class="info">انت قارئ — بتشوف القيم المعدلة بس، ومفيش أي خانة كتابة. '
+                    'ادخل «كمعدل» أو «كمسؤول» من عنصر الدخول في الشريط عشان تعدل.</div>',
+                    unsafe_allow_html=True)
+    if ed:
+        with st.expander("سجل التعديلات (%d)" % len(ed)):
+            for k, v in sorted(ed.items()):
+                st.markdown("- `%s` → **%s** · %s · %s" % (k, v.get("v"), v.get("by"), v.get("at")),
+                            unsafe_allow_html=True)
+    _kinds = list(EDIT_KIND_LABEL.keys())
+    _k = st.selectbox("القسم", _kinds, format_func=lambda x: EDIT_KIND_LABEL[x], key="ed_kind")
+    if _k == "sops":
+        if not (data.get("sops") or []):
+            st.caption("مفيش خطوات SOP في الداتا.")
+            return
+        _sheets = sorted({str(s.get("sheet") or "") for s in data["sops"]})
+        _sh = st.selectbox("الشيت", _sheets, key="ed_sheet")
+        _sop = [s for s in data["sops"] if str(s.get("sheet") or "") == _sh][0]
+        _steps = _sop.get("steps") or []
+        if not _steps:
+            st.caption("الشيت ده مفيش فيه خطوات.")
+            return
+        _i = st.selectbox("رقم الخطوة", list(range(1, len(_steps) + 1)), key="ed_step")
+        _st = _steps[_i - 1]
+        _e = _st.get("_edit")
+        if _e:
+            st.caption("معدلة من الاب — %s · %s%s" % (_e.get("by"), _e.get("at"),
+                       " · والاكسل اتغير بعد كده" if _e.get("changed_in_excel") else ""))
+        _v = st.text_area("نص الخطوة", value=str(_st.get("text") or ""), key="ed_step_text",
+                          disabled=not _can, height=140)
+        if _can and st.button("احفظ التعديل", key="ed_step_save", width="stretch", type="primary"):
+            _base = (_e or {}).get("base") if _e else str(_st.get("text") or "")
+            _ok, _err = edits_save(store, {sop_step_key(_sh, _i): (_base, _v)}, _role)
+            if _ok:
+                st.success("اتحفظ.")
+                st.rerun()
+            else:
+                st.error(_err)
+        return
+    idf, idlab, fields = EDIT_FIELDS[_k]
+    recs = data.get(_k) or []
+    if not recs:
+        st.caption("مفيش بيانات في القسم ده.")
+        return
+    _labels = [str(r.get(idf) or "") for r in recs]
+    _rid = st.selectbox("%s" % idlab, _labels, key="ed_rid")
+    rec = recs[_labels.index(_rid)]
+    _vals = {}
+    _changes = {}
+    for f, flab in fields:
+        _m = (rec.get("_edits") or {}).get(f)
+        if _m:
+            st.caption("%s — معدلة من الاب (%s · %s)%s" % (flab, _m.get("by"), _m.get("at"),
+                       " · الاكسل بقى %s، والتعديل غالب" % _m.get("excel")
+                       if _m.get("changed_in_excel") else ""))
+        _vals[f] = st.text_input(flab, value=str(rec.get(f) or ""), key="ed_%s_%s" % (_k, f),
+                                 disabled=not _can)
+        _changes[f] = (_m.get("base") if _m else str(rec.get(f) or ""), _vals[f])
+    if _can and st.button("احفظ التعديلات", key="ed_save", width="stretch", type="primary"):
+        _payload = {edit_key(_k, _rid, f): v for f, v in _changes.items()}
+        _ok, _err = edits_save(store, _payload, _role)
+        if _ok:
+            st.success("اتحفظت التعديلات.")
+            st.rerun()
+        else:
+            st.error(_err)
+    try:
+        _x = edits_xlsx(data)
+        st.download_button("نزّل نسخة محدثة (xlsx)", data=_x, file_name="delta_edits_export.xlsx",
+                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                           key="ed_dl", width="stretch")
+        st.caption("الملف ده نسخة من الداتا بعد التعديلات — مش بيترفع على الريبو ولا بيلمس الاكسل الأصلي.")
+    except Exception as _e:
+        st.caption("تصدير الاكسل مش متاح دلوقتي: %s" % _e)
+
+
 def main():
     _NAV_SEEN.clear()
     _ROW_SEEN.clear()
@@ -20879,7 +21189,7 @@ def main():
         data = empty_data()
     _ssig = _store_sig(store)
     data = _memo_get("apply", (_quick_sig(data), _ssig),
-                     lambda: _dup_priority(drop_tombstoned(apply_store(data, store))))
+                     lambda: _dup_priority(drop_tombstoned(apply_edits(apply_store(data, store), store))))
     store_warn()
     _on_home = ((not st.session_state.get("page")) and (not st.session_state.get("rec"))
                 and ((st.session_state.get("sec") or "بحث") == "بحث")
@@ -21053,7 +21363,7 @@ def main():
         return
 
     SECS = ["بحث", "اسأل", "تشغيل", "إضافة جزء", "إعدادات", "فحص", "القوايم", "مكن", "اسطمبات", "أجزاء",
-            "خامات", "خلطات", "تعليمات التشغيل"]
+            "خامات", "خلطات", "تعليمات التشغيل", "تعديلات"]
     # القسم اللي كان مفتوح بيتحفظ في session_state — التنقل من الشريط السفلي
     if st.session_state.get("sec") not in SECS:
         st.session_state["sec"] = "بحث"
@@ -21143,6 +21453,8 @@ def main():
         view_settings_by_client(data, links)
     elif sel == "إضافة جزء":
         render_add_part_menu(data, links, store)
+    elif sel == "تعديلات":
+        render_edits_page(data, links, store)
     elif sel in ("إضافة إعدادات تشغيل", "إعدادات"):
         st.markdown('<div class="sec">إضافة إعدادات تشغيل</div>', unsafe_allow_html=True)
         st.button("تسجيل اسطمبة جديدة", key="add_mold", width="stretch",
