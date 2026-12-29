@@ -687,29 +687,18 @@ st.markdown("""<style>
   white-space:nowrap!important;line-height:1.1!important}
 [class*="st-key-bnav_box"] .stButton>button [data-testid="stIconMaterial"]{font-size:20px!important}
 [class*="st-key-bnav_box"] .stButton>button:hover{color:var(--accent)!important;background:var(--accent-s)!important}
-/* أيقونة دخول المسؤول: قفل صغير ثابت تحت على اليمين، فوق شريط التنقل */
-[class*="st-key-admfab_btn"]{position:fixed!important;
-  left:max(6px,calc((100% - 20px)/10 - 25px))!important;
-  bottom:calc(84px + env(safe-area-inset-bottom))!important;z-index:999980!important;
-  width:52px!important;margin:0!important;padding:0!important}
-div[class*="st-key-admfab_btn"] div[class*="st-key-admfab_tap"] button,
-div[class*="st-key-admfab_btn"] button{width:50px!important;height:50px!important;
-  min-height:50px!important;min-width:50px!important;border-radius:999px!important;
-  aspect-ratio:1/1!important;padding:0!important;
-  background:var(--surf)!important;border:1px solid var(--bd)!important;
-  box-shadow:0 4px 16px rgba(15,32,51,.18)!important;color:var(--t2)!important}
-[class*="st-key-admfab_btn"] button p{font-size:21px!important;line-height:1!important}
-[class*="st-key-admfab_btn"] button:hover{background:var(--accent-s)!important;
-  color:var(--accent)!important;border-color:var(--accent)!important}
-[class*="st-key-admfab_btn"] button:focus{box-shadow:0 0 0 3px var(--accent-s)!important}
-div[class*="st-key-admfab_btn_on"] div[class*="st-key-admfab_tap"] button,
-div[class*="st-key-admfab_btn_on"] button{background:var(--accent)!important;
-  border-color:var(--accent)!important;color:#fff!important;
-  box-shadow:0 4px 18px rgba(15,32,51,.28)!important}
+@media (max-width:520px){
+[class*="st-key-bnav_box"] [data-testid="stHorizontalBlock"]{gap:0!important}
+[class*="st-key-bnav_box"] .stButton>button{padding:4px 0!important;gap:1px!important}
+[class*="st-key-bnav_box"] .stButton>button p{font-size:9.5px!important}
+[class*="st-key-bnav_box"] .stButton>button [data-testid="stIconMaterial"]{font-size:18px!important}
+[class*="st-key-bnav_box"] [data-testid="stColumn"]{min-width:0!important}
+}
+/* عنصر المسؤول في شريط التنقل + لوحة الدخول اللي بتفتح فوقه */
 /* لوحة الدخول: كارت صغير فوق الأيقونة، من غير ما تنقل لصفحة تانية */
 [class*="st-key-admfab_panel"]{position:fixed!important;
-  left:max(6px,calc((100% - 20px)/10 - 25px))!important;
-  bottom:calc(144px + env(safe-area-inset-bottom))!important;z-index:999981!important;
+  left:max(6px,calc((100% - 22px)/12 - 19px))!important;
+  bottom:calc(80px + env(safe-area-inset-bottom))!important;z-index:999981!important;
   width:238px!important;background:var(--surf)!important;border:1px solid var(--bd)!important;
   border-radius:16px!important;padding:10px 12px 6px!important;
   box-shadow:0 10px 30px rgba(15,32,51,.24)!important}
@@ -8670,24 +8659,12 @@ def admin_login_box():
                 st.error("كلمة السر غلط.")
 
 
-def admin_fab():
-    """أيقونة قفل صغيرة ثابتة تحت على اليمين في الرئيسية.
-    مقفولة = تدوسها تفتح دخول المسؤول في نفس الصفحة. مفتوحة (مسؤول داخل) = توديك الإعدادات."""
+def admin_panel():
+    """لوحة دخول المسؤول: كارت صغير فوق شريط التنقل، بتفتح من عنصر «المسؤول» في الشريط.
+    مفيش أي تنقل لصفحة تانية — كلمة السر بتتكتب هنا."""
     if not app_password():
         return
-    _adm = bool(st.session_state.get("admin_ok"))
-    with st.container(key="admfab_btn_on" if _adm else "admfab_btn"):
-        if st.button("🔓" if _adm else "🔒", key="admfab_tap",
-                     help="إعدادات المسؤول" if _adm else "دخول المسؤول"):
-            if _adm:
-                _set_sec("إعدادات")
-                st.session_state["page"] = ""
-                st.session_state.pop("_admfab_open", None)
-                st.rerun()
-            else:
-                st.session_state["_admfab_open"] = not st.session_state.get("_admfab_open")
-                st.rerun()
-    if _adm or not st.session_state.get("_admfab_open"):
+    if st.session_state.get("admin_ok") or not st.session_state.get("_admfab_open"):
         return
     with st.container(key="admfab_panel"):
         st.markdown('<div class="rec-title">دخول المسؤول</div>', unsafe_allow_html=True)
@@ -20064,19 +20041,42 @@ def _bnav_go(pid):
     st.session_state["_qp_p"] = ""
 
 
+def _bnav_admin():
+    """عنصر المسؤول في الشريط: مقفول → يفتح لوحة كلمة السر. مفتوح → إعدادات المسؤول."""
+    if st.session_state.get("admin_ok"):
+        _set_sec("إعدادات")
+        st.session_state["page"] = ""
+        st.session_state.pop("_admfab_open", None)
+    else:
+        st.session_state["_admfab_open"] = not st.session_state.get("_admfab_open")
+
+
 def bottom_nav(active=""):
     """شريط سفلي ثابت بأزرار Streamlit (مش لينكات) — التنقل كله جوه نفس الصفحة."""
+    _adm = bool(st.session_state.get("admin_ok"))
+    _items = list(NAV_ITEMS)
+    if app_password():
+        _items.append(("admin", "الإدارة" if _adm else "المسؤول", "admin"))
     _box = st.container(key="bnav_box")
     with _box:
-        _cols = st.columns(len(NAV_ITEMS))
-        for _i, (_pid, _lab, _ic) in enumerate(NAV_ITEMS):
+        _cols = st.columns(len(_items))
+        for _i, (_pid, _lab, _ic) in enumerate(_items):
             with _cols[_i]:
+                if _pid == "admin":
+                    _ico = ":material/lock_open:" if _adm else ":material/lock:"
+                    try:
+                        st.button(_lab, key="bnav_btn_admin", on_click=_bnav_admin,
+                                  width="stretch", icon=_ico)
+                    except TypeError:
+                        st.button(_lab, key="bnav_btn_admin", on_click=_bnav_admin, width="stretch")
+                    continue
                 try:
                     st.button(_lab, key="bnav_btn_%s" % _pid, on_click=_bnav_go, args=(_pid,),
                               width="stretch", icon=NAV_ICON.get(_pid))
                 except TypeError:
                     st.button(_lab, key="bnav_btn_%s" % _pid, on_click=_bnav_go, args=(_pid,),
                               width="stretch")
+    admin_panel()
 
 
 def _open_op_sops():
@@ -21066,7 +21066,6 @@ def main():
         if st.session_state.get("m_path"):
             view_menu(data, links)
             return
-        admin_fab()
         _hv = st.session_state.get(HOME_VIEW_KEY) or ""
         if _hv == "kpi":
             render_kpi_page(data, links, get_store())
