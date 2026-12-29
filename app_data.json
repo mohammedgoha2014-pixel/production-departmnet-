@@ -1,5 +1,5 @@
 {
- "built_at": "2026-12-29 14:14",
+ "built_at": "2026-12-29 18:03",
  "source_file": "Machines_Data.xlsx + Molds_Data.xlsx + Materials_Data.xlsx + MainData_Edits.xlsx + Lube_SOP.xlsx",
  "source_files": [
   {
@@ -37,7 +37,7 @@
   }
  ],
  "missing_files": [],
- "source_sha256": "01d984155ac915875fdfcef9a466a9a1f5fae6161ff261341601bc63ddad762c",
+ "source_sha256": "e9dfeb1681d8d7e79fd24200575c294a96ce980e5d7c9f3b28d81d1be8af9eed",
  "headers": {
   "parts": [
    "العميل",
@@ -27597,7 +27597,7 @@
   {
    "sheet": "MAINTENANCE BOLE",
    "label": "BOLE",
-   "slug": "mt_bole",
+   "slug": "mt_bole_e61752",
    "title": "MAINTENANCE OF BOLE MACHINE",
    "steps": [
     {
@@ -27609,7 +27609,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r06_0.jpg"
+      "sop/mt_bole_e61752/r06_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -27623,7 +27623,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r10_4.jpg"
+      "sop/mt_bole_e61752/r10_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -27637,7 +27637,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r21_15.jpg"
+      "sop/mt_bole_e61752/r21_15.jpg"
      ],
      "block": "",
      "machines": []
@@ -27651,7 +27651,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r28_22.jpg"
+      "sop/mt_bole_e61752/r28_22.jpg"
      ],
      "block": "",
      "machines": []
@@ -27665,7 +27665,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r31_25.jpg"
+      "sop/mt_bole_e61752/r31_25.jpg"
      ],
      "block": "",
      "machines": []
@@ -27679,7 +27679,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r36_30.jpg"
+      "sop/mt_bole_e61752/r36_30.jpg"
      ],
      "block": "",
      "machines": []
@@ -27693,8 +27693,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r37_31.jpg",
-      "sop/mt_bole/r37_32.jpg"
+      "sop/mt_bole_e61752/r37_31.jpg",
+      "sop/mt_bole_e61752/r37_32.jpg"
      ],
      "block": "",
      "machines": []
@@ -27708,7 +27708,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r41_35.jpg"
+      "sop/mt_bole_e61752/r41_35.jpg"
      ],
      "block": "",
      "machines": []
@@ -27722,7 +27722,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r45_39.jpg"
+      "sop/mt_bole_e61752/r45_39.jpg"
      ],
      "block": "",
      "machines": []
@@ -27736,7 +27736,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r46_40.jpg"
+      "sop/mt_bole_e61752/r46_40.jpg"
      ],
      "block": "",
      "machines": []
@@ -27750,7 +27750,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r49_43.jpg"
+      "sop/mt_bole_e61752/r49_43.jpg"
      ],
      "block": "",
      "machines": []
@@ -27764,7 +27764,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r54_48.jpg"
+      "sop/mt_bole_e61752/r54_48.jpg"
      ],
      "block": "",
      "machines": []
@@ -27778,7 +27778,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r58_52.jpg"
+      "sop/mt_bole_e61752/r58_52.jpg"
      ],
      "block": "",
      "machines": []
@@ -27792,7 +27792,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r64_56.jpg"
+      "sop/mt_bole_e61752/r64_56.jpg"
      ],
      "block": "",
      "machines": []
@@ -27806,7 +27806,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_bole/r68_60.jpg"
+      "sop/mt_bole_e61752/r68_60.jpg"
      ],
      "block": "",
      "machines": []
@@ -27823,7 +27823,7 @@
   {
    "sheet": "LUBRICATION BOLE",
    "label": "BOLE",
-   "slug": "lb_bole",
+   "slug": "lb_bole_990bd9",
    "title": "BOLE (IN 13)",
    "steps": [
     {
@@ -27835,7 +27835,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_bole/r06_0.jpg"
+      "sop/lb_bole_990bd9/r06_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -27849,7 +27849,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_bole/r07_1.jpg"
+      "sop/lb_bole_990bd9/r07_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -27863,7 +27863,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_bole/r08_2.jpg"
+      "sop/lb_bole_990bd9/r08_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -27877,7 +27877,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_bole/r09_3.jpg"
+      "sop/lb_bole_990bd9/r09_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -27894,7 +27894,7 @@
   {
    "sheet": "SOP PRODUCT",
    "label": "Product",
-   "slug": "eq_product",
+   "slug": "eq_product_913fd2",
    "title": "",
    "columns": [
     "الصور",
@@ -27923,7 +27923,7 @@
      "time_unit": "",
      "notes": "",
      "images": [
-      "sop/eq_product/r03_0.jpg"
+      "sop/eq_product_913fd2/r03_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -27937,7 +27937,7 @@
      "time_unit": "",
      "notes": "",
      "images": [
-      "sop/eq_product/r04_1.jpg"
+      "sop/eq_product_913fd2/r04_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -27951,7 +27951,7 @@
      "time_unit": "",
      "notes": "",
      "images": [
-      "sop/eq_product/r05_2.jpg"
+      "sop/eq_product_913fd2/r05_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -27965,7 +27965,7 @@
      "time_unit": "",
      "notes": "",
      "images": [
-      "sop/eq_product/r06_3.jpg"
+      "sop/eq_product_913fd2/r06_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -27980,7 +27980,7 @@
   {
    "sheet": "SOP MOLD",
    "label": "mold",
-   "slug": "eq_mold",
+   "slug": "eq_mold_afca03",
    "title": "تركيب الاسطمبات",
    "columns": [
     "الخطوات",
@@ -27998,7 +27998,7 @@
      "time_unit": "دقيقة",
      "notes": "1- الفني راح يجيب كلامب من الورشه وجه في 3 دقائق",
      "images": [
-      "sop/eq_mold/r08_0.jpg"
+      "sop/eq_mold_afca03/r08_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -28012,7 +28012,7 @@
      "time_unit": "دقيقة",
      "notes": "3-تم تاخير تركيب خطوط المياه بسبب وجود انسداد في خطوط المياه وتم تاجيل التركيب من الساعه 5:43الي الساعه",
      "images": [
-      "sop/eq_mold/r09_1.jpg"
+      "sop/eq_mold_afca03/r09_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -28026,7 +28026,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mold/r10_2.jpg"
+      "sop/eq_mold_afca03/r10_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -28040,7 +28040,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mold/r11_3.jpg"
+      "sop/eq_mold_afca03/r11_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -28054,7 +28054,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mold/r12_4.jpg"
+      "sop/eq_mold_afca03/r12_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -28068,7 +28068,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mold/r13_5.jpg"
+      "sop/eq_mold_afca03/r13_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -28082,7 +28082,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mold/r14_6.jpg"
+      "sop/eq_mold_afca03/r14_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -28096,7 +28096,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mold/r15_7.jpg"
+      "sop/eq_mold_afca03/r15_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -28110,7 +28110,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mold/r16_8.jpg"
+      "sop/eq_mold_afca03/r16_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -28124,7 +28124,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mold/r17_9.jpg"
+      "sop/eq_mold_afca03/r17_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -28138,7 +28138,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mold/r18_10.jpg"
+      "sop/eq_mold_afca03/r18_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -28152,7 +28152,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mold/r19_11.jpg"
+      "sop/eq_mold_afca03/r19_11.jpg"
      ],
      "block": "",
      "machines": []
@@ -28167,7 +28167,7 @@
   {
    "sheet": "SOP الخامه",
    "label": "الخامه",
-   "slug": "eq_x",
+   "slug": "eq_x_464e15",
    "title": "",
    "columns": [
     "الصور",
@@ -28208,8 +28208,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_x/r13_0.jpg",
-      "sop/eq_x/r13_1.jpg"
+      "sop/eq_x_464e15/r13_0.jpg",
+      "sop/eq_x_464e15/r13_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -28223,8 +28223,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_x/r14_2.jpg",
-      "sop/eq_x/r14_3.jpg"
+      "sop/eq_x_464e15/r14_2.jpg",
+      "sop/eq_x_464e15/r14_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -28238,8 +28238,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_x/r15_4.jpg",
-      "sop/eq_x/r15_5.jpg"
+      "sop/eq_x_464e15/r15_4.jpg",
+      "sop/eq_x_464e15/r15_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -28253,8 +28253,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_x/r16_6.jpg",
-      "sop/eq_x/r16_7.jpg"
+      "sop/eq_x_464e15/r16_6.jpg",
+      "sop/eq_x_464e15/r16_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -28269,7 +28269,7 @@
   {
    "sheet": "SOP RESIN",
    "label": "خامة",
-   "slug": "resin",
+   "slug": "resin_4e7ace",
    "title": "SOP OF RESIN",
    "columns": [
     "الصور",
@@ -28286,7 +28286,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r04_0.jpg"
+      "sop/resin_4e7ace/r04_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -28300,7 +28300,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r05_1.jpg"
+      "sop/resin_4e7ace/r05_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -28314,7 +28314,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r06_2.jpg"
+      "sop/resin_4e7ace/r06_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -28328,7 +28328,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r07_3.jpg"
+      "sop/resin_4e7ace/r07_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -28342,7 +28342,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r08_4.jpg"
+      "sop/resin_4e7ace/r08_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -28356,7 +28356,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r09_5.jpg"
+      "sop/resin_4e7ace/r09_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -28370,7 +28370,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r10_6.jpg"
+      "sop/resin_4e7ace/r10_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -28384,7 +28384,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r11_7.jpg"
+      "sop/resin_4e7ace/r11_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -28398,7 +28398,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r12_8.jpg"
+      "sop/resin_4e7ace/r12_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -28412,7 +28412,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r13_9.jpg"
+      "sop/resin_4e7ace/r13_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -28426,7 +28426,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r14_10.jpg"
+      "sop/resin_4e7ace/r14_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -28440,7 +28440,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r15_11.jpg"
+      "sop/resin_4e7ace/r15_11.jpg"
      ],
      "block": "",
      "machines": []
@@ -28454,7 +28454,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r16_12.jpg"
+      "sop/resin_4e7ace/r16_12.jpg"
      ],
      "block": "",
      "machines": []
@@ -28468,7 +28468,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r17_13.jpg"
+      "sop/resin_4e7ace/r17_13.jpg"
      ],
      "block": "",
      "machines": []
@@ -28482,7 +28482,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r18_14.jpg"
+      "sop/resin_4e7ace/r18_14.jpg"
      ],
      "block": "",
      "machines": []
@@ -28496,7 +28496,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r19_15.jpg"
+      "sop/resin_4e7ace/r19_15.jpg"
      ],
      "block": "",
      "machines": []
@@ -28510,7 +28510,7 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/resin/r20_16.jpg"
+      "sop/resin_4e7ace/r20_16.jpg"
      ],
      "block": "",
      "machines": []
@@ -28526,7 +28526,7 @@
   {
    "sheet": "SOP RISENE",
    "label": "Risene",
-   "slug": "eq_risene",
+   "slug": "eq_risene_b90a53",
    "title": "",
    "columns": [
     "الصور",
@@ -28579,8 +28579,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_risene/r14_0.jpg",
-      "sop/eq_risene/r14_1.jpg"
+      "sop/eq_risene_b90a53/r14_0.jpg",
+      "sop/eq_risene_b90a53/r14_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -28594,8 +28594,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_risene/r15_2.jpg",
-      "sop/eq_risene/r15_3.jpg"
+      "sop/eq_risene_b90a53/r15_2.jpg",
+      "sop/eq_risene_b90a53/r15_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -28609,8 +28609,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_risene/r16_4.jpg",
-      "sop/eq_risene/r16_5.jpg"
+      "sop/eq_risene_b90a53/r16_4.jpg",
+      "sop/eq_risene_b90a53/r16_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -28625,7 +28625,7 @@
   {
    "sheet": "MAINTENANCE HAITIAN",
    "label": "HAITIAN",
-   "slug": "mt_haitian",
+   "slug": "mt_haitian_b933ae",
    "title": "MAINTENANCE OF HAITIAN MACHINE",
    "steps": [
     {
@@ -28637,7 +28637,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r06_0.jpg"
+      "sop/mt_haitian_b933ae/r06_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -28651,7 +28651,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r10_4.jpg"
+      "sop/mt_haitian_b933ae/r10_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -28665,7 +28665,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r13_7.jpg"
+      "sop/mt_haitian_b933ae/r13_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -28679,7 +28679,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r16_10.jpg"
+      "sop/mt_haitian_b933ae/r16_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -28693,7 +28693,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r24_18.jpg"
+      "sop/mt_haitian_b933ae/r24_18.jpg"
      ],
      "block": "",
      "machines": []
@@ -28707,7 +28707,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r28_22.jpg"
+      "sop/mt_haitian_b933ae/r28_22.jpg"
      ],
      "block": "",
      "machines": []
@@ -28721,7 +28721,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r30_24.jpg"
+      "sop/mt_haitian_b933ae/r30_24.jpg"
      ],
      "block": "",
      "machines": []
@@ -28735,7 +28735,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r31_25.jpg"
+      "sop/mt_haitian_b933ae/r31_25.jpg"
      ],
      "block": "",
      "machines": []
@@ -28749,7 +28749,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r35_29.jpg"
+      "sop/mt_haitian_b933ae/r35_29.jpg"
      ],
      "block": "",
      "machines": []
@@ -28763,7 +28763,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r39_33.jpg"
+      "sop/mt_haitian_b933ae/r39_33.jpg"
      ],
      "block": "",
      "machines": []
@@ -28777,7 +28777,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r43_37.jpg"
+      "sop/mt_haitian_b933ae/r43_37.jpg"
      ],
      "block": "",
      "machines": []
@@ -28791,7 +28791,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r47_41.jpg"
+      "sop/mt_haitian_b933ae/r47_41.jpg"
      ],
      "block": "",
      "machines": []
@@ -28805,7 +28805,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r51_45.jpg"
+      "sop/mt_haitian_b933ae/r51_45.jpg"
      ],
      "block": "",
      "machines": []
@@ -28819,7 +28819,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r55_49.jpg"
+      "sop/mt_haitian_b933ae/r55_49.jpg"
      ],
      "block": "",
      "machines": []
@@ -28833,7 +28833,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r59_53.jpg"
+      "sop/mt_haitian_b933ae/r59_53.jpg"
      ],
      "block": "",
      "machines": []
@@ -28847,7 +28847,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r64_58.jpg"
+      "sop/mt_haitian_b933ae/r64_58.jpg"
      ],
      "block": "",
      "machines": []
@@ -28861,7 +28861,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r67_61.jpg"
+      "sop/mt_haitian_b933ae/r67_61.jpg"
      ],
      "block": "",
      "machines": []
@@ -28875,7 +28875,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r70_64.jpg"
+      "sop/mt_haitian_b933ae/r70_64.jpg"
      ],
      "block": "",
      "machines": []
@@ -28889,7 +28889,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r75_69.jpg"
+      "sop/mt_haitian_b933ae/r75_69.jpg"
      ],
      "block": "",
      "machines": []
@@ -28903,7 +28903,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r81_75.jpg"
+      "sop/mt_haitian_b933ae/r81_75.jpg"
      ],
      "block": "",
      "machines": []
@@ -28917,7 +28917,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r85_79.jpg"
+      "sop/mt_haitian_b933ae/r85_79.jpg"
      ],
      "block": "",
      "machines": []
@@ -28931,7 +28931,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r89_83.jpg"
+      "sop/mt_haitian_b933ae/r89_83.jpg"
      ],
      "block": "",
      "machines": []
@@ -28945,7 +28945,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r93_87.jpg"
+      "sop/mt_haitian_b933ae/r93_87.jpg"
      ],
      "block": "",
      "machines": []
@@ -28959,7 +28959,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r97_91.jpg"
+      "sop/mt_haitian_b933ae/r97_91.jpg"
      ],
      "block": "",
      "machines": []
@@ -28973,7 +28973,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r101_95.jpg"
+      "sop/mt_haitian_b933ae/r101_95.jpg"
      ],
      "block": "",
      "machines": []
@@ -28987,7 +28987,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r109_103.jpg"
+      "sop/mt_haitian_b933ae/r109_103.jpg"
      ],
      "block": "",
      "machines": []
@@ -29001,7 +29001,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r113_107.jpg"
+      "sop/mt_haitian_b933ae/r113_107.jpg"
      ],
      "block": "",
      "machines": []
@@ -29015,7 +29015,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r119_113.jpg"
+      "sop/mt_haitian_b933ae/r119_113.jpg"
      ],
      "block": "",
      "machines": []
@@ -29029,7 +29029,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_haitian/r126_119.jpg"
+      "sop/mt_haitian_b933ae/r126_119.jpg"
      ],
      "block": "",
      "machines": []
@@ -29053,7 +29053,7 @@
   {
    "sheet": "LUBRICATION HAITIAN",
    "label": "HAITIAN",
-   "slug": "lb_haitian",
+   "slug": "lb_haitian_029582",
    "title": "HAITIAN (IN 52)",
    "steps": [
     {
@@ -29065,7 +29065,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_haitian/r06_0.jpg"
+      "sop/lb_haitian_029582/r06_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -29079,7 +29079,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_haitian/r07_1.jpg"
+      "sop/lb_haitian_029582/r07_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -29093,7 +29093,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_haitian/r08_2.jpg"
+      "sop/lb_haitian_029582/r08_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -29107,7 +29107,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_haitian/r09_3.jpg"
+      "sop/lb_haitian_029582/r09_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -29121,7 +29121,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_haitian/r10_4.jpg"
+      "sop/lb_haitian_029582/r10_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -29145,7 +29145,7 @@
   {
    "sheet": "MAINTENANCE LISONG",
    "label": "LISONG",
-   "slug": "mt_lisong",
+   "slug": "mt_lisong_b7aa28",
    "title": "MAINTENANCE OF LISONG MACHINE",
    "steps": [
     {
@@ -29157,7 +29157,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r06_0.jpg"
+      "sop/mt_lisong_b7aa28/r06_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -29171,7 +29171,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r09_3.jpg"
+      "sop/mt_lisong_b7aa28/r09_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -29185,7 +29185,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r17_11.jpg"
+      "sop/mt_lisong_b7aa28/r17_11.jpg"
      ],
      "block": "",
      "machines": []
@@ -29199,7 +29199,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r23_17.jpg"
+      "sop/mt_lisong_b7aa28/r23_17.jpg"
      ],
      "block": "",
      "machines": []
@@ -29213,7 +29213,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r27_21.jpg"
+      "sop/mt_lisong_b7aa28/r27_21.jpg"
      ],
      "block": "",
      "machines": []
@@ -29227,7 +29227,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r31_25.jpg"
+      "sop/mt_lisong_b7aa28/r31_25.jpg"
      ],
      "block": "",
      "machines": []
@@ -29241,7 +29241,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r32_26.jpg"
+      "sop/mt_lisong_b7aa28/r32_26.jpg"
      ],
      "block": "",
      "machines": []
@@ -29255,7 +29255,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r36_30.jpg"
+      "sop/mt_lisong_b7aa28/r36_30.jpg"
      ],
      "block": "",
      "machines": []
@@ -29269,7 +29269,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r39_33.jpg"
+      "sop/mt_lisong_b7aa28/r39_33.jpg"
      ],
      "block": "",
      "machines": []
@@ -29283,7 +29283,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r43_37.jpg"
+      "sop/mt_lisong_b7aa28/r43_37.jpg"
      ],
      "block": "",
      "machines": []
@@ -29297,7 +29297,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r46_40.jpg"
+      "sop/mt_lisong_b7aa28/r46_40.jpg"
      ],
      "block": "",
      "machines": []
@@ -29311,7 +29311,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r49_43.jpg"
+      "sop/mt_lisong_b7aa28/r49_43.jpg"
      ],
      "block": "",
      "machines": []
@@ -29325,7 +29325,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r50_44.jpg"
+      "sop/mt_lisong_b7aa28/r50_44.jpg"
      ],
      "block": "",
      "machines": []
@@ -29339,7 +29339,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r53_47.jpg"
+      "sop/mt_lisong_b7aa28/r53_47.jpg"
      ],
      "block": "",
      "machines": []
@@ -29353,7 +29353,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r54_48.jpg"
+      "sop/mt_lisong_b7aa28/r54_48.jpg"
      ],
      "block": "",
      "machines": []
@@ -29367,7 +29367,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r56_50.jpg"
+      "sop/mt_lisong_b7aa28/r56_50.jpg"
      ],
      "block": "",
      "machines": []
@@ -29381,7 +29381,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r59_53.jpg"
+      "sop/mt_lisong_b7aa28/r59_53.jpg"
      ],
      "block": "",
      "machines": []
@@ -29395,7 +29395,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r62_56.jpg"
+      "sop/mt_lisong_b7aa28/r62_56.jpg"
      ],
      "block": "",
      "machines": []
@@ -29409,7 +29409,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r65_59.jpg"
+      "sop/mt_lisong_b7aa28/r65_59.jpg"
      ],
      "block": "",
      "machines": []
@@ -29423,7 +29423,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r68_62.jpg"
+      "sop/mt_lisong_b7aa28/r68_62.jpg"
      ],
      "block": "",
      "machines": []
@@ -29437,7 +29437,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r72_66.jpg"
+      "sop/mt_lisong_b7aa28/r72_66.jpg"
      ],
      "block": "",
      "machines": []
@@ -29451,7 +29451,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r76_70.jpg"
+      "sop/mt_lisong_b7aa28/r76_70.jpg"
      ],
      "block": "",
      "machines": []
@@ -29465,7 +29465,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r79_73.jpg"
+      "sop/mt_lisong_b7aa28/r79_73.jpg"
      ],
      "block": "",
      "machines": []
@@ -29479,7 +29479,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r82_76.jpg"
+      "sop/mt_lisong_b7aa28/r82_76.jpg"
      ],
      "block": "",
      "machines": []
@@ -29493,7 +29493,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r85_79.jpg"
+      "sop/mt_lisong_b7aa28/r85_79.jpg"
      ],
      "block": "",
      "machines": []
@@ -29507,7 +29507,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r89_83.jpg"
+      "sop/mt_lisong_b7aa28/r89_83.jpg"
      ],
      "block": "",
      "machines": []
@@ -29521,7 +29521,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r93_87.jpg"
+      "sop/mt_lisong_b7aa28/r93_87.jpg"
      ],
      "block": "",
      "machines": []
@@ -29535,7 +29535,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r97_91.jpg"
+      "sop/mt_lisong_b7aa28/r97_91.jpg"
      ],
      "block": "",
      "machines": []
@@ -29549,7 +29549,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r100_94.jpg"
+      "sop/mt_lisong_b7aa28/r100_94.jpg"
      ],
      "block": "",
      "machines": []
@@ -29563,7 +29563,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r103_97.jpg"
+      "sop/mt_lisong_b7aa28/r103_97.jpg"
      ],
      "block": "",
      "machines": []
@@ -29577,7 +29577,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r107_101.jpg"
+      "sop/mt_lisong_b7aa28/r107_101.jpg"
      ],
      "block": "",
      "machines": []
@@ -29591,7 +29591,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r112_106.jpg"
+      "sop/mt_lisong_b7aa28/r112_106.jpg"
      ],
      "block": "",
      "machines": []
@@ -29605,7 +29605,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r117_111.jpg"
+      "sop/mt_lisong_b7aa28/r117_111.jpg"
      ],
      "block": "",
      "machines": []
@@ -29619,7 +29619,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r123_117.jpg"
+      "sop/mt_lisong_b7aa28/r123_117.jpg"
      ],
      "block": "",
      "machines": []
@@ -29633,7 +29633,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r127_121.jpg"
+      "sop/mt_lisong_b7aa28/r127_121.jpg"
      ],
      "block": "",
      "machines": []
@@ -29647,7 +29647,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r134_128.jpg"
+      "sop/mt_lisong_b7aa28/r134_128.jpg"
      ],
      "block": "",
      "machines": []
@@ -29661,7 +29661,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r137_131.jpg"
+      "sop/mt_lisong_b7aa28/r137_131.jpg"
      ],
      "block": "",
      "machines": []
@@ -29675,7 +29675,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r144_138.jpg"
+      "sop/mt_lisong_b7aa28/r144_138.jpg"
      ],
      "block": "",
      "machines": []
@@ -29689,7 +29689,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lisong/r150_144.jpg"
+      "sop/mt_lisong_b7aa28/r150_144.jpg"
      ],
      "block": "",
      "machines": []
@@ -29710,7 +29710,7 @@
   {
    "sheet": "LUBRICATION LISONG",
    "label": "LISONG",
-   "slug": "lb_lisong",
+   "slug": "lb_lisong_ae37d1",
    "title": "LISONG (IN 49)",
    "steps": [
     {
@@ -29722,7 +29722,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_lisong/r05_0.jpg"
+      "sop/lb_lisong_ae37d1/r05_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -29736,7 +29736,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_lisong/r06_1.jpg"
+      "sop/lb_lisong_ae37d1/r06_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -29750,8 +29750,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_lisong/r07_2.jpg",
-      "sop/lb_lisong/r07_3.jpg"
+      "sop/lb_lisong_ae37d1/r07_2.jpg",
+      "sop/lb_lisong_ae37d1/r07_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -29765,9 +29765,9 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_lisong/r08_4.jpg",
-      "sop/lb_lisong/r08_5.jpg",
-      "sop/lb_lisong/r08_6.jpg"
+      "sop/lb_lisong_ae37d1/r08_4.jpg",
+      "sop/lb_lisong_ae37d1/r08_5.jpg",
+      "sop/lb_lisong_ae37d1/r08_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -29781,8 +29781,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_lisong/r09_7.jpg",
-      "sop/lb_lisong/r09_8.jpg"
+      "sop/lb_lisong_ae37d1/r09_7.jpg",
+      "sop/lb_lisong_ae37d1/r09_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -29802,7 +29802,7 @@
   {
    "sheet": "MAINTENANCE LM",
    "label": "LM",
-   "slug": "mt_lm",
+   "slug": "mt_lm_fb2b84",
    "title": "MAINTENANCE OF LM MACHINE",
    "steps": [
     {
@@ -29814,7 +29814,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r06_0.jpg"
+      "sop/mt_lm_fb2b84/r06_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -29828,7 +29828,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r09_3.jpg"
+      "sop/mt_lm_fb2b84/r09_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -29842,7 +29842,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r23_17.jpg"
+      "sop/mt_lm_fb2b84/r23_17.jpg"
      ],
      "block": "",
      "machines": []
@@ -29856,7 +29856,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r28_22.jpg"
+      "sop/mt_lm_fb2b84/r28_22.jpg"
      ],
      "block": "",
      "machines": []
@@ -29870,7 +29870,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r33_27.jpg"
+      "sop/mt_lm_fb2b84/r33_27.jpg"
      ],
      "block": "",
      "machines": []
@@ -29884,7 +29884,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r37_31.jpg"
+      "sop/mt_lm_fb2b84/r37_31.jpg"
      ],
      "block": "",
      "machines": []
@@ -29898,7 +29898,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r40_32.jpg"
+      "sop/mt_lm_fb2b84/r40_32.jpg"
      ],
      "block": "",
      "machines": []
@@ -29912,7 +29912,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r50_42.jpg"
+      "sop/mt_lm_fb2b84/r50_42.jpg"
      ],
      "block": "",
      "machines": []
@@ -29926,7 +29926,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r55_47.jpg"
+      "sop/mt_lm_fb2b84/r55_47.jpg"
      ],
      "block": "",
      "machines": []
@@ -29940,7 +29940,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r56_48.jpg"
+      "sop/mt_lm_fb2b84/r56_48.jpg"
      ],
      "block": "",
      "machines": []
@@ -29954,7 +29954,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r59_51.jpg"
+      "sop/mt_lm_fb2b84/r59_51.jpg"
      ],
      "block": "",
      "machines": []
@@ -29968,7 +29968,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r62_54.jpg"
+      "sop/mt_lm_fb2b84/r62_54.jpg"
      ],
      "block": "",
      "machines": []
@@ -29982,7 +29982,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r66_58.jpg"
+      "sop/mt_lm_fb2b84/r66_58.jpg"
      ],
      "block": "",
      "machines": []
@@ -29996,7 +29996,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r72_64.jpg"
+      "sop/mt_lm_fb2b84/r72_64.jpg"
      ],
      "block": "",
      "machines": []
@@ -30010,7 +30010,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r78_70.jpg"
+      "sop/mt_lm_fb2b84/r78_70.jpg"
      ],
      "block": "",
      "machines": []
@@ -30024,7 +30024,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r82_74.jpg"
+      "sop/mt_lm_fb2b84/r82_74.jpg"
      ],
      "block": "",
      "machines": []
@@ -30038,7 +30038,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r89_81.jpg"
+      "sop/mt_lm_fb2b84/r89_81.jpg"
      ],
      "block": "",
      "machines": []
@@ -30052,7 +30052,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r93_85.jpg"
+      "sop/mt_lm_fb2b84/r93_85.jpg"
      ],
      "block": "",
      "machines": []
@@ -30066,7 +30066,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r97_89.jpg"
+      "sop/mt_lm_fb2b84/r97_89.jpg"
      ],
      "block": "",
      "machines": []
@@ -30080,7 +30080,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r100_92.jpg"
+      "sop/mt_lm_fb2b84/r100_92.jpg"
      ],
      "block": "",
      "machines": []
@@ -30094,7 +30094,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_lm/r109_100.jpg"
+      "sop/mt_lm_fb2b84/r109_100.jpg"
      ],
      "block": "",
      "machines": []
@@ -30112,7 +30112,7 @@
   {
    "sheet": "LUBRICATION LM",
    "label": "LM",
-   "slug": "lb_lm",
+   "slug": "lb_lm_0ab32e",
    "title": "(IN 15 ,7,18)",
    "steps": [
     {
@@ -30124,7 +30124,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_lm/r05_0.jpg"
+      "sop/lb_lm_0ab32e/r05_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -30138,7 +30138,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_lm/r06_1.jpg"
+      "sop/lb_lm_0ab32e/r06_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -30152,7 +30152,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_lm/r07_2.jpg"
+      "sop/lb_lm_0ab32e/r07_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -30166,7 +30166,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_lm/r08_3.jpg"
+      "sop/lb_lm_0ab32e/r08_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -30184,7 +30184,7 @@
   {
    "sheet": "MAINTENANCE LS",
    "label": "LS",
-   "slug": "mt_ls",
+   "slug": "mt_ls_d5031e",
    "title": "MAINTENANCE OF LS MACHINE",
    "steps": [
     {
@@ -30196,7 +30196,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r06_0.jpg"
+      "sop/mt_ls_d5031e/r06_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -30210,7 +30210,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r09_3.jpg"
+      "sop/mt_ls_d5031e/r09_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -30224,7 +30224,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r11_5.jpg"
+      "sop/mt_ls_d5031e/r11_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -30238,7 +30238,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r13_7.jpg"
+      "sop/mt_ls_d5031e/r13_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -30252,7 +30252,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r17_11.jpg"
+      "sop/mt_ls_d5031e/r17_11.jpg"
      ],
      "block": "",
      "machines": []
@@ -30266,7 +30266,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r19_13.jpg"
+      "sop/mt_ls_d5031e/r19_13.jpg"
      ],
      "block": "",
      "machines": []
@@ -30280,7 +30280,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r20_14.jpg"
+      "sop/mt_ls_d5031e/r20_14.jpg"
      ],
      "block": "",
      "machines": []
@@ -30294,7 +30294,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r24_18.jpg"
+      "sop/mt_ls_d5031e/r24_18.jpg"
      ],
      "block": "",
      "machines": []
@@ -30308,7 +30308,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r27_21.jpg"
+      "sop/mt_ls_d5031e/r27_21.jpg"
      ],
      "block": "",
      "machines": []
@@ -30322,7 +30322,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r30_24.jpg"
+      "sop/mt_ls_d5031e/r30_24.jpg"
      ],
      "block": "",
      "machines": []
@@ -30336,7 +30336,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r33_27.jpg"
+      "sop/mt_ls_d5031e/r33_27.jpg"
      ],
      "block": "",
      "machines": []
@@ -30350,7 +30350,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r35_29.jpg"
+      "sop/mt_ls_d5031e/r35_29.jpg"
      ],
      "block": "",
      "machines": []
@@ -30364,7 +30364,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r39_33.jpg"
+      "sop/mt_ls_d5031e/r39_33.jpg"
      ],
      "block": "",
      "machines": []
@@ -30378,7 +30378,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r42_36.jpg"
+      "sop/mt_ls_d5031e/r42_36.jpg"
      ],
      "block": "",
      "machines": []
@@ -30392,7 +30392,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r46_40.jpg"
+      "sop/mt_ls_d5031e/r46_40.jpg"
      ],
      "block": "",
      "machines": []
@@ -30406,7 +30406,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r49_43.jpg"
+      "sop/mt_ls_d5031e/r49_43.jpg"
      ],
      "block": "",
      "machines": []
@@ -30420,7 +30420,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r52_46.jpg"
+      "sop/mt_ls_d5031e/r52_46.jpg"
      ],
      "block": "",
      "machines": []
@@ -30434,7 +30434,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r55_49.jpg"
+      "sop/mt_ls_d5031e/r55_49.jpg"
      ],
      "block": "",
      "machines": []
@@ -30448,7 +30448,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r57_51.jpg"
+      "sop/mt_ls_d5031e/r57_51.jpg"
      ],
      "block": "",
      "machines": []
@@ -30462,7 +30462,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r60_54.jpg"
+      "sop/mt_ls_d5031e/r60_54.jpg"
      ],
      "block": "",
      "machines": []
@@ -30476,7 +30476,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r63_57.jpg"
+      "sop/mt_ls_d5031e/r63_57.jpg"
      ],
      "block": "",
      "machines": []
@@ -30490,7 +30490,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r66_61.jpg"
+      "sop/mt_ls_d5031e/r66_61.jpg"
      ],
      "block": "",
      "machines": []
@@ -30504,7 +30504,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r69_64.jpg"
+      "sop/mt_ls_d5031e/r69_64.jpg"
      ],
      "block": "",
      "machines": []
@@ -30518,7 +30518,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r72_67.jpg"
+      "sop/mt_ls_d5031e/r72_67.jpg"
      ],
      "block": "",
      "machines": []
@@ -30532,7 +30532,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r75_70.jpg"
+      "sop/mt_ls_d5031e/r75_70.jpg"
      ],
      "block": "",
      "machines": []
@@ -30546,7 +30546,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r78_73.jpg"
+      "sop/mt_ls_d5031e/r78_73.jpg"
      ],
      "block": "",
      "machines": []
@@ -30560,7 +30560,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r81_76.jpg"
+      "sop/mt_ls_d5031e/r81_76.jpg"
      ],
      "block": "",
      "machines": []
@@ -30574,7 +30574,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r84_79.jpg"
+      "sop/mt_ls_d5031e/r84_79.jpg"
      ],
      "block": "",
      "machines": []
@@ -30588,7 +30588,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r86_81.jpg"
+      "sop/mt_ls_d5031e/r86_81.jpg"
      ],
      "block": "",
      "machines": []
@@ -30602,7 +30602,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r89_84.jpg"
+      "sop/mt_ls_d5031e/r89_84.jpg"
      ],
      "block": "",
      "machines": []
@@ -30616,7 +30616,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r92_87.jpg"
+      "sop/mt_ls_d5031e/r92_87.jpg"
      ],
      "block": "",
      "machines": []
@@ -30630,7 +30630,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r96_91.jpg"
+      "sop/mt_ls_d5031e/r96_91.jpg"
      ],
      "block": "",
      "machines": []
@@ -30644,7 +30644,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r99_94.jpg"
+      "sop/mt_ls_d5031e/r99_94.jpg"
      ],
      "block": "",
      "machines": []
@@ -30658,7 +30658,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r102_97.jpg"
+      "sop/mt_ls_d5031e/r102_97.jpg"
      ],
      "block": "",
      "machines": []
@@ -30672,7 +30672,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r105_100.jpg"
+      "sop/mt_ls_d5031e/r105_100.jpg"
      ],
      "block": "",
      "machines": []
@@ -30686,7 +30686,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r107_102.jpg"
+      "sop/mt_ls_d5031e/r107_102.jpg"
      ],
      "block": "",
      "machines": []
@@ -30700,7 +30700,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r108_103.jpg"
+      "sop/mt_ls_d5031e/r108_103.jpg"
      ],
      "block": "",
      "machines": []
@@ -30714,7 +30714,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r112_107.jpg"
+      "sop/mt_ls_d5031e/r112_107.jpg"
      ],
      "block": "",
      "machines": []
@@ -30728,7 +30728,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r122_117.jpg"
+      "sop/mt_ls_d5031e/r122_117.jpg"
      ],
      "block": "",
      "machines": []
@@ -30742,7 +30742,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r130_125.jpg"
+      "sop/mt_ls_d5031e/r130_125.jpg"
      ],
      "block": "",
      "machines": []
@@ -30756,7 +30756,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r136_131.jpg"
+      "sop/mt_ls_d5031e/r136_131.jpg"
      ],
      "block": "",
      "machines": []
@@ -30770,7 +30770,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r142_137.jpg"
+      "sop/mt_ls_d5031e/r142_137.jpg"
      ],
      "block": "",
      "machines": []
@@ -30784,7 +30784,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_ls/r145_140.jpg"
+      "sop/mt_ls_d5031e/r145_140.jpg"
      ],
      "block": "",
      "machines": []
@@ -30809,7 +30809,7 @@
   {
    "sheet": "LUBRICATION LS",
    "label": "LS",
-   "slug": "lb_ls",
+   "slug": "lb_ls_9d531a",
    "title": "LS (IN24)",
    "steps": [
     {
@@ -30821,7 +30821,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_ls/r05_0.jpg"
+      "sop/lb_ls_9d531a/r05_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -30835,7 +30835,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_ls/r06_1.jpg"
+      "sop/lb_ls_9d531a/r06_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -30849,8 +30849,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_ls/r07_2.jpg",
-      "sop/lb_ls/r07_3.jpg"
+      "sop/lb_ls_9d531a/r07_2.jpg",
+      "sop/lb_ls_9d531a/r07_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -30864,7 +30864,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_ls/r08_4.jpg"
+      "sop/lb_ls_9d531a/r08_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -30878,7 +30878,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_ls/r09_5.jpg"
+      "sop/lb_ls_9d531a/r09_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -30903,7 +30903,7 @@
   {
    "sheet": "SOP LUBRICATION",
    "label": "تشحيم",
-   "slug": "lubrication",
+   "slug": "lubrication_24f243",
    "title": "",
    "columns": [
     "الصور",
@@ -31826,7 +31826,7 @@
   {
    "sheet": "MAINTENANCE WINTEC",
    "label": "WINTEC",
-   "slug": "mt_wintec",
+   "slug": "mt_wintec_78ff76",
    "title": "MAINTENANCE OF WINTEC MACHINE",
    "steps": [
     {
@@ -31838,7 +31838,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r06_0.jpg"
+      "sop/mt_wintec_78ff76/r06_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -31852,7 +31852,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r10_4.jpg"
+      "sop/mt_wintec_78ff76/r10_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -31866,7 +31866,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r13_7.jpg"
+      "sop/mt_wintec_78ff76/r13_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -31880,7 +31880,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r16_10.jpg"
+      "sop/mt_wintec_78ff76/r16_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -31894,7 +31894,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r23_17.jpg"
+      "sop/mt_wintec_78ff76/r23_17.jpg"
      ],
      "block": "",
      "machines": []
@@ -31908,7 +31908,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r28_22.jpg"
+      "sop/mt_wintec_78ff76/r28_22.jpg"
      ],
      "block": "",
      "machines": []
@@ -31922,7 +31922,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r31_25.jpg"
+      "sop/mt_wintec_78ff76/r31_25.jpg"
      ],
      "block": "",
      "machines": []
@@ -31936,7 +31936,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r34_28.jpg"
+      "sop/mt_wintec_78ff76/r34_28.jpg"
      ],
      "block": "",
      "machines": []
@@ -31950,7 +31950,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r39_33.jpg"
+      "sop/mt_wintec_78ff76/r39_33.jpg"
      ],
      "block": "",
      "machines": []
@@ -31964,7 +31964,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r42_36.jpg"
+      "sop/mt_wintec_78ff76/r42_36.jpg"
      ],
      "block": "",
      "machines": []
@@ -31978,7 +31978,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r45_39.jpg"
+      "sop/mt_wintec_78ff76/r45_39.jpg"
      ],
      "block": "",
      "machines": []
@@ -31992,7 +31992,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r50_44.jpg"
+      "sop/mt_wintec_78ff76/r50_44.jpg"
      ],
      "block": "",
      "machines": []
@@ -32006,7 +32006,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r55_49.jpg"
+      "sop/mt_wintec_78ff76/r55_49.jpg"
      ],
      "block": "",
      "machines": []
@@ -32020,7 +32020,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r58_52.jpg"
+      "sop/mt_wintec_78ff76/r58_52.jpg"
      ],
      "block": "",
      "machines": []
@@ -32034,7 +32034,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r62_56.jpg"
+      "sop/mt_wintec_78ff76/r62_56.jpg"
      ],
      "block": "",
      "machines": []
@@ -32048,7 +32048,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r66_60.jpg"
+      "sop/mt_wintec_78ff76/r66_60.jpg"
      ],
      "block": "",
      "machines": []
@@ -32062,7 +32062,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r70_64.jpg"
+      "sop/mt_wintec_78ff76/r70_64.jpg"
      ],
      "block": "",
      "machines": []
@@ -32076,7 +32076,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r73_67.jpg"
+      "sop/mt_wintec_78ff76/r73_67.jpg"
      ],
      "block": "",
      "machines": []
@@ -32090,7 +32090,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r76_70.jpg"
+      "sop/mt_wintec_78ff76/r76_70.jpg"
      ],
      "block": "",
      "machines": []
@@ -32104,7 +32104,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r79_73.jpg"
+      "sop/mt_wintec_78ff76/r79_73.jpg"
      ],
      "block": "",
      "machines": []
@@ -32118,7 +32118,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r81_74.jpg"
+      "sop/mt_wintec_78ff76/r81_74.jpg"
      ],
      "block": "",
      "machines": []
@@ -32132,7 +32132,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r85_78.jpg"
+      "sop/mt_wintec_78ff76/r85_78.jpg"
      ],
      "block": "",
      "machines": []
@@ -32146,7 +32146,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r87_80.jpg"
+      "sop/mt_wintec_78ff76/r87_80.jpg"
      ],
      "block": "",
      "machines": []
@@ -32160,7 +32160,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r91_84.jpg"
+      "sop/mt_wintec_78ff76/r91_84.jpg"
      ],
      "block": "",
      "machines": []
@@ -32174,7 +32174,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r95_88.jpg"
+      "sop/mt_wintec_78ff76/r95_88.jpg"
      ],
      "block": "",
      "machines": []
@@ -32188,7 +32188,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r98_91.jpg"
+      "sop/mt_wintec_78ff76/r98_91.jpg"
      ],
      "block": "",
      "machines": []
@@ -32202,7 +32202,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r102_95.jpg"
+      "sop/mt_wintec_78ff76/r102_95.jpg"
      ],
      "block": "",
      "machines": []
@@ -32216,7 +32216,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r106_99.jpg"
+      "sop/mt_wintec_78ff76/r106_99.jpg"
      ],
      "block": "",
      "machines": []
@@ -32230,7 +32230,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r109_102.jpg"
+      "sop/mt_wintec_78ff76/r109_102.jpg"
      ],
      "block": "",
      "machines": []
@@ -32244,7 +32244,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r113_106.jpg"
+      "sop/mt_wintec_78ff76/r113_106.jpg"
      ],
      "block": "",
      "machines": []
@@ -32258,7 +32258,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r117_110.jpg"
+      "sop/mt_wintec_78ff76/r117_110.jpg"
      ],
      "block": "",
      "machines": []
@@ -32272,7 +32272,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r121_114.jpg"
+      "sop/mt_wintec_78ff76/r121_114.jpg"
      ],
      "block": "",
      "machines": []
@@ -32286,7 +32286,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r125_118.jpg"
+      "sop/mt_wintec_78ff76/r125_118.jpg"
      ],
      "block": "",
      "machines": []
@@ -32300,7 +32300,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r129_122.jpg"
+      "sop/mt_wintec_78ff76/r129_122.jpg"
      ],
      "block": "",
      "machines": []
@@ -32314,7 +32314,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r132_125.jpg"
+      "sop/mt_wintec_78ff76/r132_125.jpg"
      ],
      "block": "",
      "machines": []
@@ -32328,7 +32328,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r135_128.jpg"
+      "sop/mt_wintec_78ff76/r135_128.jpg"
      ],
      "block": "",
      "machines": []
@@ -32342,7 +32342,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r142_135.jpg"
+      "sop/mt_wintec_78ff76/r142_135.jpg"
      ],
      "block": "",
      "machines": []
@@ -32356,7 +32356,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/mt_wintec/r146_138.jpg"
+      "sop/mt_wintec_78ff76/r146_138.jpg"
      ],
      "block": "",
      "machines": []
@@ -32392,7 +32392,7 @@
   {
    "sheet": "LUBRICATION WINTEC",
    "label": "WINTEC",
-   "slug": "lb_wintec",
+   "slug": "lb_wintec_993d7c",
    "title": "wintec (IN 29)",
    "steps": [
     {
@@ -32404,7 +32404,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_wintec/r05_0.jpg"
+      "sop/lb_wintec_993d7c/r05_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -32418,7 +32418,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_wintec/r06_1.jpg"
+      "sop/lb_wintec_993d7c/r06_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -32432,7 +32432,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_wintec/r07_2.jpg"
+      "sop/lb_wintec_993d7c/r07_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -32446,7 +32446,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/lb_wintec/r08_3.jpg"
+      "sop/lb_wintec_993d7c/r08_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -32462,7 +32462,7 @@
   {
    "sheet": "SOP CHILLER — تشغيل",
    "label": "شيلر — تشغيل",
-   "slug": "eq_chiller_op",
+   "slug": "eq_chiller_op_c80c81",
    "title": "",
    "columns": [
     "الصور",
@@ -32479,8 +32479,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_op/r03_0.jpg",
-      "sop/eq_chiller_op/r03_1.jpg"
+      "sop/eq_chiller_op_c80c81/r03_0.jpg",
+      "sop/eq_chiller_op_c80c81/r03_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -32494,7 +32494,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_op/r04_2.jpg"
+      "sop/eq_chiller_op_c80c81/r04_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -32508,7 +32508,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_op/r05_3.jpg"
+      "sop/eq_chiller_op_c80c81/r05_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -32522,7 +32522,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_op/r06_4.jpg"
+      "sop/eq_chiller_op_c80c81/r06_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -32536,7 +32536,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_op/r07_5.jpg"
+      "sop/eq_chiller_op_c80c81/r07_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -32550,7 +32550,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_op/r08_6.jpg"
+      "sop/eq_chiller_op_c80c81/r08_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -32564,7 +32564,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_op/r09_7.jpg"
+      "sop/eq_chiller_op_c80c81/r09_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -32578,7 +32578,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_op/r10_8.jpg"
+      "sop/eq_chiller_op_c80c81/r10_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -32592,7 +32592,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_op/r11_9.jpg"
+      "sop/eq_chiller_op_c80c81/r11_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -32606,7 +32606,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_op/r12_10.jpg"
+      "sop/eq_chiller_op_c80c81/r12_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -32620,7 +32620,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_op/r13_11.jpg"
+      "sop/eq_chiller_op_c80c81/r13_11.jpg"
      ],
      "block": "",
      "machines": []
@@ -32634,7 +32634,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_op/r14_12.jpg"
+      "sop/eq_chiller_op_c80c81/r14_12.jpg"
      ],
      "block": "",
      "machines": []
@@ -32649,7 +32649,7 @@
   {
    "sheet": "SOP CHILLER — صيانه",
    "label": "شيلر — صيانه",
-   "slug": "eq_chiller_mtn",
+   "slug": "eq_chiller_mtn_e4320f",
    "title": "",
    "columns": [
     "الصور",
@@ -32666,7 +32666,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r03_0.jpg"
+      "sop/eq_chiller_mtn_e4320f/r03_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -32680,7 +32680,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r04_1.jpg"
+      "sop/eq_chiller_mtn_e4320f/r04_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -32694,7 +32694,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r05_2.jpg"
+      "sop/eq_chiller_mtn_e4320f/r05_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -32708,7 +32708,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r06_3.jpg"
+      "sop/eq_chiller_mtn_e4320f/r06_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -32722,7 +32722,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r07_4.jpg"
+      "sop/eq_chiller_mtn_e4320f/r07_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -32736,7 +32736,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r08_5.jpg"
+      "sop/eq_chiller_mtn_e4320f/r08_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -32750,7 +32750,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r09_6.jpg"
+      "sop/eq_chiller_mtn_e4320f/r09_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -32764,7 +32764,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r10_7.jpg"
+      "sop/eq_chiller_mtn_e4320f/r10_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -32778,7 +32778,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r11_8.jpg"
+      "sop/eq_chiller_mtn_e4320f/r11_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -32792,7 +32792,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r12_9.jpg"
+      "sop/eq_chiller_mtn_e4320f/r12_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -32806,7 +32806,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r13_10.jpg"
+      "sop/eq_chiller_mtn_e4320f/r13_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -32820,7 +32820,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r14_11.jpg"
+      "sop/eq_chiller_mtn_e4320f/r14_11.jpg"
      ],
      "block": "",
      "machines": []
@@ -32834,7 +32834,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r15_12.jpg"
+      "sop/eq_chiller_mtn_e4320f/r15_12.jpg"
      ],
      "block": "",
      "machines": []
@@ -32848,7 +32848,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r16_13.jpg"
+      "sop/eq_chiller_mtn_e4320f/r16_13.jpg"
      ],
      "block": "",
      "machines": []
@@ -32862,7 +32862,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r17_14.jpg"
+      "sop/eq_chiller_mtn_e4320f/r17_14.jpg"
      ],
      "block": "",
      "machines": []
@@ -32876,7 +32876,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r18_15.jpg"
+      "sop/eq_chiller_mtn_e4320f/r18_15.jpg"
      ],
      "block": "",
      "machines": []
@@ -32890,7 +32890,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r19_16.jpg"
+      "sop/eq_chiller_mtn_e4320f/r19_16.jpg"
      ],
      "block": "",
      "machines": []
@@ -32904,7 +32904,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_chiller_mtn/r20_17.jpg"
+      "sop/eq_chiller_mtn_e4320f/r20_17.jpg"
      ],
      "block": "",
      "machines": []
@@ -32919,7 +32919,7 @@
   {
    "sheet": "SOP COMPRESSOR — تشغيل",
    "label": "كومبروسر — تشغيل",
-   "slug": "eq_compressor_op",
+   "slug": "eq_compressor_op_fd079b",
    "title": "",
    "columns": [
     "الصور",
@@ -32936,7 +32936,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_op/r04_0.jpg"
+      "sop/eq_compressor_op_fd079b/r04_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -32950,7 +32950,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_op/r05_1.jpg"
+      "sop/eq_compressor_op_fd079b/r05_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -32964,7 +32964,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_op/r06_2.jpg"
+      "sop/eq_compressor_op_fd079b/r06_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -32978,7 +32978,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_op/r07_3.jpg"
+      "sop/eq_compressor_op_fd079b/r07_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -32992,7 +32992,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_op/r08_4.jpg"
+      "sop/eq_compressor_op_fd079b/r08_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -33006,7 +33006,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_op/r09_5.jpg"
+      "sop/eq_compressor_op_fd079b/r09_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -33020,7 +33020,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_op/r10_6.jpg"
+      "sop/eq_compressor_op_fd079b/r10_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -33034,7 +33034,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_op/r11_7.jpg"
+      "sop/eq_compressor_op_fd079b/r11_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -33048,7 +33048,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_op/r12_8.jpg"
+      "sop/eq_compressor_op_fd079b/r12_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -33062,7 +33062,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_op/r13_9.jpg"
+      "sop/eq_compressor_op_fd079b/r13_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -33077,7 +33077,7 @@
   {
    "sheet": "SOP COMPRESSOR — صيانه",
    "label": "كومبروسر — صيانه",
-   "slug": "eq_compressor_mtn",
+   "slug": "eq_compressor_mtn_d1a17f",
    "title": "",
    "columns": [
     "الصور",
@@ -33094,7 +33094,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r03_0.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r03_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -33108,7 +33108,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r04_1.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r04_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -33122,7 +33122,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r05_2.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r05_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -33136,7 +33136,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r06_3.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r06_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -33150,7 +33150,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r07_4.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r07_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -33164,7 +33164,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r08_5.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r08_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -33178,7 +33178,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r09_6.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r09_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -33192,7 +33192,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r10_7.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r10_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -33206,7 +33206,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r11_8.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r11_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -33220,7 +33220,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r12_9.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r12_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -33234,7 +33234,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r13_10.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r13_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -33248,7 +33248,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r14_11.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r14_11.jpg"
      ],
      "block": "",
      "machines": []
@@ -33262,7 +33262,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r15_12.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r15_12.jpg"
      ],
      "block": "",
      "machines": []
@@ -33276,7 +33276,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r16_13.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r16_13.jpg"
      ],
      "block": "",
      "machines": []
@@ -33290,7 +33290,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r17_14.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r17_14.jpg"
      ],
      "block": "",
      "machines": []
@@ -33304,7 +33304,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_compressor_mtn/r18_15.jpg"
+      "sop/eq_compressor_mtn_d1a17f/r18_15.jpg"
      ],
      "block": "",
      "machines": []
@@ -33319,7 +33319,7 @@
   {
    "sheet": "SOP COOLING TOWER — تشغيل",
    "label": "برج تبريد — تشغيل",
-   "slug": "eq_cooling_tower_op",
+   "slug": "eq_cooling_tower_op_d1620d",
    "title": "",
    "columns": [
     "الصور",
@@ -33336,8 +33336,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_cooling_tower_op/r03_0.jpg",
-      "sop/eq_cooling_tower_op/r03_1.jpg"
+      "sop/eq_cooling_tower_op_d1620d/r03_0.jpg",
+      "sop/eq_cooling_tower_op_d1620d/r03_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -33351,7 +33351,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_cooling_tower_op/r04_2.jpg"
+      "sop/eq_cooling_tower_op_d1620d/r04_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -33365,7 +33365,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_cooling_tower_op/r05_3.jpg"
+      "sop/eq_cooling_tower_op_d1620d/r05_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -33379,7 +33379,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_cooling_tower_op/r06_4.jpg"
+      "sop/eq_cooling_tower_op_d1620d/r06_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -33393,7 +33393,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_cooling_tower_op/r07_5.jpg"
+      "sop/eq_cooling_tower_op_d1620d/r07_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -33407,7 +33407,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_cooling_tower_op/r08_6.jpg"
+      "sop/eq_cooling_tower_op_d1620d/r08_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -33421,7 +33421,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_cooling_tower_op/r09_7.jpg"
+      "sop/eq_cooling_tower_op_d1620d/r09_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -33435,7 +33435,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_cooling_tower_op/r10_8.jpg"
+      "sop/eq_cooling_tower_op_d1620d/r10_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -33449,7 +33449,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_cooling_tower_op/r11_9.jpg"
+      "sop/eq_cooling_tower_op_d1620d/r11_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -33464,7 +33464,7 @@
   {
    "sheet": "SOP CRUSHER — تشغيل",
    "label": "كسارة — تشغيل",
-   "slug": "eq_crusher_op",
+   "slug": "eq_crusher_op_3898d8",
    "title": "",
    "columns": [
     "الصور",
@@ -33486,8 +33486,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r05_0.jpg",
-      "sop/eq_crusher_op/r05_1.jpg"
+      "sop/eq_crusher_op_3898d8/r05_0.jpg",
+      "sop/eq_crusher_op_3898d8/r05_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -33501,8 +33501,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r06_2.jpg",
-      "sop/eq_crusher_op/r06_3.jpg"
+      "sop/eq_crusher_op_3898d8/r06_2.jpg",
+      "sop/eq_crusher_op_3898d8/r06_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -33516,9 +33516,9 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r07_4.jpg",
-      "sop/eq_crusher_op/r07_5.jpg",
-      "sop/eq_crusher_op/r07_6.jpg"
+      "sop/eq_crusher_op_3898d8/r07_4.jpg",
+      "sop/eq_crusher_op_3898d8/r07_5.jpg",
+      "sop/eq_crusher_op_3898d8/r07_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -33532,9 +33532,9 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r08_7.jpg",
-      "sop/eq_crusher_op/r08_8.jpg",
-      "sop/eq_crusher_op/r08_9.jpg"
+      "sop/eq_crusher_op_3898d8/r08_7.jpg",
+      "sop/eq_crusher_op_3898d8/r08_8.jpg",
+      "sop/eq_crusher_op_3898d8/r08_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -33548,8 +33548,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r09_10.jpg",
-      "sop/eq_crusher_op/r09_11.jpg"
+      "sop/eq_crusher_op_3898d8/r09_10.jpg",
+      "sop/eq_crusher_op_3898d8/r09_11.jpg"
      ],
      "block": "",
      "machines": []
@@ -33563,8 +33563,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r10_12.jpg",
-      "sop/eq_crusher_op/r10_13.jpg"
+      "sop/eq_crusher_op_3898d8/r10_12.jpg",
+      "sop/eq_crusher_op_3898d8/r10_13.jpg"
      ],
      "block": "",
      "machines": []
@@ -33578,8 +33578,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r11_14.jpg",
-      "sop/eq_crusher_op/r11_15.jpg"
+      "sop/eq_crusher_op_3898d8/r11_14.jpg",
+      "sop/eq_crusher_op_3898d8/r11_15.jpg"
      ],
      "block": "",
      "machines": []
@@ -33593,8 +33593,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r12_16.jpg",
-      "sop/eq_crusher_op/r12_17.jpg"
+      "sop/eq_crusher_op_3898d8/r12_16.jpg",
+      "sop/eq_crusher_op_3898d8/r12_17.jpg"
      ],
      "block": "",
      "machines": []
@@ -33608,8 +33608,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r13_18.jpg",
-      "sop/eq_crusher_op/r13_19.jpg"
+      "sop/eq_crusher_op_3898d8/r13_18.jpg",
+      "sop/eq_crusher_op_3898d8/r13_19.jpg"
      ],
      "block": "",
      "machines": []
@@ -33623,9 +33623,9 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r14_20.jpg",
-      "sop/eq_crusher_op/r14_21.jpg",
-      "sop/eq_crusher_op/r14_22.jpg"
+      "sop/eq_crusher_op_3898d8/r14_20.jpg",
+      "sop/eq_crusher_op_3898d8/r14_21.jpg",
+      "sop/eq_crusher_op_3898d8/r14_22.jpg"
      ],
      "block": "",
      "machines": []
@@ -33639,8 +33639,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r15_23.jpg",
-      "sop/eq_crusher_op/r15_24.jpg"
+      "sop/eq_crusher_op_3898d8/r15_23.jpg",
+      "sop/eq_crusher_op_3898d8/r15_24.jpg"
      ],
      "block": "",
      "machines": []
@@ -33654,8 +33654,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r16_25.jpg",
-      "sop/eq_crusher_op/r16_26.jpg"
+      "sop/eq_crusher_op_3898d8/r16_25.jpg",
+      "sop/eq_crusher_op_3898d8/r16_26.jpg"
      ],
      "block": "",
      "machines": []
@@ -33669,8 +33669,8 @@
      "time_unit": "ثانية",
      "notes": "",
      "images": [
-      "sop/eq_crusher_op/r17_27.jpg",
-      "sop/eq_crusher_op/r17_28.jpg"
+      "sop/eq_crusher_op_3898d8/r17_27.jpg",
+      "sop/eq_crusher_op_3898d8/r17_28.jpg"
      ],
      "block": "",
      "machines": []
@@ -33685,7 +33685,7 @@
   {
    "sheet": "SOP CRUSHER — صيانه",
    "label": "كسارة — صيانه",
-   "slug": "eq_crusher_mtn",
+   "slug": "eq_crusher_mtn_0aa9fc",
    "title": "",
    "columns": [
     "الصور",
@@ -33702,7 +33702,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_crusher_mtn/r03_0.jpg"
+      "sop/eq_crusher_mtn_0aa9fc/r03_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -33716,7 +33716,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_crusher_mtn/r04_1.jpg"
+      "sop/eq_crusher_mtn_0aa9fc/r04_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -33730,7 +33730,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_crusher_mtn/r05_2.jpg"
+      "sop/eq_crusher_mtn_0aa9fc/r05_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -33744,7 +33744,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_crusher_mtn/r06_3.jpg"
+      "sop/eq_crusher_mtn_0aa9fc/r06_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -33758,7 +33758,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_crusher_mtn/r07_4.jpg"
+      "sop/eq_crusher_mtn_0aa9fc/r07_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -33772,7 +33772,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_crusher_mtn/r08_5.jpg"
+      "sop/eq_crusher_mtn_0aa9fc/r08_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -33786,7 +33786,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_crusher_mtn/r09_6.jpg"
+      "sop/eq_crusher_mtn_0aa9fc/r09_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -33800,7 +33800,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_crusher_mtn/r10_7.jpg"
+      "sop/eq_crusher_mtn_0aa9fc/r10_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -33814,7 +33814,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_crusher_mtn/r11_8.jpg"
+      "sop/eq_crusher_mtn_0aa9fc/r11_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -33828,7 +33828,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_crusher_mtn/r12_9.jpg"
+      "sop/eq_crusher_mtn_0aa9fc/r12_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -33842,7 +33842,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_crusher_mtn/r13_10.jpg"
+      "sop/eq_crusher_mtn_0aa9fc/r13_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -33857,7 +33857,7 @@
   {
    "sheet": "SOP DRYER — تشغيل",
    "label": "مجفف — تشغيل",
-   "slug": "eq_dryer_op",
+   "slug": "eq_dryer_op_d2b1c6",
    "title": "",
    "columns": [
     "الصور",
@@ -33874,7 +33874,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_op/r03_0.jpg"
+      "sop/eq_dryer_op_d2b1c6/r03_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -33888,7 +33888,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_op/r04_1.jpg"
+      "sop/eq_dryer_op_d2b1c6/r04_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -33902,7 +33902,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_op/r05_2.jpg"
+      "sop/eq_dryer_op_d2b1c6/r05_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -33916,7 +33916,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_op/r06_3.jpg"
+      "sop/eq_dryer_op_d2b1c6/r06_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -33930,7 +33930,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_op/r07_4.jpg"
+      "sop/eq_dryer_op_d2b1c6/r07_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -33944,7 +33944,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_op/r08_5.jpg"
+      "sop/eq_dryer_op_d2b1c6/r08_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -33958,7 +33958,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_op/r09_6.jpg"
+      "sop/eq_dryer_op_d2b1c6/r09_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -33972,7 +33972,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_op/r10_7.jpg"
+      "sop/eq_dryer_op_d2b1c6/r10_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -33987,7 +33987,7 @@
   {
    "sheet": "SOP DRYER — صيانه",
    "label": "مجفف — صيانه",
-   "slug": "eq_dryer_mtn",
+   "slug": "eq_dryer_mtn_c853d1",
    "title": "",
    "columns": [
     "الصور",
@@ -34004,7 +34004,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_mtn/r03_0.jpg"
+      "sop/eq_dryer_mtn_c853d1/r03_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -34018,7 +34018,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_mtn/r04_1.jpg"
+      "sop/eq_dryer_mtn_c853d1/r04_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -34032,7 +34032,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_mtn/r05_2.jpg"
+      "sop/eq_dryer_mtn_c853d1/r05_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -34046,7 +34046,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_mtn/r06_3.jpg"
+      "sop/eq_dryer_mtn_c853d1/r06_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -34060,7 +34060,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_mtn/r07_4.jpg"
+      "sop/eq_dryer_mtn_c853d1/r07_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -34074,7 +34074,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_mtn/r08_5.jpg"
+      "sop/eq_dryer_mtn_c853d1/r08_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -34088,7 +34088,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_mtn/r09_6.jpg"
+      "sop/eq_dryer_mtn_c853d1/r09_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -34102,7 +34102,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_mtn/r10_7.jpg"
+      "sop/eq_dryer_mtn_c853d1/r10_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -34116,7 +34116,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_mtn/r11_8.jpg"
+      "sop/eq_dryer_mtn_c853d1/r11_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -34130,7 +34130,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_mtn/r12_9.jpg"
+      "sop/eq_dryer_mtn_c853d1/r12_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -34144,7 +34144,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_dryer_mtn/r13_10.jpg"
+      "sop/eq_dryer_mtn_c853d1/r13_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -34159,7 +34159,7 @@
   {
    "sheet": "SOP MIXER — تشغيل",
    "label": "خلاط — تشغيل",
-   "slug": "eq_mixer_op",
+   "slug": "eq_mixer_op_89101f",
    "title": "",
    "columns": [
     "الصور",
@@ -34181,8 +34181,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r04_0.jpg",
-      "sop/eq_mixer_op/r04_1.jpg"
+      "sop/eq_mixer_op_89101f/r04_0.jpg",
+      "sop/eq_mixer_op_89101f/r04_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -34196,8 +34196,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r05_2.jpg",
-      "sop/eq_mixer_op/r05_3.jpg"
+      "sop/eq_mixer_op_89101f/r05_2.jpg",
+      "sop/eq_mixer_op_89101f/r05_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -34211,8 +34211,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r06_4.jpg",
-      "sop/eq_mixer_op/r06_5.jpg"
+      "sop/eq_mixer_op_89101f/r06_4.jpg",
+      "sop/eq_mixer_op_89101f/r06_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -34226,8 +34226,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r07_6.jpg",
-      "sop/eq_mixer_op/r07_7.jpg"
+      "sop/eq_mixer_op_89101f/r07_6.jpg",
+      "sop/eq_mixer_op_89101f/r07_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -34241,8 +34241,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r08_8.jpg",
-      "sop/eq_mixer_op/r08_9.jpg"
+      "sop/eq_mixer_op_89101f/r08_8.jpg",
+      "sop/eq_mixer_op_89101f/r08_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -34256,8 +34256,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r09_10.jpg",
-      "sop/eq_mixer_op/r09_11.jpg"
+      "sop/eq_mixer_op_89101f/r09_10.jpg",
+      "sop/eq_mixer_op_89101f/r09_11.jpg"
      ],
      "block": "",
      "machines": []
@@ -34271,8 +34271,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r10_12.jpg",
-      "sop/eq_mixer_op/r10_13.jpg"
+      "sop/eq_mixer_op_89101f/r10_12.jpg",
+      "sop/eq_mixer_op_89101f/r10_13.jpg"
      ],
      "block": "",
      "machines": []
@@ -34286,8 +34286,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r11_14.jpg",
-      "sop/eq_mixer_op/r11_15.jpg"
+      "sop/eq_mixer_op_89101f/r11_14.jpg",
+      "sop/eq_mixer_op_89101f/r11_15.jpg"
      ],
      "block": "",
      "machines": []
@@ -34301,8 +34301,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r12_16.jpg",
-      "sop/eq_mixer_op/r12_17.jpg"
+      "sop/eq_mixer_op_89101f/r12_16.jpg",
+      "sop/eq_mixer_op_89101f/r12_17.jpg"
      ],
      "block": "",
      "machines": []
@@ -34316,8 +34316,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r13_18.jpg",
-      "sop/eq_mixer_op/r13_19.jpg"
+      "sop/eq_mixer_op_89101f/r13_18.jpg",
+      "sop/eq_mixer_op_89101f/r13_19.jpg"
      ],
      "block": "",
      "machines": []
@@ -34331,8 +34331,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r14_20.jpg",
-      "sop/eq_mixer_op/r14_21.jpg"
+      "sop/eq_mixer_op_89101f/r14_20.jpg",
+      "sop/eq_mixer_op_89101f/r14_21.jpg"
      ],
      "block": "",
      "machines": []
@@ -34346,8 +34346,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r15_22.jpg",
-      "sop/eq_mixer_op/r15_23.jpg"
+      "sop/eq_mixer_op_89101f/r15_22.jpg",
+      "sop/eq_mixer_op_89101f/r15_23.jpg"
      ],
      "block": "",
      "machines": []
@@ -34361,8 +34361,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r16_24.jpg",
-      "sop/eq_mixer_op/r16_25.jpg"
+      "sop/eq_mixer_op_89101f/r16_24.jpg",
+      "sop/eq_mixer_op_89101f/r16_25.jpg"
      ],
      "block": "",
      "machines": []
@@ -34376,8 +34376,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r17_26.jpg",
-      "sop/eq_mixer_op/r17_27.jpg"
+      "sop/eq_mixer_op_89101f/r17_26.jpg",
+      "sop/eq_mixer_op_89101f/r17_27.jpg"
      ],
      "block": "",
      "machines": []
@@ -34391,8 +34391,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r18_28.jpg",
-      "sop/eq_mixer_op/r18_29.jpg"
+      "sop/eq_mixer_op_89101f/r18_28.jpg",
+      "sop/eq_mixer_op_89101f/r18_29.jpg"
      ],
      "block": "",
      "machines": []
@@ -34406,8 +34406,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r19_30.jpg",
-      "sop/eq_mixer_op/r19_31.jpg"
+      "sop/eq_mixer_op_89101f/r19_30.jpg",
+      "sop/eq_mixer_op_89101f/r19_31.jpg"
      ],
      "block": "",
      "machines": []
@@ -34421,8 +34421,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r20_32.jpg",
-      "sop/eq_mixer_op/r20_33.jpg"
+      "sop/eq_mixer_op_89101f/r20_32.jpg",
+      "sop/eq_mixer_op_89101f/r20_33.jpg"
      ],
      "block": "",
      "machines": []
@@ -34436,8 +34436,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r21_34.jpg",
-      "sop/eq_mixer_op/r21_35.jpg"
+      "sop/eq_mixer_op_89101f/r21_34.jpg",
+      "sop/eq_mixer_op_89101f/r21_35.jpg"
      ],
      "block": "",
      "machines": []
@@ -34451,8 +34451,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r22_36.jpg",
-      "sop/eq_mixer_op/r22_37.jpg"
+      "sop/eq_mixer_op_89101f/r22_36.jpg",
+      "sop/eq_mixer_op_89101f/r22_37.jpg"
      ],
      "block": "",
      "machines": []
@@ -34466,8 +34466,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r23_38.jpg",
-      "sop/eq_mixer_op/r23_39.jpg"
+      "sop/eq_mixer_op_89101f/r23_38.jpg",
+      "sop/eq_mixer_op_89101f/r23_39.jpg"
      ],
      "block": "",
      "machines": []
@@ -34481,7 +34481,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_op/r24_40.jpg"
+      "sop/eq_mixer_op_89101f/r24_40.jpg"
      ],
      "block": "",
      "machines": []
@@ -34496,7 +34496,7 @@
   {
    "sheet": "SOP MIXER — صيانه",
    "label": "خلاط — صيانه",
-   "slug": "eq_mixer_mtn",
+   "slug": "eq_mixer_mtn_1b1b27",
    "title": "",
    "columns": [
     "الصور",
@@ -34513,7 +34513,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_mtn/r03_0.jpg"
+      "sop/eq_mixer_mtn_1b1b27/r03_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -34527,7 +34527,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_mtn/r04_1.jpg"
+      "sop/eq_mixer_mtn_1b1b27/r04_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -34541,7 +34541,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_mtn/r05_2.jpg"
+      "sop/eq_mixer_mtn_1b1b27/r05_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -34555,7 +34555,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_mtn/r06_3.jpg"
+      "sop/eq_mixer_mtn_1b1b27/r06_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -34569,7 +34569,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_mtn/r07_4.jpg"
+      "sop/eq_mixer_mtn_1b1b27/r07_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -34583,7 +34583,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_mtn/r08_5.jpg"
+      "sop/eq_mixer_mtn_1b1b27/r08_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -34597,7 +34597,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_mtn/r09_6.jpg"
+      "sop/eq_mixer_mtn_1b1b27/r09_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -34611,7 +34611,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_mtn/r10_7.jpg"
+      "sop/eq_mixer_mtn_1b1b27/r10_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -34625,7 +34625,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_mtn/r11_8.jpg"
+      "sop/eq_mixer_mtn_1b1b27/r11_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -34639,7 +34639,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_mtn/r12_9.jpg"
+      "sop/eq_mixer_mtn_1b1b27/r12_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -34653,7 +34653,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_mixer_mtn/r13_10.jpg"
+      "sop/eq_mixer_mtn_1b1b27/r13_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -34668,7 +34668,7 @@
   {
    "sheet": "SOP SHREDDER — تشغيل",
    "label": "مفرمة — تشغيل",
-   "slug": "eq_shredder_op",
+   "slug": "eq_shredder_op_224b75",
    "title": "",
    "columns": [
     "الصور",
@@ -34690,9 +34690,9 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_op/r04_0.jpg",
-      "sop/eq_shredder_op/r04_1.jpg",
-      "sop/eq_shredder_op/r04_2.jpg"
+      "sop/eq_shredder_op_224b75/r04_0.jpg",
+      "sop/eq_shredder_op_224b75/r04_1.jpg",
+      "sop/eq_shredder_op_224b75/r04_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -34706,8 +34706,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_op/r05_3.jpg",
-      "sop/eq_shredder_op/r05_4.jpg"
+      "sop/eq_shredder_op_224b75/r05_3.jpg",
+      "sop/eq_shredder_op_224b75/r05_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -34721,8 +34721,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_op/r06_5.jpg",
-      "sop/eq_shredder_op/r06_6.jpg"
+      "sop/eq_shredder_op_224b75/r06_5.jpg",
+      "sop/eq_shredder_op_224b75/r06_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -34736,8 +34736,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_op/r07_7.jpg",
-      "sop/eq_shredder_op/r07_8.jpg"
+      "sop/eq_shredder_op_224b75/r07_7.jpg",
+      "sop/eq_shredder_op_224b75/r07_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -34751,8 +34751,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_op/r08_9.jpg",
-      "sop/eq_shredder_op/r08_10.jpg"
+      "sop/eq_shredder_op_224b75/r08_9.jpg",
+      "sop/eq_shredder_op_224b75/r08_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -34766,9 +34766,9 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_op/r09_11.jpg",
-      "sop/eq_shredder_op/r09_12.jpg",
-      "sop/eq_shredder_op/r09_13.jpg"
+      "sop/eq_shredder_op_224b75/r09_11.jpg",
+      "sop/eq_shredder_op_224b75/r09_12.jpg",
+      "sop/eq_shredder_op_224b75/r09_13.jpg"
      ],
      "block": "",
      "machines": []
@@ -34782,7 +34782,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_op/r10_14.jpg"
+      "sop/eq_shredder_op_224b75/r10_14.jpg"
      ],
      "block": "",
      "machines": []
@@ -34796,8 +34796,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_op/r11_15.jpg",
-      "sop/eq_shredder_op/r11_16.jpg"
+      "sop/eq_shredder_op_224b75/r11_15.jpg",
+      "sop/eq_shredder_op_224b75/r11_16.jpg"
      ],
      "block": "",
      "machines": []
@@ -34811,8 +34811,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_op/r12_17.jpg",
-      "sop/eq_shredder_op/r12_18.jpg"
+      "sop/eq_shredder_op_224b75/r12_17.jpg",
+      "sop/eq_shredder_op_224b75/r12_18.jpg"
      ],
      "block": "",
      "machines": []
@@ -34826,8 +34826,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_op/r13_19.jpg",
-      "sop/eq_shredder_op/r13_20.jpg"
+      "sop/eq_shredder_op_224b75/r13_19.jpg",
+      "sop/eq_shredder_op_224b75/r13_20.jpg"
      ],
      "block": "",
      "machines": []
@@ -34841,8 +34841,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_op/r14_21.jpg",
-      "sop/eq_shredder_op/r14_22.jpg"
+      "sop/eq_shredder_op_224b75/r14_21.jpg",
+      "sop/eq_shredder_op_224b75/r14_22.jpg"
      ],
      "block": "",
      "machines": []
@@ -34857,7 +34857,7 @@
   {
    "sheet": "SOP SHREDDER — صيانه",
    "label": "مفرمة — صيانه",
-   "slug": "eq_shredder_mtn",
+   "slug": "eq_shredder_mtn_80f4a2",
    "title": "",
    "columns": [
     "الصور",
@@ -34874,7 +34874,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_mtn/r03_0.jpg"
+      "sop/eq_shredder_mtn_80f4a2/r03_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -34888,7 +34888,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_mtn/r04_1.jpg"
+      "sop/eq_shredder_mtn_80f4a2/r04_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -34902,7 +34902,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_mtn/r05_2.jpg"
+      "sop/eq_shredder_mtn_80f4a2/r05_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -34916,7 +34916,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_mtn/r06_3.jpg"
+      "sop/eq_shredder_mtn_80f4a2/r06_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -34930,7 +34930,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_mtn/r07_4.jpg"
+      "sop/eq_shredder_mtn_80f4a2/r07_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -34944,7 +34944,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_mtn/r08_5.jpg"
+      "sop/eq_shredder_mtn_80f4a2/r08_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -34958,7 +34958,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_mtn/r09_6.jpg"
+      "sop/eq_shredder_mtn_80f4a2/r09_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -34972,7 +34972,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_mtn/r10_7.jpg"
+      "sop/eq_shredder_mtn_80f4a2/r10_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -34986,7 +34986,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_mtn/r11_8.jpg"
+      "sop/eq_shredder_mtn_80f4a2/r11_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -35000,7 +35000,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_mtn/r12_9.jpg"
+      "sop/eq_shredder_mtn_80f4a2/r12_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -35014,7 +35014,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_mtn/r13_10.jpg"
+      "sop/eq_shredder_mtn_80f4a2/r13_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -35028,7 +35028,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_shredder_mtn/r14_11.jpg"
+      "sop/eq_shredder_mtn_80f4a2/r14_11.jpg"
      ],
      "block": "",
      "machines": []
@@ -35043,7 +35043,7 @@
   {
    "sheet": "SOP VACUUM LOADER",
    "label": "VACUUM LOADER",
-   "slug": "eq_vacuum_loader",
+   "slug": "eq_vacuum_loader_b67ddb",
    "title": "SOP OF VACUUM LOADER",
    "columns": [
     "الصور",
@@ -35061,7 +35061,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r04_0.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r04_0.jpg"
      ],
      "block": "",
      "machines": []
@@ -35075,7 +35075,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r05_1.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r05_1.jpg"
      ],
      "block": "",
      "machines": []
@@ -35089,7 +35089,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r06_2.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r06_2.jpg"
      ],
      "block": "",
      "machines": []
@@ -35103,7 +35103,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r07_3.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r07_3.jpg"
      ],
      "block": "",
      "machines": []
@@ -35117,7 +35117,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r08_4.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r08_4.jpg"
      ],
      "block": "",
      "machines": []
@@ -35131,7 +35131,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r09_5.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r09_5.jpg"
      ],
      "block": "",
      "machines": []
@@ -35145,7 +35145,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r10_6.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r10_6.jpg"
      ],
      "block": "",
      "machines": []
@@ -35159,7 +35159,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r11_7.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r11_7.jpg"
      ],
      "block": "",
      "machines": []
@@ -35173,7 +35173,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r12_8.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r12_8.jpg"
      ],
      "block": "",
      "machines": []
@@ -35187,7 +35187,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r13_9.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r13_9.jpg"
      ],
      "block": "",
      "machines": []
@@ -35201,7 +35201,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r14_10.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r14_10.jpg"
      ],
      "block": "",
      "machines": []
@@ -35215,7 +35215,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r15_11.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r15_11.jpg"
      ],
      "block": "",
      "machines": []
@@ -35229,7 +35229,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r16_12.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r16_12.jpg"
      ],
      "block": "",
      "machines": []
@@ -35243,7 +35243,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r17_13.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r17_13.jpg"
      ],
      "block": "",
      "machines": []
@@ -35257,8 +35257,8 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r18_14.jpg",
-      "sop/eq_vacuum_loader/r18_15.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r18_14.jpg",
+      "sop/eq_vacuum_loader_b67ddb/r18_15.jpg"
      ],
      "block": "",
      "machines": []
@@ -35272,7 +35272,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r19_16.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r19_16.jpg"
      ],
      "block": "",
      "machines": []
@@ -35286,7 +35286,7 @@
      "time_unit": "دقيقة",
      "notes": "",
      "images": [
-      "sop/eq_vacuum_loader/r20_17.jpg"
+      "sop/eq_vacuum_loader_b67ddb/r20_17.jpg"
      ],
      "block": "",
      "machines": []

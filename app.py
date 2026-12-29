@@ -1521,6 +1521,8 @@ def parse_lubrication_matrix(path, assets_dir=None):
                     mach = txt(grid.get((mach_row, step_col), "")) or txt(grid.get((mach_row, img_col), ""))
                     brand = re.sub(r"(?i)^lubrication\s*(of)?\s*", "", title).replace("MACHINE", "").strip()
                     brand = re.sub(r"\s+", " ", brand).strip() or ("%s %d" % (name, step_col))
+                    _lb_slug = _sop_dir_slug("lub_%s" % re.sub(r"\W+", "_", brand.lower()),
+                                             "LUBRICATION %s" % brand, os.path.basename(path))
                     steps = []
                     for r in range(hdr_row + 1, ws.max_row + 1):
                         body = txt(grid.get((r, step_col), ""))
@@ -1531,7 +1533,7 @@ def parse_lubrication_matrix(path, assets_dir=None):
                             body, num = num, ""
                         photos = [b for (ir, ic, b) in imgs
                                   if ir == r and ic in (img_col, step_col, num_col)]
-                        paths_img = _save_bytes(photos, "lub_%s" % re.sub(r"\W+", "_", brand.lower()), r)
+                        paths_img = _save_bytes(photos, _lb_slug, r)
                         steps.append({"row": r, "seq": num, "tool": "", "text": body, "time": "",
                                       "time_unit": "", "notes": "", "images": paths_img, "block": "",
                                       "machines": []})
@@ -1539,7 +1541,7 @@ def parse_lubrication_matrix(path, assets_dir=None):
                         continue
                     codes = _machine_codes(mach)
                     out.append({"sheet": "LUBRICATION %s" % brand.upper(), "label": "تشحيم %s" % brand.upper(),
-                                "slug": "lub_%s" % re.sub(r"\W+", "_", brand.lower()),
+                                "slug": _lb_slug,
                                 "title": title or ("LUBRICATION %s" % brand),
                                 "columns": ["الصور", "الخطوات"], "steps": steps, "blocks": [],
                                 "applies_to": " / ".join(codes), "machines": codes,
@@ -1603,6 +1605,16 @@ def _slug_of(v):
     return re.sub(r"[^a-z0-9]+", "_", str(v or "").lower()).strip("_") or "x"
 
 
+def _sop_dir_slug(base, sheet, src=""):
+    """سلَغ فريد وثابت لمجلد صور الـSOP: الأساس المقروء + بصمة قصيرة من
+    (اسم الـSOP + اسم الورقة + اسم الملف اللي اتقرا منه). من غير البصمة، كل
+    ورقة اسمها عربي كانت بتطلع «x» وكل الأوراق بتكتب في نفس المجلد فصور
+    واحدة تغطي التانية. البصمة ثابتة لنفس المدخلات، فالبناء بيدي نفس المسارات."""
+    _b = re.sub(r"[^a-z0-9_]+", "_", str(base or "").strip().lower()).strip("_") or "s"
+    _tag = "%s|%s|%s" % (norm(sheet), norm(str(sheet or "").replace(" ", "")), norm(src))
+    return "%s_%s" % (_b, hashlib.sha1(_tag.encode("utf-8")).hexdigest()[:6])
+
+
 def _machines_in_text(*vals):
     """أرقام المكن من نص العنوان: (IN 9,25,26) ← ['IN 9','IN 25','IN 26']."""
     out = []
@@ -1615,7 +1627,7 @@ def _machines_in_text(*vals):
     return out
 
 
-def _parse_any_steps(ws, canon, label, slug):
+def _parse_any_steps(ws, canon, label, slug, src=""):
     """قراءة جدول خطوات عنوان عموده «خطوات …» مش «الخطوات» بالظبط (شيتات الصيانة)."""
     hr = None
     for r in range(1, min(ws.max_row, 12) + 1):
@@ -1643,6 +1655,7 @@ def _parse_any_steps(ws, canon, label, slug):
         if nums and all(re.fullmatch(r"\d+", n) for n in nums):
             seq_col = cand
     try:
+        slug = _sop_dir_slug(slug, canon, src)
         images_by_row = save_images(ws, slug)
     except Exception:
         images_by_row = {}
@@ -1741,7 +1754,8 @@ def parse_sop_file(path):
                 if ws is None:
                     continue
                 try:
-                    sop = parse_sop(ws, sheet, label, SOP_SLUG[sheet])
+                    sop = parse_sop(ws, sheet, label, SOP_SLUG[sheet],
+                                    src=os.path.basename(path))
                 except Exception:
                     continue
                 if sop and sop.get("steps"):
@@ -1761,7 +1775,8 @@ def parse_sop_file(path):
                     if not title:
                         continue
                     try:
-                        sop = parse_sop(ws, "SOP RESIN", "خامة", SOP_SLUG["SOP RESIN"])
+                        sop = parse_sop(ws, "SOP RESIN", "خامة", SOP_SLUG["SOP RESIN"],
+                                        src=os.path.basename(path))
                     except Exception:
                         sop = None
                     if sop and sop.get("steps"):
@@ -1783,12 +1798,13 @@ def parse_sop_file(path):
                 if _ws is None:
                     continue
                 try:
-                    _sop = parse_sop(_ws, _canon, _label, _slug)
+                    _sop = parse_sop(_ws, _canon, _label, _slug, src=os.path.basename(path))
                 except Exception:
                     _sop = None
                 if not _sop or not _sop.get("steps"):
                     try:
-                        _sop = _parse_any_steps(_ws, _canon, _label, _slug)
+                        _sop = _parse_any_steps(_ws, _canon, _label, _slug,
+                                                src=os.path.basename(path))
                     except Exception:
                         _sop = None
                 if not _sop or not _sop.get("steps"):
@@ -1813,13 +1829,14 @@ def ET_parse(data):
     return ET.iterparse(BytesIO(data), events=("end",))
 
 
-def parse_sop(ws, sheet_name, label, slug):
+def parse_sop(ws, sheet_name, label, slug, src=""):
     fields = SOP_STEP_FIELDS
     hr = find_header_row(ws, fields)
     if hr is None:
         return None
     headers = [(c, txt(ws.cell(hr, c).value)) for c in range(1, ws.max_column + 1)]
     headers = [(c, h) for c, h in headers if h]
+    slug = _sop_dir_slug(slug, sheet_name, src)
     images_by_row = save_images(ws, slug)
 
     # عنوان الشيت: آخر خلية لوحدها فوق الهيدر
@@ -1831,7 +1848,7 @@ def parse_sop(ws, sheet_name, label, slug):
             title = vals[0]
 
     if sheet_name == "SOP LUBRICATION":
-        return parse_lubrication(ws, hr, headers, images_by_row, sheet_name, label, title)
+        return parse_lubrication(ws, hr, headers, images_by_row, sheet_name, label, title, slug=slug)
 
     steps_col = find_col(headers, "الخطوات")
     if steps_col is None:
@@ -1898,7 +1915,7 @@ def parse_sop(ws, sheet_name, label, slug):
     }
 
 
-def parse_lubrication(ws, hr, headers, images_by_row, sheet_name, label, title):
+def parse_lubrication(ws, hr, headers, images_by_row, sheet_name, label, title, slug="lubrication"):
     """SOP LUBRICATION: 6 بلوكات جانب بعض، كل بلوك لماكينة."""
     blocks = []
     steps_cols = [c for c, h in headers if norm("الخطوات") in norm(h)]
@@ -1947,7 +1964,7 @@ def parse_lubrication(ws, hr, headers, images_by_row, sheet_name, label, title):
     return {
         "sheet": sheet_name,
         "label": label,
-        "slug": "lubrication",
+        "slug": slug,
         "title": title,
         "columns": [h for _, h in headers],
         "steps": all_steps,
@@ -2938,7 +2955,7 @@ def parse_form(ws):
 
 
 # ------------------------------------------------------------------ ملفات المنتج (bundle)
-PARSER_VERSION = "bundle-6"
+PARSER_VERSION = "bundle-7"
 
 
 SKIP_DIRS = {".git", ".github", "__pycache__", "assets", ".streamlit", ".devcontainer", "node_modules"}
@@ -3053,12 +3070,14 @@ class _SheetFinder(object):
             pass
 
     def wb_for(self, sheet):
+        self.last_path = ""
         n = norm(sheet)
         for _p, wb in self._wbs:
             for name in wb.sheetnames:
                 if norm(name) == n:
                     self.found.add(n)
                     self.used.setdefault(_p, set()).add(name)
+                    self.last_path = _p
                     return wb, name
         for p in self.paths:
             if p in self._done:
@@ -3069,6 +3088,7 @@ class _SheetFinder(object):
                     if norm(name) == n:
                         self.found.add(n)
                         self.used.setdefault(p, set()).add(name)
+                        self.last_path = p
                         return wb, name
         return None, None
 
@@ -3581,7 +3601,8 @@ def build_data():
         if _wb is None:
             continue
         slug = SOP_SLUG[sheet]
-        sop = parse_sop(_wb[real], real, label, slug)
+        sop = parse_sop(_wb[real], real, label, slug,
+                        src=os.path.basename(getattr(finder, "last_path", "") or ""))
         if sop:
             sops.append(sop)
             _log("%-18s %3d خطوة  %2d صورة" % (sheet, len(sop["steps"]),
@@ -3803,8 +3824,49 @@ def build_data():
     _dup_priority(data)   # قاعدة التكرار: المعتمد الأول، وبعده الأجدد
     _log("تكرار              %d سجل قديم متشال من العدّ" % sum(len(v) for v in (data.get("superseded") or {}).values()))
     _atomic_write(DATA_PATH, json.dumps(data, ensure_ascii=False, indent=1))
+    _clean_sop_dirs(data)
     _log("\nتم: %s (%.0f KB)" % (DATA_PATH, os.path.getsize(DATA_PATH) / 1024))
     _log("صور: %d ملف" % sum(len(fs) for _, _, fs in os.walk(os.path.join(ASSETS, "sop"))))
+
+
+def _clean_sop_dirs(data):
+    """بعد البناء: أي مجلد جوه assets/sop مش متشاف من مسارات الداتا بيتشال.
+    (المسارات اللي بتتولد جديد بتسيب مجلدات قديمة مسمّاة بسلَغ قديم على الديسك.)"""
+    import shutil
+
+    removed = 0
+    try:
+        root = os.path.join(ASSETS, "sop")
+        if not os.path.isdir(root):
+            return 0
+        keep = set()
+
+        def _walk(o):
+            if isinstance(o, str):
+                if o.startswith("sop/") and o.count("/") >= 1:
+                    keep.add(o.split("/")[1])
+            elif isinstance(o, dict):
+                for _v in o.values():
+                    _walk(_v)
+            elif isinstance(o, list):
+                for _v in o:
+                    _walk(_v)
+
+        _walk(data)
+        for _name in os.listdir(root):
+            _p = os.path.join(root, _name)
+            if not os.path.isdir(_p) or _name in keep:
+                continue
+            try:
+                shutil.rmtree(_p)
+                removed += 1
+            except Exception:
+                pass
+    except Exception:
+        return 0
+    if removed:
+        _log("صور: %d مجلد قديم اتشال" % removed)
+    return removed
 
 
 # ------------------------------------------------------------------ data
@@ -4243,6 +4305,9 @@ def _sources_sig_cached(ttl=60):
     return _v
 
 
+_SOP_CLEANED = [False]
+
+
 def _load_data_uncached():
     global MISSING_FILES
     _have_master = has_any_xlsx()
@@ -4279,6 +4344,13 @@ def _load_data_uncached():
     with open(DATA_PATH, encoding="utf-8") as f:
         _d = json.load(f)
     MISSING_FILES = [tuple(x) for x in (_d.get("missing_files") or []) if isinstance(x, (list, tuple))]
+    if not _SOP_CLEANED[0]:
+        # أول تحميل في البروسيس: نشيل مجلدات صور قديمة مابقاش ليها مسار في الداتا
+        _SOP_CLEANED[0] = True
+        try:
+            _clean_sop_dirs(_d)
+        except Exception:
+            pass
     return _d
 
 
@@ -19993,8 +20065,15 @@ def main():
     if _okmsg:
         st.success(_okmsg)
 
-    q = st.text_input("بحث", key="q", label_visibility="collapsed",
-                      placeholder="اكتب كود أو اسم — مثال: IN 34")
+    # الحقل جوه form: الكتابة مش بتعمل rerun لكل حرف، والبحث بيشتغل بزرار «ابحث»
+    # أو Enter. نفس الـkey ونفس التطبيع (أرقام عربي → إنجليزي) ونفس النتائج.
+    with st.form("search_form", clear_on_submit=False, border=False):
+        _qcol, _bcol = st.columns([5, 1], vertical_alignment="bottom")
+        with _qcol:
+            q = st.text_input("بحث", key="q", label_visibility="collapsed",
+                              placeholder="اكتب كود أو اسم — مثال: IN 34")
+        with _bcol:
+            st.form_submit_button("ابحث", width="stretch")
 
     rec = st.session_state.get("rec")
 
