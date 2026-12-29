@@ -688,8 +688,9 @@ st.markdown("""<style>
 [class*="st-key-bnav_box"] .stButton>button [data-testid="stIconMaterial"]{font-size:20px!important}
 [class*="st-key-bnav_box"] .stButton>button:hover{color:var(--accent)!important;background:var(--accent-s)!important}
 /* أيقونة دخول المسؤول: قفل صغير ثابت تحت على اليمين، فوق شريط التنقل */
-[class*="st-key-admfab_btn"]{position:fixed!important;right:14px!important;
-  bottom:calc(86px + env(safe-area-inset-bottom))!important;z-index:999980!important;
+[class*="st-key-admfab_btn"]{position:fixed!important;
+  left:max(6px,calc((100% - 20px)/10 - 25px))!important;
+  bottom:calc(84px + env(safe-area-inset-bottom))!important;z-index:999980!important;
   width:52px!important;margin:0!important;padding:0!important}
 div[class*="st-key-admfab_btn"] div[class*="st-key-admfab_tap"] button,
 div[class*="st-key-admfab_btn"] button{width:50px!important;height:50px!important;
@@ -706,8 +707,9 @@ div[class*="st-key-admfab_btn_on"] button{background:var(--accent)!important;
   border-color:var(--accent)!important;color:#fff!important;
   box-shadow:0 4px 18px rgba(15,32,51,.28)!important}
 /* لوحة الدخول: كارت صغير فوق الأيقونة، من غير ما تنقل لصفحة تانية */
-[class*="st-key-admfab_panel"]{position:fixed!important;right:14px!important;
-  bottom:calc(146px + env(safe-area-inset-bottom))!important;z-index:999981!important;
+[class*="st-key-admfab_panel"]{position:fixed!important;
+  left:max(6px,calc((100% - 20px)/10 - 25px))!important;
+  bottom:calc(144px + env(safe-area-inset-bottom))!important;z-index:999981!important;
   width:238px!important;background:var(--surf)!important;border:1px solid var(--bd)!important;
   border-radius:16px!important;padding:10px 12px 6px!important;
   box-shadow:0 10px 30px rgba(15,32,51,.24)!important}
