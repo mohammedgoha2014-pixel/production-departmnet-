@@ -25,7 +25,7 @@ import urllib.parse
 from urllib.parse import quote
 import urllib.request
 import warnings
-from datetime import datetime
+from datetime import datetime, timedelta, time as dtime
 from io import BytesIO
 
 import streamlit as st
@@ -74,8 +74,68 @@ import openpyxl
 from PIL import Image, ImageDraw
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-XLSX = os.path.join(BASE, "SOP_Workbook_Final.xlsx")
-SOP_FILE = os.path.join(BASE, "SOP_Sheets.xlsx")
+# ---------------------------------------------------------------- ترتيب الملفات
+# الروت فيه ملفات البرنامج بس. ملفات البيانات (الإكسل والصور) في فولدر «بيانات المصنع»،
+# وملفات الـKPI في فولدر «KPI». الدالة دي بتدور على الملف في مكانه الجديد الأول،
+# وبعدين في الروت — فأي ملف لسه ما اتنقلش بيفضل شغال زي ما هو.
+DATA_DIR_NAME = "بيانات المصنع"
+KPI_DIR_NAME = "KPI"
+IMG_DIR_NAME = "images"
+
+
+def data_path(name, *more):
+    """مسار ملف بيانات: «بيانات المصنع» الأول، وبعدين الروت.
+    بيرجع المسار اللي موجود فعلًا؛ ولو مش موجود في الاتنين بيرجع مسار الروت (زي الأول)."""
+    rel = os.path.join(name, *more) if more else str(name)
+    for _b in (os.path.join(BASE, DATA_DIR_NAME), BASE):
+        _p = os.path.join(_b, rel)
+        if os.path.exists(_p):
+            return _p
+    return os.path.join(BASE, rel)
+
+
+def save_path(name, prefer_dir=""):
+    """مسار ملف الحفظ (app_store / deleted_setups / downtime_log):
+    المكان اللي الملف موجود فيه دلوقتي، وإلا الفولدر المفضل لو موجود، وإلا الروت."""
+    _dirs = []
+    if prefer_dir:
+        _dirs.append(os.path.join(BASE, prefer_dir))
+    _dirs += [BASE, os.path.join(BASE, DATA_DIR_NAME), os.path.join(BASE, KPI_DIR_NAME)]
+    for _d in _dirs:
+        _p = os.path.join(_d, name)
+        if os.path.exists(_p):
+            return _p
+    for _d in _dirs:
+        if os.path.isdir(_d):
+            return os.path.join(_d, name)
+    return os.path.join(BASE, name)
+
+
+def img_dir():
+    """مجلد الصور في الريبو: «بيانات المصنع/images» لو موجود، وإلا images."""
+    try:
+        if os.path.isdir(os.path.join(BASE, DATA_DIR_NAME, IMG_DIR_NAME)):
+            return DATA_DIR_NAME + "/" + IMG_DIR_NAME
+    except Exception:
+        pass
+    return IMG_DIR_NAME
+
+
+def _img_path_candidates(path):
+    """مسارات الصورة المحتملة في الريبو — قبل وبعد نقل مجلد images."""
+    _p = str(path or "").lstrip("/")
+    if not _p:
+        return []
+    out = [_p]
+    if _p.startswith(IMG_DIR_NAME + "/"):
+        out.append(DATA_DIR_NAME + "/" + _p)
+    elif _p.startswith(DATA_DIR_NAME + "/" + IMG_DIR_NAME + "/"):
+        out.append(_p[len(DATA_DIR_NAME) + 1:])
+    return out
+
+
+XLSX = data_path("SOP_Workbook_Final.xlsx")
+SOP_FILE = data_path("SOP_Sheets.xlsx")
 
 
 def _atomic_write(path, data, mode="w"):
@@ -459,6 +519,17 @@ background:var(--pri,#0B4F9C);color:#fff!important;text-decoration:none!importan
 .bnav-app a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:6px 2px;font-size:11px;color:var(--t3);text-decoration:none;text-align:center;line-height:1.1}
 .bnav-app a.on{color:var(--accent);font-weight:var(--fw-b)}
 .bnav-app a:active{background:var(--accent-s)}
+/* بطاقتين الرئيسية */
+.homecards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 14px}
+@media (max-width:520px){.homecards{grid-template-columns:1fr}}
+.homecard{background:var(--surf);border:1px solid var(--bd);border-radius:var(--r-lg);padding:18px 14px;min-height:118px;display:flex;flex-direction:column;justify-content:center;gap:6px;text-align:center}
+.homecard.kpi{border-color:var(--accent);background:var(--accent-s)}
+.homecard .hc-ico{font-size:32px;line-height:1}
+.homecard .hc-t{font-size:var(--fs-lg);font-weight:var(--fw-b);color:var(--t1)}
+.homecard .hc-s{font-size:var(--fs-xs);color:var(--t3);line-height:1.5}
+.dtrow{background:var(--surf);border:1px solid var(--bd);border-radius:var(--r-md);padding:10px;margin:0 0 8px}
+.dtrow .dt-h{font-weight:var(--fw-b)}
+.dtrow .dt-m{font-size:var(--fs-xs);color:var(--t3);margin-top:2px}
 [data-testid="stAppViewContainer"] .main .block-container{padding-bottom:86px!important}
 @media print{.bnav-app{display:none!important}}
 </style>"""
@@ -2960,7 +3031,7 @@ PARSER_VERSION = "bundle-7"
 
 SKIP_DIRS = {".git", ".github", "__pycache__", "assets", ".streamlit", ".devcontainer", "node_modules"}
 # فولدر data/ و docs/ بيتقروا عادي (الملفات بتنقل هناك) — والروت لسه بيتقرا كـfallback.
-READ_DIRS_FIRST = ("data", "docs")
+READ_DIRS_FIRST = ("data", "docs", "بيانات المصنع")
 
 # ملف Data Of Vendor اتشال من التطبيق: مش بيتقرا ومش بيظهر في قايمة الملفات،
 # حتى لو الملف لسه موجود في الريبو.
@@ -8790,7 +8861,7 @@ class Store:
         self.repo = _gh_secret("repo")
         self.branch = _gh_secret("branch") or "main"
         self.path = _gh_secret("path") or STORE_DEFAULT
-        self.imgdir = _gh_secret("imgdir") or "images"
+        self.imgdir = _gh_secret("imgdir") or img_dir()
 
     def enabled(self):
         return bool(self.token and self.repo)
@@ -9104,15 +9175,19 @@ class Store:
         return False, (msg or ("HTTP %s" % code))
 
     def get_image(self, path):
-        """يرجّع بايتات الصورة من الريبو، أو None. الكاش بمفتاح (ريبو + مسار + بصمة توكن)."""
+        """يرجّع بايتات الصورة من الريبو، أو None. الكاش بمفتاح (ريبو + مسار + بصمة توكن).
+        بيجرب المسار زي ما هو، وبعدها بالترتيب الجديد/القديم لمجلد الصور."""
         if not self.enabled() or not path:
             return None
-        try:
-            return _repo_image_cached(self.repo, path, self.branch,
-                                      hashlib.sha256(str(self.token or "").encode()).hexdigest()[:12],
-                                      self.token)
-        except Exception:
-            return None
+        _sig = hashlib.sha256(str(self.token or "").encode()).hexdigest()[:12]
+        for _p in _img_path_candidates(path):
+            try:
+                _b = _repo_image_cached(self.repo, _p, self.branch, _sig, self.token)
+            except Exception:
+                _b = None
+            if _b:
+                return _b
+        return None
 
 
 # ------------------------------------------------------------------ مسودات (حفظ خطوة بخطوة)
@@ -9913,7 +9988,7 @@ def ds_store():
 def _ds_local():
     """نسخة الملف اللي جنب app.py — بتروح مع الريبو، فبتتقرا من غير توكن."""
     try:
-        with open(os.path.join(BASE, DS_FILE), encoding="utf-8") as _f:
+        with open(save_path(DS_FILE), encoding="utf-8") as _f:
             d = json.load(_f)
         return d if isinstance(d, dict) else {}
     except Exception:
@@ -9987,7 +10062,7 @@ def ds_add(entry, store=None):
         if not any(str(x.get("sig")) == str(entry["sig"]) for x in rows):
             rows.append(entry)
         doc["deleted"] = rows
-        _atomic_write(os.path.join(BASE, DS_FILE), json.dumps(doc, ensure_ascii=False, indent=1))
+        _atomic_write(save_path(DS_FILE), json.dumps(doc, ensure_ascii=False, indent=1))
         return True, ""
     except Exception as _e:
         return False, type(_e).__name__
@@ -10014,7 +10089,7 @@ def ds_remove(sig, store=None):
         kept = [x for x in rows if str(x.get("sig")) != sig]
         if len(kept) != len(rows):
             doc["deleted"] = kept
-            _atomic_write(os.path.join(BASE, DS_FILE), json.dumps(doc, ensure_ascii=False, indent=1))
+            _atomic_write(save_path(DS_FILE), json.dumps(doc, ensure_ascii=False, indent=1))
     except Exception:
         pass
     # توافق: لو كان متسجل في app_store.json كمان
@@ -14204,6 +14279,7 @@ def go_page(page, prefill=None):
     except Exception:
         pass
     st.session_state["page"] = page
+    st.session_state.pop(HOME_VIEW_KEY, None)
     if prefill:
         st.session_state["entry_prefill"] = prefill
 
@@ -14577,7 +14653,7 @@ def _doc_images_impl(f):
         return []
     # 1) ملف zip في الروت (injection_tables.zip) — بنفك الصور منه في الذاكرة
     zip_name = prefix[:-2] + ".zip" if prefix.endswith("_p") else prefix + ".zip"
-    for d in (BASE, os.path.join(BASE, DOC_IMG_DIR)):
+    for d in (BASE, os.path.join(BASE, DATA_DIR_NAME), os.path.join(BASE, DOC_IMG_DIR)):
         zp = os.path.join(d, zip_name)
         if not os.path.isfile(zp):
             continue
@@ -14590,7 +14666,7 @@ def _doc_images_impl(f):
         except Exception:
             pass
     # 2) صور مفردة: فولدر general_tables الأول، وبعده الروت
-    for d in (os.path.join(BASE, DOC_IMG_DIR), BASE):
+    for d in (os.path.join(BASE, DOC_IMG_DIR), BASE, os.path.join(BASE, DATA_DIR_NAME)):
         if not os.path.isdir(d):
             continue
         try:
@@ -19948,6 +20024,7 @@ def _set_sec(sec):
     st.session_state["sec"] = sec
     st.session_state.pop("m_path", None)
     st.session_state.pop("rec", None)
+    st.session_state.pop(HOME_VIEW_KEY, None)
 
 
 def _reg_counts(data):
@@ -20049,6 +20126,352 @@ def home_map_dialog():
         except Exception:
             pass
         st.rerun()
+
+
+
+# ================================================================== KPI
+# قسم KPI: أول مؤشر فيه تسجيل توقفات المكن. الشاشات التانية بتتضاف هنا بنفس الشكل.
+HOME_VIEW_KEY = "home_view"
+DT_FILE = "downtime_log.json"
+DT_TYPES = ["توقف ماكينة", "عطل اسطمبة", "تغيير خامة", "تغيير اسطمبة", "عيوب جودة", "توقف بسيط"]
+
+
+def _home_view_set(v):
+    """يبدّل بين بطاقات الرئيسية («») وبيانات المصنع («data») وKPI («kpi»)."""
+    st.session_state[HOME_VIEW_KEY] = v or ""
+    try:
+        st.session_state.pop("m_path", None)
+    except Exception:
+        pass
+
+
+def dt_store():
+    """مخزن سجل التوقفات — ملف JSON في الريبو، بنفس طريق deleted_setups.json."""
+    _s = Store()
+    _s.path = DT_FILE
+    return _s
+
+
+def _dt_local():
+    try:
+        with open(save_path(DT_FILE, KPI_DIR_NAME), encoding="utf-8") as _f:
+            d = json.load(_f)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def dt_entries(store=None):
+    """كل سجلات التوقف: الملف اللي جنب app.py + الريبو (بالبصمة id، الأحدث بيكسب)."""
+    rows = {}
+    for e in (_dt_local().get("entries") or []):
+        if isinstance(e, dict) and e.get("id"):
+            rows[str(e["id"])] = e
+    try:
+        _doc = (store or dt_store()).read() or {}
+        for e in (_doc.get("entries") or []):
+            if isinstance(e, dict) and e.get("id"):
+                rows[str(e["id"])] = e
+    except Exception:
+        pass
+    return sorted(rows.values(), key=lambda x: str(x.get("from") or ""))
+
+
+def dt_save(entries, store=None):
+    """يحفظ القايمة. في الريبو بيدمج بالسجل الحالي (مفيش كتابة فوق حد)،
+    ولو التوكن مش موجود بيكتب الملف المحلي. بيرجع (نجح, رسالة)."""
+    entries = [e for e in (entries or []) if isinstance(e, dict) and e.get("id")]
+    _s = store or dt_store()
+    if _s.enabled():
+        def _mut(doc):
+            doc = doc if isinstance(doc, dict) else {}
+            _old = {str(x.get("id")): x for x in (doc.get("entries") or [])
+                    if isinstance(x, dict) and x.get("id")}
+            for e in entries:
+                _old[str(e["id"])] = e
+            doc["entries"] = list(_old.values())
+            return doc
+
+        ok, err, _res = _s.save(_mut)
+        if ok:
+            return True, ""
+        return False, err or "الحفظ في الريبو فشل"
+    try:
+        doc = _dt_local()
+        doc["entries"] = entries
+        _atomic_write(save_path(DT_FILE, KPI_DIR_NAME), json.dumps(doc, ensure_ascii=False, indent=1))
+        return True, ""
+    except Exception as _e:
+        return False, "الملف مش قابل للكتابة (%s) — التوقف مش اتحفظ." % type(_e).__name__
+
+
+def shift_of(dt):
+    """وردية الوقت: A 07:00-15:00، B 15:00-23:00، C 23:00-07:00."""
+    h = dt.hour + dt.minute / 60.0
+    if 7 <= h < 15:
+        return "A"
+    if 15 <= h < 23:
+        return "B"
+    return "C"
+
+
+def shift_bounds(dt):
+    """(الوردية، بدايتها، نهايتها). وردية C بتعدي منتصف الليل: 23:00 → 07:00 من بكره،
+    وأي وقت بعد منتصف الليل وقبل 7 بينتمي لوردية C اللي بدأت اليوم اللي قبله."""
+    d = dt.date()
+    if 7 <= dt.hour < 15:
+        return "A", datetime.combine(d, dtime(7, 0)), datetime.combine(d, dtime(15, 0))
+    if 15 <= dt.hour < 23:
+        return "B", datetime.combine(d, dtime(15, 0)), datetime.combine(d, dtime(23, 0))
+    if dt.hour >= 23:
+        _s0 = datetime.combine(d, dtime(23, 0))
+    else:
+        _s0 = datetime.combine(d - timedelta(days=1), dtime(23, 0))
+    return "C", _s0, _s0 + timedelta(hours=8)
+
+
+def downtime_calc(start, end=None):
+    """ساعات التوقف: من وقت البداية لحد «خلص»، ومتقصوصة عند نهاية الوردية.
+    لو النهاية بعد نهاية الوردية بيتعلّم clipped + spill_hours (اللي بيروح للوردية اللي بعدها)."""
+    sh, s0, s1 = shift_bounds(start)
+    out = {"shift": sh, "shift_start": s0, "shift_end": s1, "hours": 0.0,
+           "clipped": False, "spill_hours": 0.0, "off_shift": not (s0 <= start < s1)}
+    if end is None or end <= start:
+        return out
+    _eff = min(end, s1)
+    out["hours"] = round((_eff - start).total_seconds() / 3600.0, 2)
+    if end > s1:
+        out["clipped"] = True
+        out["spill_hours"] = round((end - s1).total_seconds() / 3600.0, 2)
+    return out
+
+
+def _fmt_hm(iso):
+    try:
+        return datetime.fromisoformat(str(iso)).strftime("%H:%M")
+    except Exception:
+        return str(iso or "—")
+
+
+def _fmt_dm(iso):
+    try:
+        return datetime.fromisoformat(str(iso)).strftime("%d/%m %H:%M")
+    except Exception:
+        return str(iso or "—")
+
+
+def _elapsed_hours(iso):
+    try:
+        return round((datetime.now() - datetime.fromisoformat(str(iso))).total_seconds() / 3600.0, 2)
+    except Exception:
+        return 0.0
+
+
+def _prev_shift(iso):
+    """التوقف بدأ في وردية سابقة؟"""
+    try:
+        return shift_bounds(datetime.fromisoformat(str(iso)))[1] < shift_bounds(datetime.now())[1]
+    except Exception:
+        return False
+
+
+def dt_who():
+    """اسم المستخدم لو المنصة بتوفره، وإلا فراغ."""
+    for _a in ("name", "email"):
+        try:
+            _v = getattr(getattr(st, "user", None), _a, "")
+        except Exception:
+            _v = ""
+        if _v:
+            return str(_v)
+    return ""
+
+
+def mold_for_machine(data, machine):
+    """الاسطمبة اللي على الماكينة: آخر إعداد معتمد ليها، وإلا أول إعداد."""
+    _km = norm(machine)
+    if not _km:
+        return ""
+    _best = ""
+    for _s in (data.get("setups") or []):
+        if norm(_s.get("machine_id", "")) != _km:
+            continue
+        _mid = txt(_s.get("mold_id", ""))
+        if not _mid:
+            continue
+        if _s.get("status_norm") == STATUS_OK:
+            return _mid
+        _best = _best or _mid
+    return _best
+
+
+def dt_start(machine, type_, note, mold="", store=None):
+    """يسجل بداية توقف بالوقت الحالي (ساعة السيرفر) — مفيش إدخال يدوي."""
+    _now = datetime.now().replace(microsecond=0)
+    _cal = downtime_calc(_now)
+    _id = "DT-%s-%s" % (_now.strftime("%Y%m%d%H%M%S"),
+                        (re.sub(r"\W+", "", str(machine or "")) or "M")[:6])
+    _e = {"id": _id, "date": _cal["shift_start"].strftime("%d/%m/%Y"), "shift": _cal["shift"],
+          "machine": txt(machine), "mold": txt(mold), "type": txt(type_),
+          "note": (txt(note) or "")[:200], "from": _now.isoformat(timespec="seconds"),
+          "to": "", "hours": 0.0, "open": True, "who": dt_who(),
+          "clipped": False, "spill_hours": 0.0, "off_shift": _cal["off_shift"],
+          "shift_start": _cal["shift_start"].isoformat(timespec="seconds"),
+          "shift_end": _cal["shift_end"].isoformat(timespec="seconds")}
+    _rows = dt_entries(store)
+    _rows.append(_e)
+    ok, err = dt_save(_rows, store)
+    return ok, err, _e
+
+
+def dt_close(eid, store=None):
+    """يقفل توقف: يسجل وقت النهاية ويحسب الساعات."""
+    _rows = dt_entries(store)
+    _now = datetime.now().replace(microsecond=0)
+    _found = None
+    for _e in _rows:
+        if str(_e.get("id")) != str(eid) or not _e.get("open"):
+            continue
+        try:
+            _start = datetime.fromisoformat(str(_e.get("from")))
+        except Exception:
+            _start = _now
+        _cal = downtime_calc(_start, _now)
+        _e.update({"to": _now.isoformat(timespec="seconds"), "hours": _cal["hours"],
+                   "open": False, "clipped": _cal["clipped"], "off_shift": _cal["off_shift"],
+                   "spill_hours": _cal["spill_hours"], "shift": _cal["shift"],
+                   "date": _cal["shift_start"].strftime("%d/%m/%Y"),
+                   "closed_at": _now.isoformat(timespec="seconds")})
+        _found = _e
+    if _found is None:
+        return False, "التوقف مش موجود أو مقفول خلاص.", None
+    ok, err = dt_save(_rows, store)
+    return ok, err, _found
+
+
+def render_kpi_page(data, links, store):
+    """قسم KPI — قابل للزيادة: كل مؤشر بيتضاف هنا كبلوك لوحده."""
+    st.button("→ رجوع للرئيسية", key="kpi_back", width="stretch",
+              on_click=_home_view_set, args=("",))
+    st.markdown('<div class="rec-title">KPI</div>', unsafe_allow_html=True)
+    st.caption("مؤشرات التشغيل. أول مؤشر: تسجيل توقفات المكن — والباقي بيتضاف هنا بنفس الشكل.")
+
+    _rows = dt_entries(store)
+    _opens = [e for e in _rows if e.get("open")]
+    _closed = [e for e in _rows if not e.get("open")]
+    _msg = st.session_state.pop("dt_msg", None)
+    if _msg:
+        st.success(_msg)
+    _err = st.session_state.pop("dt_err", None)
+    if _err:
+        st.error(_err)
+
+    st.markdown('<div class="sec">تسجيل توقف</div>', unsafe_allow_html=True)
+    _machines = [txt(m.get("machine_no", "")) for m in (data.get("machines") or [])
+                 if txt(m.get("machine_no", ""))]
+    _c1, _c2 = st.columns(2)
+    with _c1:
+        _m = st.selectbox("الماكينة", _machines, index=None, placeholder="اختار الماكينة", key="dt_machine")
+    with _c2:
+        _t = st.selectbox("نوع التوقف", DT_TYPES, index=None, placeholder="اختار النوع", key="dt_type")
+    if st.session_state.pop("_dt_clear_note", False):
+        st.session_state["dt_note"] = ""      # قبل إنشاء الخانة، مش بعدها
+    _note = st.text_input("وصف قصير", key="dt_note", placeholder="مثال: سخان الماكينة وقف")
+    _mold = mold_for_machine(data, _m or "")
+    if _mold:
+        st.caption("الاسطمبة اللي على الماكينة: %s" % _mold)
+    st.caption("الوقت بيتاخد من ساعة السيرفر لحظة الضغط — مفيش إدخال يدوي.")
+    if st.button("تأكيد — يبدأ التوقف دلوقتي", key="dt_start_btn", width="stretch", type="primary",
+                 disabled=not (_m and _t)):
+        ok, err, _e = dt_start(_m, _t, _note, _mold, store)
+        if ok:
+            st.session_state["dt_msg"] = ("التوقف اتسجل: %s — %s · بداية %s · وردية %s."
+                                          % (_e["machine"], _e["type"], _fmt_hm(_e["from"]), _e["shift"]))
+            st.session_state["_dt_clear_note"] = True
+            st.rerun()
+        else:
+            st.session_state["dt_err"] = err
+            st.rerun()
+
+    st.markdown('<div class="sec">توقفات مفتوحة (%d)</div>' % len(_opens), unsafe_allow_html=True)
+    if not _opens:
+        st.caption("مفيش توقفات مفتوحة.")
+    for _i, _e in enumerate(_opens):
+        _el = _elapsed_hours(_e.get("from"))
+        st.markdown('<div class="dtrow"><div class="dt-h">%s — %s</div>'
+                    '<div class="dt-m">بدأ %s · من %s ساعة · وردية %s%s%s</div></div>'
+                    % (esc(_e.get("machine")), esc(_e.get("type")), esc(_fmt_dm(_e.get("from"))),
+                       _el, esc(_e.get("shift")),
+                       (" · اسطمبة %s" % esc(_e.get("mold"))) if _e.get("mold") else "",
+                       (" · %s" % esc(_e.get("note"))) if _e.get("note") else ""),
+                    unsafe_allow_html=True)
+        if st.button("خلص — يقفل التوقف", key="dt_close_%d" % _i, width="stretch"):
+            ok, err, _c = dt_close(_e.get("id"), store)
+            if ok and _c:
+                st.session_state["dt_msg"] = ("التوقف اتقفل: %s — %s · المدة %s ساعة%s."
+                                              % (_c.get("machine"), _c.get("type"), _c.get("hours"),
+                                                 " (اتقصّت عند نهاية الوردية)" if _c.get("clipped") else ""))
+                st.rerun()
+            else:
+                st.session_state["dt_err"] = err or "التوقف مش اتحفظ."
+                st.rerun()
+
+    st.markdown('<div class="sec">آخر التوقفات (%d)</div>' % len(_closed), unsafe_allow_html=True)
+    if not _closed:
+        st.caption("مفيش توقفات مقفولة لسه.")
+    _tot = round(sum(float(e.get("hours") or 0) for e in _closed), 2)
+    if _closed:
+        st.caption("إجمالي الساعات المسجلة: %s ساعة على %d توقف." % (_tot, len(_closed)))
+    for _e in list(reversed(_closed))[:10]:
+        st.markdown('<div class="dtrow"><div class="dt-h">%s — %s · %s ساعة</div>'
+                    '<div class="dt-m">%s → %s · وردية %s · %s%s</div></div>'
+                    % (esc(_e.get("machine")), esc(_e.get("type")), esc(str(_e.get("hours"))),
+                       esc(_fmt_dm(_e.get("from"))), esc(_fmt_hm(_e.get("to"))), esc(_e.get("shift")),
+                       esc(_e.get("date")),
+                       (" · " + esc(_e.get("note"))) if _e.get("note") else ""),
+                    unsafe_allow_html=True)
+
+
+def home_cards(data, store):
+    """الرئيسية: بطاقتين كبار — بيانات المصنع وKPI."""
+    _opens = []
+    try:
+        _opens = [e for e in dt_entries(store) if e.get("open")]
+    except Exception:
+        _opens = []
+    if _opens:
+        _old = _opens[0]
+        _prev = _prev_shift(_old.get("from"))
+        st.markdown('<div class="warnbox">فيه <b>%d</b> توقف مفتوح. أقدمهم: <b>%s</b> — %s، بدأ %s (من %s ساعة)'
+                    '%s</div>'
+                    % (len(_opens), esc(_old.get("machine")), esc(_old.get("type")),
+                       esc(_fmt_dm(_old.get("from"))), _elapsed_hours(_old.get("from")),
+                       " · <b>من وردية سابقة</b>" if _prev else ""),
+                    unsafe_allow_html=True)
+        st.button("افتح KPI وقفل التوقفات", key="home_kpi_alert", width="stretch",
+                  on_click=_home_view_set, args=("kpi",))
+    _n_set = len([x for x in (data.get("setups") or []) if x.get("status_norm") == STATUS_OK])
+    _n_dt = len(dt_entries(store))
+    st.markdown('<div class="homecards">'
+                '<div class="homecard"><div class="hc-ico">🏭</div><div class="hc-t">بيانات المصنع</div>'
+                '<div class="hc-s">البحث · المكن · الاسطمبات · الخامات · BOM التشغيل · SOP · '
+                'إعدادات التشغيل · كل الملفات</div></div>'
+                '<div class="homecard kpi"><div class="hc-ico">📊</div><div class="hc-t">KPI</div>'
+                '<div class="hc-s">تسجيل التوقفات · التوقفات المفتوحة · %d توقف مسجل</div></div>'
+                '</div>' % _n_dt,
+                unsafe_allow_html=True)
+    _c1, _c2 = st.columns(2)
+    with _c1:
+        st.button("افتح بيانات المصنع", key="home_open_data", width="stretch",
+                  on_click=_home_view_set, args=("data",))
+    with _c2:
+        st.button("افتح KPI", key="home_open_kpi", width="stretch", type="primary",
+                  on_click=_home_view_set, args=("kpi",))
+    st.markdown("".join('<span class="chip">%s: %d</span>' % (esc(k), v) for k, v in
+                        [("مكن", len(data.get("machines") or [])), ("اسطمبات", len(data.get("molds") or [])),
+                         ("أجزاء", len(data.get("parts") or [])), ("خامات", len(data.get("resins") or [])),
+                         ("خلطات", len(data.get("mixes") or [])), ("SOP", len(data.get("sops") or [])),
+                         ("إعدادات معتمدة", _n_set)]), unsafe_allow_html=True)
 
 
 def main():
@@ -20367,6 +20790,15 @@ def main():
         if st.session_state.get("m_path"):
             view_menu(data, links)
             return
+        _hv = st.session_state.get(HOME_VIEW_KEY) or ""
+        if _hv == "kpi":
+            render_kpi_page(data, links, get_store())
+            return
+        if _hv != "data":
+            home_cards(data, get_store())
+            return
+        st.button("→ رجوع للرئيسية", key="home_back_btn", width="stretch",
+                  on_click=_home_view_set, args=("",))
         st.markdown(_home_html(data), unsafe_allow_html=True)
         _registration_block(data, brief=True)
         with st.expander("المزيد — كل الأقسام والأدوات"):
