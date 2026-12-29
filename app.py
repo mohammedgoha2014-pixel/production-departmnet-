@@ -3450,7 +3450,10 @@ DUP_KEYS = {
                          code_key(r.get("mb_code", "")), norm(r.get("mb_pct", "")),
                          txt(r.get("dry_hours", "")), txt(r.get("dry_temp", ""))),
     "parts": lambda r: (code_key(r.get("part_code", "")), norm(r.get("mold_code", ""))),
-    "setups": lambda r: (norm(r.get("mold_id", "")), norm(r.get("machine_id", "")), norm(r.get("date", ""))),
+    # المنتج والخامة جزء من المفتاح: نفس الاسطمبة والماكينة والتاريخ بمنتج مختلف
+    # هم إعدادين حقيقيين (مسار الحفظ بيسمح بيهم) — ما يتشالش واحد منهم كتكرار.
+    "setups": lambda r: (norm(r.get("mold_id", "")), norm(r.get("machine_id", "")), norm(r.get("date", "")),
+                         code_key(r.get("product_id", "")), code_key(r.get("material_id", ""))),
 }
 DUP_LABEL = {"molds": "اسطمبة", "resins": "خامة", "parts": "جزء", "setups": "إعداد تشغيل"}
 
@@ -6209,9 +6212,10 @@ def sheet_edit_block(data, links, s, sid):
         _notes.append("تعديل %s: %s — %s" % (_edits[-1]["at"], " و ".join(_bits),
                                               (reason or "").strip()[:80]))
         rec["form_note"] = _notes
-        _was_ok = s.get("status_norm") == STATUS_OK
-        _override = STATUS_RECHECK if (_was_ok and (_changed or _img_ops)) else None
-        ok, err, saved = store.update_setup(rec, status_override=_override, allow_image_changes=True)
+        ok, err, saved = store.update_setup(
+            rec, allow_image_changes=True,
+            drop_if_approved=bool(_changed or _img_ops),
+            expect_updated=(s.get("updated") or s.get("saved") or ""))
         if ok:
             st.session_state[staged_key] = []
             st.session_state[order_key] = [x.get("slot") for x in (saved.get("images") or [])]
@@ -8221,6 +8225,44 @@ def admin_gate(prefix="g", title="الصفحة دي للمسؤول بس"):
     return False
 
 
+APPROVALS_VIEW_KEY = "apprview_code"
+
+
+def approvals_view_open():
+    """أقسام القراءة الإدارية (كل الملفات / المحذوفة / مصدر كل شيت) بتتفتح بكود الاعتماد
+    في الجلسة دي (نفس نطاق _code_ok: 15 دقيقة) — مش بكلمة سر المسؤول."""
+    try:
+        return _code_session_ok("APPROVE_CODE")
+    except Exception:
+        return False
+
+
+def approvals_view_gate(title="القسم ده محتاج كود الاعتماد"):
+    """بوابة كود الاعتماد للأقسام التلاتة. True = كمّل، False = ما نعرضش حاجة.
+    الكود بيتقرا من Secrets (APPROVE_CODE) — مفيش أي كود مكتوب في الملف."""
+    if approvals_view_open():
+        return True
+    st.markdown('<div class="rec-title">%s</div>' % esc(title), unsafe_allow_html=True)
+    st.caption("القسم ده للمسؤول. اكتب كود الاعتماد عشان يفتح في الجلسة دي — نفس الكود اللي بتعتمد "
+               "بيه الإعدادات. مفيش حاجة بتتعدل من هنا، عرض بس.")
+    if not approve_code_set():
+        st.markdown('<div class="warnbox">كود الاعتماد مش متظبط عند المسؤول (APPROVE_CODE في Secrets) — '
+                    'القسم ده مقفول.</div>', unsafe_allow_html=True)
+        return False
+    if try_blocked("code"):
+        st.error(TRY_BLOCK_MSG)
+        return False
+    code = approval_code_input(APPROVALS_VIEW_KEY)
+    if st.button("فتح", key=APPROVALS_VIEW_KEY + "_go", width="stretch"):
+        if approval_code_ok(code):
+            clear_code_input(APPROVALS_VIEW_KEY)
+            st.rerun()
+        else:
+            code_fail(APPROVALS_VIEW_KEY,
+                      "الكود مش صح — القسم فضل مقفول. جرّب تاني، ولو الكود مش معاك اطلبه من المسؤول.")
+    return False
+
+
 def admin_login_box():
     """صندوق دخول/خروج المسؤول في آخر الصفحة الرئيسية."""
     if not app_password():
@@ -8652,11 +8694,15 @@ class Store:
             return False, "مش لاقي المسودة في الملف"
         return ok, err
 
-    def update_setup(self, rec, status_override=None, allow_image_changes=False):
+    def update_setup(self, rec, status_override=None, allow_image_changes=False,
+                     drop_if_approved=False, expect_updated=None):
         """يحدّث إعداد موجود بنفس الـsetup_id: نفس الرقم، ونفس حالة الاعتماد.
-        status_override بيغيّر الحالة مع التحديث (تعديل إعداد معتمد = محتاج إعادة اعتماد).
-        allow_image_changes=True معناها وضع التعديل: الصور تتشال وتتحرك وتتضاف عادي
-        (قاعدة «الصور ما بتتحركش» بقت في مسار الحفظ العادي بس).
+        drop_if_approved: القرار من السجل **الطازج** جوه التعديل — لو الإعداد معتمد
+        وقت الحفظ، التعديل بينزّله «محتاج إعادة اعتماد» (لو اعتمد بعد ما الصفحة اتفتحت،
+        النسخة القديمة في الصفحة ما تعرفش، والقرار هنا بيمنع إن القيم الجديدة تفضل معتمدة).
+        expect_updated: قيمة updated اللي الصفحة شافتها. لو السجل اتغيّر بعدها، بنرفض
+        بدل ما نكتب فوق شغل حد تاني.
+        allow_image_changes=True معناها وضع التعديل: الصور تتشال وتتحرك وتتضاف عادي.
         بيرجع (نجح, خطأ, السطر النهائي)."""
         if not self.enabled():
             return False, "الحفظ مش مفعّل", rec
@@ -8668,6 +8714,13 @@ class Store:
             want = norm(rec.get("setup_id", ""))
             for i, x in enumerate(setups):
                 if norm(x.get("setup_id", "")) == want:
+                    if expect_updated is not None:
+                        _cur = str(x.get("updated") or x.get("saved") or "")
+                        if str(expect_updated) != _cur and (_cur or str(expect_updated)):
+                            holder["err"] = ("الإعداد ده اتغيّر بعد ما فتحت الصفحة (حد تاني حفظ عليه). "
+                                             "مفيش حاجة اتكتبت فوق شغله — اعمل تحديث للصفحة وافتح "
+                                             "الإعداد تاني وشوف آخر قيم.")
+                            return doc
                     bad = "" if allow_image_changes else images_violation(x.get("images") or [], rec.get("images") or [])
                     if bad:
                         holder["err"] = bad
@@ -8680,20 +8733,24 @@ class Store:
                             new[k] = v
                     new["updated"] = datetime.now().strftime("%Y-%m-%d %H:%M")
                     notes = list(new.get("form_note") or [])
-                    if status_override:
-                        new["status"] = status_override
-                        new["status_norm"] = norm(status_override)
+                    _fresh_ok = norm(x.get("status_norm", "") or "") == norm(STATUS_OK)
+                    _ovr = status_override
+                    if drop_if_approved and _fresh_ok:
+                        _ovr = STATUS_RECHECK
+                    if _ovr:
+                        new["status"] = _ovr
+                        new["status_norm"] = norm(_ovr)
                         new["recheck_since"] = new["updated"]
-                        notes.append("اتعدّل بعد الاعتماد — الحالة بقت «%s» لحد ما يتعتمد تاني."
-                                     % status_override)
+                        notes.append("اتعدّل بعد الاعتماد — الحالة بقت «%s» لحد ما يتعتمد تاني." % _ovr)
                     elif keep.get("status_norm") == STATUS_OK:
                         notes.append("اتحدّث بعد الاعتماد — راجع القيم المعتمدة قبل ما تعتمد عليه.")
                     new["form_note"] = notes
                     setups[i] = new
                     holder["rec"] = new
                     return doc
-            setups.append(rec)
-            holder["rec"] = rec
+            # مش لاقيينه: يا اتمسح من حد تاني، يا الصفحة قديمة. ما نضيفوش من جديد بالغلط.
+            holder["err"] = ("الإعداد %s مش موجود في المخزن دلوقتي (اتمسح من حد تاني). "
+                             "مفيش حاجة اتضافت — احفظه كإعداد جديد لو لسه محتاجه." % rec.get("setup_id", ""))
             return doc
 
         ok, err, _out = self.save(_m)
@@ -9628,6 +9685,8 @@ def setup_soft_delete_block(s, sid, where=""):
 
 def render_deleted(data, links):
     """الإعدادات اللي اتشالت من التطبيق — ترجّعها بضغطة."""
+    if not approvals_view_gate("«الإعدادات المحذوفة» — محتاجة كود الاعتماد"):
+        return
     store = get_store()
     store_warn()
     rows = deleted_setups(store)
@@ -9650,17 +9709,19 @@ def render_deleted(data, links):
     if not rows:
         st.markdown('<div class="info">مفيش إعدادات محذوفة.</div>', unsafe_allow_html=True)
         return
-    if not is_admin():
+    # العرض مفتوح بكود الاعتماد؛ الرجوع (كتابة) لسه محتاج كلمة سر المسؤول
+    _can_restore = bool(is_admin())
+    if not _can_restore:
         st.markdown('<div class="info">الرجوع محتاج كلمة سر المسؤول — اكتبها تحت.</div>', unsafe_allow_html=True)
-    _ok = admin_gate(prefix="delgate", title="الإعدادات المحذوفة")
-    if not _ok:
-        return
+        _can_restore = admin_gate(prefix="delgate", title="الرجوع محتاج كلمة سر المسؤول")
     for _i, d in enumerate(rows):
         st.markdown('<div class="sub">%s — ماكينة %s · اسطمبة %s</div>'
                     % (esc(d.get("setup_id", "")), esc(d.get("machine_id") or "—"), esc(d.get("mold_id") or "—")),
                     unsafe_allow_html=True)
         st.caption("من ملف %s · اتشال %s" % (d.get("source") or "—", d.get("deleted_at") or "—"))
-        if st.button("رجّعه زي الأول", key="restore_%d_%s" % (_i, str(d.get("sig", ""))[:12]), width="stretch"):
+        if not _can_restore:
+            st.caption("الرجوع محتاج كلمة سر المسؤول.")
+        elif st.button("رجّعه زي الأول", key="restore_%d_%s" % (_i, str(d.get("sig", ""))[:12]), width="stretch"):
             ok, err = store.remove(DELETED_KEY, "sig", d.get("sig"))
             if not ok:
                 st.error("الرجوع مش اتم: %s" % err)
@@ -9765,7 +9826,11 @@ def setup_fingerprint(rec, slots=None):
     يرجع للسجل الموجود بدل ما يعمل نسخة -2/-3/-4. أي قيمة أو صورة مختلفة = نسخة جديدة مسموحة."""
     def _v(x):
         return norm(txt(x))
-    head = "|".join(_v(rec.get(k)) for k in ("machine_id", "mold_id", "product_id", "material_id", "date"))
+    head = "|".join(_v(rec.get(k)) for k in (
+        "machine_id", "mold_id", "product_id", "material_id", "date",
+        # خانات كانت برّه المقارنة، فشيتين مختلفين كانوا بيتقال عليهم «نفس الحاجة»
+        "mb_code", "mb_color", "mb_pct", "material_type", "tools_required", "workers_count",
+        "product_sop", "sop_ref", "notes"))
     rows = []
     for _p in (rec.get("params") or []):
         if isinstance(_p, dict):
@@ -12164,9 +12229,16 @@ def render_entry(data, links, store):
             if not _upd and not _copied:
                 _dup = identical_setup(data, rec, [x.get("slot") for x in entry_images()])
             if _dup is not None:
+                _same_bits = ["الماكينة", "الاسطمبة", "المنتج", "الخامة", "التاريخ"]
+                for _k, _lbl in (("mb_code", "الماستر"), ("mb_color", "لون الماستر"),
+                                 ("mb_pct", "نسبة الماستر"), ("material_type", "نوع الخامة"),
+                                 ("tools_required", "الأدوات"), ("workers_count", "عدد العمال"),
+                                 ("product_sop", "SOP المنتج"), ("sop_ref", "SOP"), ("notes", "الملاحظات")):
+                    if txt(rec.get(_k)) or txt(_dup.get(_k)):
+                        _same_bits.append(_lbl)
                 st.markdown('<div class="info">%s</div>' % esc(
-                    "الإعداد ده محفوظ بالفعل برقم %s — نفس الماكينة والاسطمبة والمنتج والخامة والتاريخ "
-                    "ونفس كل القيم. ما اتحفظتش نسخة جديدة." % _dup.get("setup_id", "")),
+                    "الإعداد ده محفوظ بالفعل برقم %s — مطابق في: %s، وكل البارامترات وخانات الصور. "
+                    "ما اتحفظتش نسخة جديدة." % (_dup.get("setup_id", ""), "، ".join(_same_bits))),
                     unsafe_allow_html=True)
                 clear_entry_images()
                 st.session_state["entry_prefill"] = None
@@ -12178,7 +12250,10 @@ def render_entry(data, links, store):
                 _items = entry_images()
                 if _upd:
                     _items = free_slots(_same[0].get("images") or [], _items)
-                imgs, imgerrs = save_entry_images(store, rec["setup_id"], _items)
+                # فولدر صور فريد لكل عملية حفظ: رقم الإعداد ممكن يتغيّر لـ-2 جوه add_setup
+                # (الرقم محسوب من داتا ممكن تكون قديمة)، وساعتها إعدادين هيشتركوا في نفس الصور.
+                _imgfold = "%s-%s" % (rec["setup_id"], os.urandom(3).hex())
+                imgs, imgerrs = save_entry_images(store, _imgfold, _items)
                 if _upd:
                     rec["images"] = merge_images_append_only(_same[0].get("images") or [], imgs)
                 else:
@@ -12190,11 +12265,13 @@ def render_entry(data, links, store):
                     rec["form_note"] = list(rec.get("form_note") or []) + [
                         "ملاحظة (مش خطأ): %s" % m for m in _mism]
                 if _upd:
-                    # تعديل من شاشة الفني على إعداد معتمد = محتاج إعادة اعتماد.
-                    # الاعتماد مش بيرجع غير بكود الاعتماد من المسؤول.
-                    _was_appr = bool(_same and _same[0].get("status_norm") == STATUS_OK)
+                    # تعديل من شاشة الفني: القرار من السجل الطازج جوه update_setup
+                    # (لو اعتمد بعد ما الصفحة اتفتحت، القيم الجديدة ما تفضلش معتمدة)،
+                    # وبنمنع الكتابة فوق شغل حد تاني لو السجل اتغيّر.
                     ok, err, rec = store.update_setup(
-                        rec, status_override=(STATUS_RECHECK if _was_appr else None))
+                        rec, drop_if_approved=True,
+                        expect_updated=(_same[0].get("updated") or _same[0].get("saved") or "")
+                        if _same else None)
                     _dup_hit = False
                 else:
                     ok, err, rec, _dup_hit = store.add_setup(rec)
@@ -14615,6 +14692,8 @@ def _file_sheet_view(f, sheet, subheader=False, group=True, title=None, gallery=
 
 
 def view_files(data, links):
+    if not approvals_view_gate("«كل الملفات» — محتاجة كود الاعتماد"):
+        return
     st.markdown('<div class="sec">الملفات</div>', unsafe_allow_html=True)
     _hid = hidden_rows()
     files = [f for f in repo_files() if not _is_hidden(_hid, "file", f["name"])]
@@ -19935,7 +20014,7 @@ def main():
                 'البيانات من ملفات <span dir="ltr">%s</span> — آخر بناء <span dir="ltr">%s</span></div>'
                 % (esc(data.get("source_file", "")), esc(data.get("built_at", ""))), unsafe_allow_html=True)
     _sfs = [x for x in (data.get("source_files") or []) if isinstance(x, dict) and x.get("file")]
-    if len(_sfs) > 1:
+    if len(_sfs) > 1 and approvals_view_open():
         with st.expander("كل شيت جاي من أنهي ملف"):
             for _x in _sfs:
                 st.markdown("- <b dir=\"ltr\">%s</b> — %s" % (esc(_x["file"]),
