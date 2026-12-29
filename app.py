@@ -687,6 +687,33 @@ st.markdown("""<style>
   white-space:nowrap!important;line-height:1.1!important}
 [class*="st-key-bnav_box"] .stButton>button [data-testid="stIconMaterial"]{font-size:20px!important}
 [class*="st-key-bnav_box"] .stButton>button:hover{color:var(--accent)!important;background:var(--accent-s)!important}
+/* أيقونة دخول المسؤول: قفل صغير ثابت تحت على اليمين، فوق شريط التنقل */
+[class*="st-key-admfab_btn"]{position:fixed!important;right:14px!important;
+  bottom:calc(86px + env(safe-area-inset-bottom))!important;z-index:999980!important;
+  width:52px!important;margin:0!important;padding:0!important}
+div[class*="st-key-admfab_btn"] div[class*="st-key-admfab_tap"] button,
+div[class*="st-key-admfab_btn"] button{width:50px!important;height:50px!important;
+  min-height:50px!important;min-width:50px!important;border-radius:999px!important;
+  aspect-ratio:1/1!important;padding:0!important;
+  background:var(--surf)!important;border:1px solid var(--bd)!important;
+  box-shadow:0 4px 16px rgba(15,32,51,.18)!important;color:var(--t2)!important}
+[class*="st-key-admfab_btn"] button p{font-size:21px!important;line-height:1!important}
+[class*="st-key-admfab_btn"] button:hover{background:var(--accent-s)!important;
+  color:var(--accent)!important;border-color:var(--accent)!important}
+[class*="st-key-admfab_btn"] button:focus{box-shadow:0 0 0 3px var(--accent-s)!important}
+div[class*="st-key-admfab_btn_on"] div[class*="st-key-admfab_tap"] button,
+div[class*="st-key-admfab_btn_on"] button{background:var(--accent)!important;
+  border-color:var(--accent)!important;color:#fff!important;
+  box-shadow:0 4px 18px rgba(15,32,51,.28)!important}
+/* لوحة الدخول: كارت صغير فوق الأيقونة، من غير ما تنقل لصفحة تانية */
+[class*="st-key-admfab_panel"]{position:fixed!important;right:14px!important;
+  bottom:calc(146px + env(safe-area-inset-bottom))!important;z-index:999981!important;
+  width:238px!important;background:var(--surf)!important;border:1px solid var(--bd)!important;
+  border-radius:16px!important;padding:10px 12px 6px!important;
+  box-shadow:0 10px 30px rgba(15,32,51,.24)!important}
+[class*="st-key-admfab_panel"] .stButton>button{min-height:38px!important;font-size:13.5px!important}
+[class*="st-key-admfab_panel"] [data-testid="stVerticalBlock"]{gap:6px}
+
 .bnav-app{position:fixed;bottom:0;left:0;right:0;display:grid;grid-auto-flow:column;gap:4px;
   background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--bd);
   padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:999;box-shadow:0 -2px 14px rgba(15,32,51,.06)}
@@ -8639,6 +8666,44 @@ def admin_login_box():
                 st.rerun()
             else:
                 st.error("كلمة السر غلط.")
+
+
+def admin_fab():
+    """أيقونة قفل صغيرة ثابتة تحت على اليمين في الرئيسية.
+    مقفولة = تدوسها تفتح دخول المسؤول في نفس الصفحة. مفتوحة (مسؤول داخل) = توديك الإعدادات."""
+    if not app_password():
+        return
+    _adm = bool(st.session_state.get("admin_ok"))
+    with st.container(key="admfab_btn_on" if _adm else "admfab_btn"):
+        if st.button("🔓" if _adm else "🔒", key="admfab_tap",
+                     help="إعدادات المسؤول" if _adm else "دخول المسؤول"):
+            if _adm:
+                _set_sec("إعدادات")
+                st.session_state["page"] = ""
+                st.session_state.pop("_admfab_open", None)
+                st.rerun()
+            else:
+                st.session_state["_admfab_open"] = not st.session_state.get("_admfab_open")
+                st.rerun()
+    if _adm or not st.session_state.get("_admfab_open"):
+        return
+    with st.container(key="admfab_panel"):
+        st.markdown('<div class="rec-title">دخول المسؤول</div>', unsafe_allow_html=True)
+        if try_blocked("pw"):
+            st.error(TRY_BLOCK_MSG)
+        _pw = st.text_input("كلمة السر", type="password", key="admfab_pw",
+                            label_visibility="collapsed", placeholder="كلمة السر")
+        _fc1, _fc2 = st.columns(2)
+        if _fc1.button("دخول", key="admfab_go", width="stretch"):
+            if _pw_ok(_pw):
+                st.session_state["admin_ok"] = True
+                st.session_state["_admfab_open"] = False
+                st.rerun()
+            else:
+                st.error("كلمة السر غلط.")
+        if _fc2.button("إلغاء", key="admfab_cancel", width="stretch"):
+            st.session_state["_admfab_open"] = False
+            st.rerun()
 
 
 def _ghp(path):
@@ -20999,6 +21064,7 @@ def main():
         if st.session_state.get("m_path"):
             view_menu(data, links)
             return
+        admin_fab()
         _hv = st.session_state.get(HOME_VIEW_KEY) or ""
         if _hv == "kpi":
             render_kpi_page(data, links, get_store())
