@@ -3962,9 +3962,215 @@ def _sop_repo_path(rel):
     return "assets/" + str(rel or "").replace("\\", "/").lstrip("/")
 
 
+_SOP_WB_CACHE = {}       # مسار الملف -> workbook مفتوح (نستخرجه مرة ونستخدمه بعد كده)
+_SOP_LOC = {}            # (اسم الـSOP، الملف) -> (الملف، اسم الورقة الحقيقي، القارئ)
+_SOP_NAMES = {}          # مسار الملف -> أسماء الورق
+_SOP_SHEETS_NORM = {norm(x): x for x, _l in SOP_SHEETS}
+
+
+def _sop_sheetnames(path):
+    """أسماء ورق ملف إكسل — من الـzip، من غير ما نفتح الملف كله."""
+    if path in _SOP_NAMES:
+        return _SOP_NAMES[path]
+    out = []
+    try:
+        with zipfile.ZipFile(path) as _z:
+            _wbxml = _z.read("xl/workbook.xml").decode("utf-8", "ignore")
+        for _m in re.finditer(r"<sheet\b[^>]*>", _wbxml):
+            _nm = re.search(r'name="([^"]+)"', _m.group(0))
+            if _nm:
+                out.append(html.unescape(_nm.group(1)))
+    except Exception:
+        out = []
+    _SOP_NAMES[path] = out
+    return out
+
+
+def _sop_locate(sheet, source_file=""):
+    """اسم الـSOP في الداتا مش اسم ورقة إكسل: «MAINTENANCE BOLE» جايه من ورقة
+    «BOLE Machine »، و«SOP MOLD» من ورقة «Sop of mold» في ملف منتج. البناء سجّل
+    الملف اللي قرا منه (source_file) فبنبدأ بيه، وبعدين بنلف على الباقي."""
+    _sf = os.path.basename(str(source_file or ""))
+    _key = (norm(sheet), _sf)
+    if _key in _SOP_LOC:
+        return _SOP_LOC[_key]
+    _paths = all_xlsx_paths()
+    if _sf:
+        _paths = ([p for p in _paths if os.path.basename(p) == _sf]
+                  + [p for p in _paths if os.path.basename(p) != _sf])
+    out = None
+    for _p in _paths:
+        for _name in _sop_sheetnames(_p):
+            _info = _extra_sop_sheet(_name, os.path.basename(_p))
+            if _info and norm(_info[0]) == norm(sheet):
+                out = (_p, _name, "zip")
+                break
+            if norm(_name) in _SOP_SHEETS_NORM and norm(_name) == norm(sheet):
+                out = (_p, _name, "openpyxl")
+                break
+        if out:
+            break
+    _SOP_LOC[_key] = out
+    return out
+
+
+def _sop_sheet_images(path, name, reader=""):
+    """صور الورقة بترتيبها زي ما save_images بيشوفها — بدون قراءة خلايا."""
+    if reader == "openpyxl":
+        _wb = _SOP_WB_CACHE.get(path)
+        if _wb is None:
+            _wb = openpyxl.load_workbook(path, data_only=True)
+            _SOP_WB_CACHE[path] = _wb
+        _real = next((n for n in _wb.sheetnames if norm(n) == norm(name)), None)
+        return list(getattr(_wb[_real], "_images", [])) if _real else []
+    try:
+        with zipfile.ZipFile(path) as _z:
+            _rels = _x_rels(_z, "xl/workbook.xml")
+            _wbxml = _z.read("xl/workbook.xml").decode("utf-8", "ignore")
+            _sp = ""
+            for _m in re.finditer(r"<sheet\b[^>]*>", _wbxml):
+                _nm = re.search(r'name="([^"]+)"', _m.group(0))
+                _rid = re.search(r'r:id="([^"]+)"', _m.group(0))
+                if _nm and _rid and html.unescape(_nm.group(1)) == name:
+                    _sp = _x_path("xl/workbook.xml", _rels.get(_rid.group(1), ""))
+                    break
+            if not _sp:
+                return []
+            _imgs = _x_images(_z, _sp)
+            return [_XImg(_r - 1, _b) for _r, _bs in sorted(_imgs.items()) for _b in _bs]
+    except Exception:
+        return []
+
+
+def _sop_pick(imgs, row, idx, strict=True):
+    """الصورة اللي مكانها في الترتيب زي البناء: نفس الفهرس ونفس الصف.
+    strict=False: أي صورة في نفس الصف (لو ترتيب القارئ مختلف)."""
+    if idx < len(imgs):
+        try:
+            if int(imgs[idx].anchor._from.row) + 1 == row:
+                return imgs[idx]
+        except Exception:
+            pass
+    if strict:
+        return None
+    for _x in imgs:
+        try:
+            if int(_x.anchor._from.row) + 1 == row:
+                return _x
+        except Exception:
+            continue
+    return None
+
+
+def _sop_write(rel, data):
+    """يحفظ الصورة على نفس المسار اللي البناء كان بيكتبه (نفس التصغير والجودة)."""
+    path = os.path.join(ASSETS, rel)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+    except OSError:
+        return None
+    try:
+        im = Image.open(BytesIO(data))
+        im = im.convert("RGB")
+        im.thumbnail((1100, 1100))
+        im.save(path, "JPEG", quality=82, optimize=True)
+    except Exception:
+        try:
+            with open(path, "wb") as f:
+                f.write(data)
+        except Exception:
+            return None
+    return path if os.path.exists(path) else None
+
+
+def _sop_same_row(rel):
+    """آخر حل: صورة تانية بنفس رقم الصف في نفس الـSOP."""
+    try:
+        _m = re.search(r"r(\d+)_\d+\.", rel)
+        if not _m:
+            return None
+        _d = os.path.dirname(os.path.join(ASSETS, rel))
+        _pref = "r%s_" % _m.group(1)
+        for _f in sorted(os.listdir(_d)):
+            if _f.startswith(_pref):
+                return os.path.join(_d, _f)
+    except Exception:
+        return None
+    return None
+
+
+def _sop_candidates(sheet, source_file):
+    """أماكن محتملة للصور بترتيب الأولوية: الورقة المطابقة في ملف البناء،
+    وبعدها أي ورقة تانية في نفس الملف، وبعدها الورقة المطابقة في ملف تاني."""
+    out = []
+    _sf = os.path.basename(str(source_file or ""))
+    _loc = _sop_locate(sheet, _sf)
+    if _loc and (not _sf or os.path.basename(_loc[0]) == _sf):
+        out.append((_loc[0], _loc[1], _loc[2], True))
+    if _sf:
+        for _p in all_xlsx_paths():
+            if os.path.basename(_p) != _sf:
+                continue
+            for _n in _sop_sheetnames(_p):
+                if not any(_c[0] == _p and _c[1] == _n for _c in out):
+                    out.append((_p, _n, "zip", True))
+            break
+    if _loc and not any(_c[0] == _loc[0] and _c[1] == _loc[1] for _c in out):
+        out.append((_loc[0], _loc[1], _loc[2], False))
+    return out
+
+
+def _sop_extract(rel):
+    """يستخرج صورة SOP من شيت الـSOP وقت الطلب — بدل ما نبني كل الإكسل.
+    بيرجع المسار المحلي لو اتحفظ، أو None (والصفحة بتكمل زي ما هي)."""
+    try:
+        rel = str(rel or "").replace("\\", "/").lstrip("/")
+        _parts = rel.split("/")
+        if len(_parts) < 3 or _parts[0] != "sop":
+            return None
+        _m = re.match(r"r(\d+)_(\d+)\.", _parts[-1])
+        if not _m:
+            return None
+        _row, _idx = int(_m.group(1)), int(_m.group(2))
+        _doc = (_data_memo().get("doc") or {})
+        _sheet = _src = ""
+        for _s in (_doc.get("sops") or []):
+            if not isinstance(_s, dict):
+                continue
+            _imgs = list(_s.get("extra_images") or [])
+            for _stp in (_s.get("steps") or []):
+                _imgs.extend(_stp.get("images") or [])
+            for _blk in (_s.get("blocks") or []):
+                _imgs.extend(_blk.get("images") or [])
+            if rel in _imgs:
+                _sheet, _src = _s.get("sheet", ""), _s.get("source_file", "")
+                break
+        if not _sheet:
+            return None
+        for _c in _sop_candidates(_sheet, _src):
+            _imgs = _sop_sheet_images(_c[0], _c[1], _c[2])
+            if len(_imgs) <= _idx:
+                continue
+            _pick = _sop_pick(_imgs, _row, _idx, strict=_c[3])
+            if _pick is None:
+                continue
+            try:
+                _data = _pick._data()
+            except Exception:
+                _data = None
+            if not _data:
+                continue
+            _p = _sop_write(rel, _data)
+            if _p:
+                return _p
+        return _sop_same_row(rel)
+    except Exception:
+        return None
+
+
 def _img_src(rel):
-    """مصدر صورة SOP: من الديسك لو موجودة، وإلا من الريبو (نفس طريقة صور المخزن).
-    None معناها الصورة مش متاحة دلوقتي — الصفحة بتكمل زي ما هي."""
+    """مصدر صورة SOP: من الديسك لو موجودة، وإلا من الريبو (نفس طريقة صور المخزن)،
+    وإلا بنستخرجها من شيت الـSOP وقت الطلب. None معناها مش متاحة — الصفحة بتكمل زي ما هي."""
     if not rel:
         return None
     try:
@@ -3974,9 +4180,12 @@ def _img_src(rel):
     except Exception:
         pass
     try:
-        return get_store().get_image(_sop_repo_path(rel))
+        _raw = get_store().get_image(_sop_repo_path(rel))
+        if _raw:
+            return _raw
     except Exception:
-        return None
+        pass
+    return _sop_extract(rel)
 
 
 def _repo_has_images(doc):
@@ -4055,14 +4264,11 @@ def _load_data_uncached():
             except Exception:
                 need = True
         if not need and old and _data_images_missing(old):
-            # الصور مش على الديسك. لو الداتا مطابقة للملفات والريبو فيه الصور،
-            # بنجيبها عند الطلب (زي صور المخزن) بدل بناء 235 ميجا إكسل من الأول.
-            # لو الريبو مش بيخدمها: نبني زي الأول، أو ننبّه لو مفيش إكسل خالص.
-            if _repo_has_images(old):
-                pass
-            elif _have_master:
-                need = True
-            else:
+            # صور الـSOP مش على الديسك — وده مش سبب لإعادة بناء 235 ميجا إكسل.
+            # الصورة بتتجاب عند الطلب: من الديسك، أو من الريبو، أو بتستخرج من شيت
+            # الـSOP نفسه (الملفات في الريبو). التنبيه بس لو مفيش إكسل خالص
+            # ومفيش صور في الريبو — ساعتها مفيش مصدر للصورة.
+            if not _have_master and not _repo_has_images(old):
                 st.session_state["_img_warn"] = True
     if need and not _have_master:
         st.error("مفيش أي ملف إكسل في فولدر التطبيق، و app_data.json مش موجود كمان. "
