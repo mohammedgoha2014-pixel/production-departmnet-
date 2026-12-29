@@ -693,6 +693,8 @@ st.markdown("""<style>
 [class*="st-key-bnav_box"] .stButton>button p{font-size:9.5px!important}
 [class*="st-key-bnav_box"] .stButton>button [data-testid="stIconMaterial"]{font-size:18px!important}
 [class*="st-key-bnav_box"] [data-testid="stColumn"]{min-width:0!important}
+[class*="st-key-bnav_btn_admin"] p{font-size:8.5px!important;letter-spacing:-.2px!important}
+[class*="st-key-bnav_btn_admin"] button{padding:4px 0!important}
 }
 /* عنصر المسؤول في شريط التنقل + لوحة الدخول اللي بتفتح فوقه */
 /* لوحة الدخول: كارت صغير فوق الأيقونة، من غير ما تنقل لصفحة تانية */
@@ -20056,19 +20058,14 @@ def bottom_nav(active=""):
     _adm = bool(st.session_state.get("admin_ok"))
     _items = list(NAV_ITEMS)
     if app_password():
-        _items.append(("admin", "الإدارة" if _adm else "المسؤول", "admin"))
+        _items.append(("admin", "إعدادات المسؤول" if _adm else "الدخول كمسؤول", "admin"))
     _box = st.container(key="bnav_box")
     with _box:
         _cols = st.columns(len(_items))
         for _i, (_pid, _lab, _ic) in enumerate(_items):
             with _cols[_i]:
                 if _pid == "admin":
-                    _ico = ":material/lock_open:" if _adm else ":material/lock:"
-                    try:
-                        st.button(_lab, key="bnav_btn_admin", on_click=_bnav_admin,
-                                  width="stretch", icon=_ico)
-                    except TypeError:
-                        st.button(_lab, key="bnav_btn_admin", on_click=_bnav_admin, width="stretch")
+                    st.button(_lab, key="bnav_btn_admin", on_click=_bnav_admin, width="stretch")
                     continue
                 try:
                     st.button(_lab, key="bnav_btn_%s" % _pid, on_click=_bnav_go, args=(_pid,),
