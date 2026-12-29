@@ -20474,6 +20474,215 @@ def home_cards(data, store):
                          ("إعدادات معتمدة", _n_set)]), unsafe_allow_html=True)
 
 
+
+# ============================================================ نقل ملفات الداتا
+# إجراء إداري واحد: بينقل ملفات البيانات لترتيب الريبو الجديد في كوميت واحد.
+# المعاينة الأول، والتأكيد التاني، وبعدين الكوميت — إما كله أو مفيش.
+MIG_KEEP_ROOT = {"app.py", "requirements.txt", "app_store.json", "app_data.json",
+                 "deleted_setups.json", "downtime_log.json", "app_drafts.json", ".gitignore"}
+MIG_KEEP_PREFIX = ("reviews", "app_orig", "README")
+MIG_DATA_EXTS = (".xlsx", ".xlsm", ".xls", ".pdf", ".docx", ".doc")
+MIG_DATA_NAMES = {"course_content.json", "pdf_index.json", "injection_tables.zip"}
+
+
+def migrate_plan(tree_entries):
+    """قايمة النقل (من ← إلى) من شجرة الريبو: ملفات البيانات في الروت + فولدر images.
+    البرنامج بيفضل في الروت، وأي حاجة جوه «بيانات المصنع» خلاص بتتخطى (النقل بيتكرر بأمان)."""
+    plan = []
+    for e in (tree_entries or []):
+        if not isinstance(e, dict) or e.get("type") != "blob":
+            continue
+        p = str(e.get("path") or "")
+        if not p:
+            continue
+        if "/" in p:
+            if p.startswith(IMG_DIR_NAME + "/"):
+                plan.append((p, DATA_DIR_NAME + "/" + p))
+            continue
+        if p in MIG_KEEP_ROOT or p.startswith(MIG_KEEP_PREFIX):
+            continue
+        if p.lower().endswith(MIG_DATA_EXTS) or p in MIG_DATA_NAMES:
+            plan.append((p, DATA_DIR_NAME + "/" + p))
+    return sorted(plan, key=lambda x: x[0])
+
+
+def migrate_fetch_tree(store):
+    """(شجرة الريبو, رسالة خطأ)."""
+    if not store or not store.enabled():
+        return None, "النقل محتاج GH_TOKEN و GH_REPO — من غيرهم التطبيق مش قادر يكتب في الريبو."
+    base = "https://api.github.com/repos/%s" % store.repo
+    code, ref = _gh("GET", base + "/git/ref/heads/" + store.branch, store.token)
+    if code != 200:
+        return None, "مش قادر أجيب آخر كوميت (%s)" % code
+    head = (ref.get("object") or {}).get("sha")
+    code, cm = _gh("GET", base + "/git/commits/" + str(head), store.token)
+    if code != 200:
+        return None, "مش قادر أقرا الكوميت (%s)" % code
+    base_tree = (cm.get("tree") or {}).get("sha")
+    code, tr = _gh("GET", base + "/git/trees/%s?recursive=1" % base_tree, store.token)
+    if code != 200:
+        return None, "مش قادر أقرا شجرة الملفات (%s)" % code
+    return {"head": head, "tree": base_tree, "entries": tr.get("tree") or []}, ""
+
+
+def migrate_execute(store, plan, message=None):
+    """نقل الملفات في كوميت واحد (blobs موجودة زي ما هي — بنغيّر المسارات بس).
+    الفرع بيتحرك في آخر خطوة، فأي فشل قبلها بيسيب الريبو زي ما هو."""
+    plan = [(a, b) for a, b in (plan or []) if a and b]
+    if not plan:
+        return False, "مفيش ملفات محتاجة نقل — الترتيب مظبوط خلاص.", None
+    if not store or not store.enabled():
+        return False, "النقل محتاج GH_TOKEN و GH_REPO.", None
+    base = "https://api.github.com/repos/%s" % store.repo
+    code, ref = _gh("GET", base + "/git/ref/heads/" + store.branch, store.token)
+    if code != 200:
+        return False, "مش قادر أجيب آخر كوميت (%s)" % code, None
+    head = (ref.get("object") or {}).get("sha")
+    code, cm = _gh("GET", base + "/git/commits/" + str(head), store.token)
+    if code != 200:
+        return False, "مش قادر أقرا الكوميت (%s)" % code, None
+    base_tree = (cm.get("tree") or {}).get("sha")
+    code, tr = _gh("GET", base + "/git/trees/%s?recursive=1" % base_tree, store.token)
+    if code != 200:
+        return False, "مش قادر أقرا شجرة الملفات (%s)" % code, None
+    _sha = {str(e.get("path")): e.get("sha") for e in (tr.get("tree") or [])
+            if isinstance(e, dict) and e.get("type") == "blob"}
+    entries = []
+    moved = 0
+    for src, dst in plan:
+        _s = _sha.get(src)
+        if not _s:
+            continue                      # الملف مش موجود في الريبو — مش هنعمل حاجة
+        entries.append({"path": dst, "mode": "100644", "type": "blob", "sha": _s})
+        entries.append({"path": src, "mode": "100644", "type": "blob", "sha": None})
+        moved += 1
+    if not entries:
+        return False, "مفيش ملفات موجودة فعلًا في الريبو — مفيش حاجة اتعملت.", None
+    if ("%s/.gitkeep" % KPI_DIR_NAME) not in _sha:
+        entries.append({"path": "%s/.gitkeep" % KPI_DIR_NAME, "mode": "100644",
+                        "type": "blob", "content": ""})
+    code, tree = _gh("POST", base + "/git/trees", store.token,
+                     {"base_tree": base_tree, "tree": entries})
+    if code not in (200, 201):
+        return False, "فشل تجهيز النقل (%s) — الريبو زي ما هو." % code, None
+    msg = message or ("app: نقل ملفات الداتا لـ«%s» (%d ملف) %s"
+                      % (DATA_DIR_NAME, moved, datetime.now().strftime("%Y-%m-%d %H:%M")))
+    code, commit = _gh("POST", base + "/git/commits", store.token,
+                       {"message": msg, "tree": tree.get("sha"), "parents": [head]})
+    if code not in (200, 201):
+        return False, "فشل عمل الكوميت (%s) — الريبو زي ما هو." % code, None
+    code, res = _gh("PATCH", base + "/git/refs/heads/" + store.branch, store.token,
+                    {"sha": commit.get("sha"), "force": False})
+    if code not in (200, 201):
+        return False, ("الكوميت اتعمل (%s) بس الفرع ما اتحركش (%s) — قول للمسؤول "
+                       "يراجع الفرع." % (str(commit.get("sha"))[:8], code)), None
+    return True, "", {"moved": moved, "commit": commit.get("sha"), "tree": tree.get("sha")}
+
+
+def migrate_verify(store, plan):
+    """يتأكد من الريبو بعد النقل: كل ملف في مكانه الجديد، ومفيش نسخة قديمة في الروت."""
+    tree, err = migrate_fetch_tree(store)
+    if tree is None:
+        return None, err
+    paths = {str(e.get("path")) for e in tree["entries"] if isinstance(e, dict)}
+    ok_new = [b for _a, b in plan if b in paths]
+    left_old = [a for a, _b in plan if a in paths]
+    keep_ok = [p for p in ("app.py", "requirements.txt") if p in paths]
+    return {"new": len(ok_new), "old_left": len(left_old), "keep": keep_ok,
+            "kpi": ("%s/.gitkeep" % KPI_DIR_NAME) in paths}, ""
+
+
+def migrate_local_check():
+    """قراءة محلية بعد النقل (بعد الـredeploy): التطبيق بيلاقي الداتا من الفولدر الجديد."""
+    try:
+        _xl = walk_xlsx()
+        _master = master_xlsx()
+        _imgs = os.path.join(BASE, DATA_DIR_NAME, IMG_DIR_NAME)
+        return {"xlsx": len(_xl), "master": os.path.basename(_master) if _master else "",
+                "in_new": bool(_master) and (DATA_DIR_NAME in _master),
+                "images": os.path.isdir(_imgs)}
+    except Exception:
+        return {}
+
+
+def migrate_block(store):
+    """بلوك المسؤول: معاينة النقل + تأكيد + تنفيذ + تحقق."""
+    if not is_admin():
+        return
+    if not approvals_view_gate("«نقل ملفات الداتا» — محتاجة كود الاعتماد"):
+        return
+    with st.expander("نقل ملفات الداتا لترتيب الريبو الجديد"):
+        st.caption("الروت بيفضل فيه ملفات البرنامج بس، وملفات البيانات بتتنقل لفولدر «%s»، "
+                   "وفولدر «%s» بيتعمل. النقل كوميت واحد — إما كله أو مفيش." % (DATA_DIR_NAME, KPI_DIR_NAME))
+        if not store.enabled():
+            st.markdown('<div class="warnbox">النقل محتاج GH_TOKEN و GH_REPO في إعدادات التطبيق.</div>',
+                        unsafe_allow_html=True)
+            return
+        if st.button("اعرض المعاينة", key="mig_preview", width="stretch"):
+            st.session_state["_mig_res"] = None
+            tree, err = migrate_fetch_tree(store)
+            if tree is None:
+                st.session_state["_mig_err"] = err
+                st.session_state["_mig_plan"] = None
+            else:
+                _plan = migrate_plan(tree["entries"])
+                st.session_state["_mig_plan"] = _plan
+                st.session_state["_mig_err"] = ""
+        if st.session_state.get("_mig_err"):
+            st.error(st.session_state["_mig_err"])
+        _res = st.session_state.get("_mig_res")
+        if _res:
+            if _res[0] == "err":
+                st.error(_res[1])
+            else:
+                _r, _v, _verr = _res[1]
+                _msg = "اتنقل %d ملف في كوميت واحد (%s)." % (_r.get("moved"), str(_r.get("commit"))[:8])
+                if _v is None:
+                    _msg += " التحقق من الريبو مش متاح دلوقتي: %s" % _verr
+                else:
+                    _msg += (" التحقق: %d ملف في مكانه الجديد، %d نسخة قديمة لسه في الروت، "
+                             "فولدر «%s» %s." % (_v["new"], _v["old_left"], KPI_DIR_NAME,
+                                                 "جاهز" if _v["kpi"] else "ناقص"))
+                st.success(_msg)
+                st.caption("بعد الـredeploy اضغط «تحقق من قراءة التطبيق» تحت — لازم يقرا كل حاجة من الفولدر الجديد.")
+        if st.button("تحقق من قراءة التطبيق (محلي)", key="mig_local", width="stretch"):
+            _lc = migrate_local_check()
+            if not _lc:
+                st.error("التحقق المحلي مش متاح.")
+            elif _lc.get("in_new"):
+                st.success("التطبيق بيقرا الماستر من «%s» — %d ملف إكسل، والصور %s."
+                           % (DATA_DIR_NAME, _lc["xlsx"], "موجودة" if _lc["images"] else "مش موجودة"))
+            else:
+                st.markdown('<div class="info">لسه بيقرا من الروت (%s) — الفولدر الجديد لسه ما وصلش '
+                            'للنسخة اللي شغالة. جرّب تاني بعد الـredeploy.</div>'
+                            % esc(_lc.get("master") or "—"), unsafe_allow_html=True)
+        _plan = st.session_state.get("_mig_plan")
+        if _plan is None:
+            return
+        if not _plan:
+            st.success("الترتيب مظبوط خلاص — مفيش ملفات محتاجة نقل.")
+            return
+        _xl = len([a for a, _b in _plan if a.lower().endswith(MIG_DATA_EXTS)])
+        _img = len([a for a, _b in _plan if a.startswith(IMG_DIR_NAME + "/")])
+        st.markdown('<div class="info"><b>%d ملف</b> هيتنقل: %d إكسل/PDF، %d صورة، والباقي ملفات بيانات.</div>'
+                    % (len(_plan), _xl, _img), unsafe_allow_html=True)
+        st.caption("أول 12 ملف: %s" % "، ".join(a for a, _b in _plan[:12]))
+        with st.expander("كل الملفات والمسار الجديد لكل واحد (%d)" % len(_plan)):
+            for a, b in _plan:
+                st.markdown("- `%s` → `%s`" % (a, b), unsafe_allow_html=True)
+        st.caption("فولدر «%s» هيتعمل فيه `.gitkeep`، وملفات البرنامج تفضل في الروت. "
+                   "الملفات اليتيمة اللي مش بتتقرا مش هتتنقل ولا هتتمسح." % KPI_DIR_NAME)
+        _chk = st.checkbox("أكد إنك عايز تنقل الملفات دلوقتي (كوميت واحد)", key="mig_chk")
+        if st.button("نفّذ النقل", key="mig_go", width="stretch", type="primary", disabled=not _chk):
+            ok, err, res = migrate_execute(store, _plan)
+            if not ok:
+                st.session_state["_mig_res"] = ("err", err)
+            else:
+                _v, _verr = migrate_verify(store, _plan)
+                st.session_state["_mig_res"] = ("ok", (res, _v, _verr))
+                st.session_state["_mig_plan"] = None
+            st.rerun()
+
 def main():
     _NAV_SEEN.clear()
     _ROW_SEEN.clear()
@@ -20889,6 +21098,7 @@ def main():
         st.caption("الحفظ متاح لأي حد، والإعداد بيتحفظ تجريبي. الاعتماد بكود الاعتماد.")
         st.caption("الحفظ محتاج GH_TOKEN و GH_REPO في secrets التطبيق. من غيرهم الصفحة شغالة وبتنزّل الملف.")
 
+    migrate_block(get_store())
     orphan_block(get_store())
     if is_admin():
         if st.button("حدّث الداتا (امسح الكاش وأعد بناء الملفات)", key="refresh_data", width="stretch"):
