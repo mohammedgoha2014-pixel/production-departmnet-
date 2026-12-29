@@ -192,7 +192,7 @@ DATA_DIR = os.path.join(DATA_ROOT, "data")
 DATA_PATH = os.path.join(DATA_DIR, "app_data.json")
 ASSETS = os.path.join(DATA_ROOT, "assets")
 
-st.set_page_config(page_title="دليل المصنع", page_icon="🏭", layout="centered")
+st.set_page_config(page_title="DELTA INJECTION FACTORY", page_icon="🏭", layout="centered")
 
 CSS = """<style>
 /* ================= design tokens (من تصميم AI Studio) ================= */
@@ -17904,8 +17904,8 @@ NAV_ITEMS = [("home", "الرئيسية", "files"), ("machines", "الماكين
              ("more", "المزيد", "part")]
 
 _PAGE_T = {
-    "": ("مصنع الحقن (62)", "بحث فوري واحد وعدّادات الماكينات والاسطمبات والخامات وإعدادات التشغيل."),
-    "بحث": ("مصنع الحقن (62)", "بحث فوري واحد وعدّادات الماكينات والاسطمبات والخامات وإعدادات التشغيل."),
+    "": ("DELTA INJECTION FACTORY", "بحث فوري واحد وعدّادات الماكينات والاسطمبات والخامات وإعدادات التشغيل."),
+    "بحث": ("DELTA INJECTION FACTORY", "بحث فوري واحد وعدّادات الماكينات والاسطمبات والخامات وإعدادات التشغيل."),
     "مكن": ("ماكينات الحقن", "المواصفات الفنية وحالة كل ماكينة."),
     "اسطمبات": ("الاسطمبات", "كل اسطمبة بكودها وعميلها وحالتها."),
     "أجزاء": ("الأجزاء", "أكواد الأجزاء والمنتجات."),
