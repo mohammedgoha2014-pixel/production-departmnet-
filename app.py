@@ -15,6 +15,7 @@ import hmac
 import html
 import json
 import os
+import sys
 import tempfile
 import time
 import zipfile
@@ -1216,35 +1217,14 @@ def _x_path(base, target):
 
 
 def _x_images_pos(z, sheet_path):
-    """[(row, col, bytes)] لكل صورة، بالصف والعمود اللي هي ملزوقة فيه."""
+    """[(row, col, bytes)] لكل صورة، بالصف والعمود اللي هي ملزوقة فيه.
+    نفس مسح _sheet_image_list بالظبط — الفرق إن دي بتقرا بايتات الصورة كمان."""
     out = []
-    rels = _x_rels(z, sheet_path)
-    # ملحوظة: لو ملف الرسم موجود والصور موجودة بس علاقات الشيت بالرسم ضايعة،
-    # ترتيب الصور بالنسبة للخطوات مش معروف. مش بنخمّن — بنسيب الشيت من غير صور
-    # أحسن ما نحط صورة غلط جنب خطوة.
-    drawings = [_x_path(sheet_path, t) for t in rels.values() if "drawing" in t.lower()]
-    for dpath in drawings:
+    for row, col, media in _sheet_image_list(z, sheet_path):
         try:
-            dxml = z.read(dpath).decode("utf-8", "ignore")
+            out.append((row, col, z.read(media)))
         except KeyError:
-            continue
-        drels = _x_rels(z, dpath)
-        if not drels:
-            continue
-        for anchor in re.finditer(r"<(?:xdr:)?(?:twoCellAnchor|oneCellAnchor|absoluteAnchor)\b(.*?)</(?:xdr:)?(?:twoCellAnchor|oneCellAnchor|absoluteAnchor)>", dxml, re.S):
-            body = anchor.group(1)
-            mrow = re.search(r"<(?:xdr:)?from>.*?<(?:xdr:)?row>(\d+)</(?:xdr:)?row>", body, re.S)
-            mcol = re.search(r"<(?:xdr:)?from>.*?<(?:xdr:)?col>(\d+)</(?:xdr:)?col>", body, re.S)
-            row = (int(mrow.group(1)) + 1) if mrow else 1
-            col = (int(mcol.group(1)) + 1) if mcol else 1
-            for blip in re.finditer(r'r:embed="([^"]+)"', body):
-                media = drels.get(blip.group(1), "")
-                if not media:
-                    continue
-                try:
-                    out.append((row, col, z.read(_x_path(dpath, media))))
-                except KeyError:
-                    pass
+            pass
     return out
 
 
@@ -2098,29 +2078,87 @@ def _code_set(which):
     return bool(_secret_code(which))
 
 
+TRY_MAX = 5              # أقصى محاولات غلط
+TRY_WINDOW = 600         # في ١٠ دقايق
+TRY_BLOCK_MSG = "محاولات كتير غلط — استنى ١٠ دقايق وجرب تاني."
+
+
+def _try_state(kind):
+    """عداد المحاولات الغلط للجلسة دي في آخر ١٠ دقايق."""
+    key = "_try_" + kind
+    s = st.session_state.get(key)
+    if not isinstance(s, dict):
+        s = {"fails": 0, "first": 0.0}
+    if s.get("first") and (time.time() - float(s.get("first") or 0)) > TRY_WINDOW:
+        s = {"fails": 0, "first": 0.0}
+    st.session_state[key] = s
+    return s
+
+
+def try_blocked(kind):
+    """وصل حد المحاولات؟ (للعرض في الواجهة)."""
+    return int(_try_state(kind).get("fails") or 0) >= TRY_MAX
+
+
+def _try_fail(kind):
+    s = _try_state(kind)
+    if not s.get("fails"):
+        s["first"] = time.time()
+    s["fails"] = int(s.get("fails") or 0) + 1
+    st.session_state["_try_" + kind] = s
+
+
+def _try_clear(kind):
+    st.session_state.pop("_try_" + kind, None)
+
+
 def _code_ok(which, v):
     """مقارنة الكود بالسر بمقارنة ثابتة الزمن (hmac.compare_digest).
-    الكود الصح بيفتح التعديل/الحذف للجلسة دي 15 دقيقة — مش بديل عن كلمة سر المسؤول."""
+    الكود الصح بيفتح العملية اللي هو بتاعها بس للجلسة دي 15 دقيقة — كود الاعتماد ما يفتحش
+    التعديل ولا الحذف، والعكس. مش بديل عن كلمة سر المسؤول."""
+    if try_blocked("code"):
+        return False
     v = str(v or "").strip()
     secret = str(_secret_code(which) or "")
     if not v or not secret:
         return False
     ok = hmac.compare_digest(v.encode("utf-8"), secret.encode("utf-8"))
     if ok:
+        _try_clear("code")
         try:
-            st.session_state["_code_ok_at"] = time.time()
+            st.session_state["_code_ok_" + which] = time.time()
         except Exception:
             pass
+    else:
+        _try_fail("code")
     return ok
 
 
-def _code_session_ok():
-    """اتأكد كود صح في الجلسة دي قريب؟"""
-    try:
-        _t = float(st.session_state.get("_code_ok_at") or 0)
-    except Exception:
-        _t = 0
-    return bool(_t) and (time.time() - _t) < 900
+def _code_session_ok(which=("EDIT_CODE", "DELETE_CODE")):
+    """اتأكد كود من الأكواد دي (بس) في الجلسة دي قريب؟"""
+    if isinstance(which, str):
+        which = (which,)
+    now = time.time()
+    for w in which:
+        try:
+            _t = float(st.session_state.get("_code_ok_" + w) or 0)
+        except Exception:
+            _t = 0
+        if _t and (now - _t) < 900:
+            return True
+    return False
+
+
+def _pw_ok(v):
+    """كلمة سر المسؤول + حد المحاولات (٥ غلط في ١٠ دقايق)."""
+    if try_blocked("pw"):
+        return False
+    pw = app_password()
+    if pw and v and v == pw:
+        _try_clear("pw")
+        return True
+    _try_fail("pw")
+    return False
 
 
 def approve_code_set():
@@ -2139,15 +2177,10 @@ APPROVER_NAME = "محمد"        # اسم المعتمد ثابت — الكو�
 def approval_code_input(key):
     """خانة كود الاعتماد: بتتكتب كل مرة، مش بتتحفظ، والمتصفح مش بيتعرض يحفظها.
     الخانة جوه نموذج بيتمسح بعد كل إرسال، فبترجع فاضية في كل محاولة."""
+    if try_blocked("code"):
+        st.error(TRY_BLOCK_MSG)
     return st.text_input("كود الاعتماد", type="password", key=key,
                          autocomplete="new-password", placeholder="اكتب الكود كل مرة")
-
-
-def approval_code_err(key):
-    """رسالة خطأ الكود اللي اتقالت في المحاولة اللي فاتت (لو فيه)."""
-    _e = st.session_state.pop(key + "_err", "")
-    if _e:
-        st.error(_e)
 
 
 def clear_code_input(key):
@@ -3900,6 +3933,51 @@ def _data_images_missing(doc, limit=5):
     return False
 
 
+def _sop_repo_path(rel):
+    """مسار صورة الـSOP جوه الريبو: assets/<المسار النسبي اللي في الداتا>."""
+    return "assets/" + str(rel or "").replace("\\", "/").lstrip("/")
+
+
+def _img_src(rel):
+    """مصدر صورة SOP: من الديسك لو موجودة، وإلا من الريبو (نفس طريقة صور المخزن).
+    None معناها الصورة مش متاحة دلوقتي — الصفحة بتكمل زي ما هي."""
+    if not rel:
+        return None
+    try:
+        p = os.path.join(ASSETS, rel)
+        if os.path.exists(p):
+            return p                     # مسار محلي — st.image بيقراه بنفسه زي الأول
+    except Exception:
+        pass
+    try:
+        return get_store().get_image(_sop_repo_path(rel))
+    except Exception:
+        return None
+
+
+def _repo_has_images(doc):
+    """الريبو بيقدّر يخدم صور الـSOP؟ بنجرب أول صورة ناقصة مرة واحدة بس،
+    والنتيجة بتفضل في كاش get_image، فاللي بيتعرض بعد كده مش بيدفع تمن تاني."""
+    try:
+        _st = get_store()
+        if not _st.repo:
+            return False
+        for _x in _iter_sop_images(doc):
+            _p = _x.get("path") if isinstance(_x, dict) else str(_x)
+            if not _p:
+                continue
+            try:
+                if (os.path.exists(os.path.join(ASSETS, _p)) or os.path.exists(_p)
+                        or os.path.exists(os.path.join(DATA_ROOT, _p))):
+                    continue
+            except Exception:
+                continue
+            return bool(_st.get_image(_sop_repo_path(_p)))
+        return True
+    except Exception:
+        return False
+
+
 @st.cache_resource(show_spinner=False)
 def _data_memo():
     """كاش الداتا المحمّلة — عايش على مستوى البروسيس: قراءة واحدة، وبعدها نفس الأوبجكت."""
@@ -3943,8 +4021,12 @@ def _load_data_uncached():
             except Exception:
                 need = True
         if not need and old and _data_images_missing(old):
-            # صور الـSOP مش على السيرفر: نبني تاني عشان تتولّد من ملفات الإكسل
-            if _have_master:
+            # الصور مش على الديسك. لو الداتا مطابقة للملفات والريبو فيه الصور،
+            # بنجيبها عند الطلب (زي صور المخزن) بدل بناء 235 ميجا إكسل من الأول.
+            # لو الريبو مش بيخدمها: نبني زي الأول، أو ننبّه لو مفيش إكسل خالص.
+            if _repo_has_images(old):
+                pass
+            elif _have_master:
                 need = True
             else:
                 st.session_state["_img_warn"] = True
@@ -4436,24 +4518,6 @@ def _nav_loc():
             "m_path": list(st.session_state.get("m_path") or [])}
 
 
-def _nav_label(loc):
-    """اسم المكان اللي هنرجع له — بيتكتب تحت الزرار."""
-    _k = (loc or {}).get("kind") or ""
-    if _k:
-        return {"machine": "الماكينة", "mold": "الاسطمبة", "resin": "الخامة", "mix": "الخلطة",
-                "part": "الجزء", "setup": "إعداد التشغيل", "sop": "SOP"}.get(_k, "السجل")
-    _p = (loc or {}).get("page") or ""
-    if _p:
-        return {"newmold": "تسجيل اسطمبة", "entry": "setting sheet", "newpart": "إضافة جزء",
-                "newmaterial": "تسجيل خامة", "faults": "الأعطال", "qr": "QR",
-                "resume": "الاستكمال", "print": "الطباعة", "moldspecs": "بيانات الاسطمبة"}.get(_p, "الصفحة السابقة")
-    _s = (loc or {}).get("sec") or ""
-    return {"بحث": "الرئيسية", "مكن": "الماكينات", "اسطمبات": "الاسطمبات", "أجزاء": "الأجزاء",
-            "خامات": "الخامات", "خلطات": "الخلطات", "تشغيل": "التشغيل", "فحص": "الفحص",
-            "القوايم": "القوايم", "اسأل": "اسأل", "إضافة جزء": "إضافة جزء",
-            "إعدادات": "الإعدادات"}.get(_s, "السابق")
-
-
 def _nav_is_menu(loc):
     """صفحة القوايم الوسيطة — مش بنحطها في التاريخ عشان «رجوع» ما يعلقش فيها."""
     loc = loc or {}
@@ -4509,11 +4573,6 @@ def nav_back():
     _nav_apply(loc)
 
 
-def nav_home():
-    """رجوع للرئيسية — بيشتغل لما مفيش تاريخ تنقل (أول ما الاب يفتح)."""
-    _nav_apply({"page": "", "sec": "بحث", "kind": "", "key": "", "m_path": []})
-
-
 KIND_PARENT = {"machine": "مكن", "mold": "اسطمبات", "part": "أجزاء", "resin": "خامات",
                "mix": "خلطات", "setup": "تشغيل", "sop": "القوايم"}
 PAGE_PARENT = {"moldspecs": ("", "بحث"), "newmold": ("", "بحث"), "entry": ("", "بحث"),
@@ -4559,14 +4618,6 @@ def go(kind, key):
         pass
     try:
         st.query_params["r"] = "%s:%s" % (kind, key)
-    except Exception:
-        pass
-
-
-def back():
-    st.session_state.pop("rec", None)
-    try:
-        st.query_params.pop("r", None)
     except Exception:
         pass
 
@@ -5209,21 +5260,31 @@ def tds_ai_fetch(r):
             "", model)
 
 
-def _resin_sheet_dry(r):
-    """قيم التجفيف الجاية من الشيت (أو من سطر الخامة المسجل) — (ساعات, حرارة)."""
+def _resin_dry_src(r):
+    """قيم التجفيف ومصدرها — (ساعات, حرارة, مصدر). الأسبقية واحدة ومكتوبة:
+    TDS معتمد ← جدول الخامات (نسخة المخزن) ← الشيت. اللي بيظهر هو اللي بيتحسب."""
     _dh, _dt = txt(r.get("dry_hours", "")), txt(r.get("dry_temp", ""))
-    if not (_dh or _dt):
-        try:
-            _st = get_store()
-            _doc = safe_doc(_st.read() or {}) if _st.enabled() else {}
+    _src = "الشيت" if (_dh or _dt) else ""
+    try:
+        _st = get_store()
+        if _st.enabled():
+            _doc = safe_doc(_st.read() or {})
             _ck = code_key(r.get("resin_code", ""))
             for _m in (_doc.get("materials") or []):
                 if code_key(_m.get("resin_code", "")) == _ck:
-                    _dh = txt(_m.get("dry_hours", "")) or _dh
-                    _dt = txt(_m.get("dry_temp", "")) or _dt
+                    if txt(_m.get("dry_hours", "")) or txt(_m.get("dry_temp", "")):
+                        _dh = txt(_m.get("dry_hours", "")) or _dh
+                        _dt = txt(_m.get("dry_temp", "")) or _dt
+                        _src = "جدول الخامات"
                     break
-        except Exception:
-            pass
+    except Exception as e:
+        _note_err("resin_dry", "قراءة جدول الخامات فشلت: %s" % type(e).__name__)
+    return _dh, _dt, _src
+
+
+def _resin_sheet_dry(r):
+    """قيم التجفيف اللي بتعرض — (ساعات, حرارة) من نفس مصدر _resin_dry_src."""
+    _dh, _dt, _src = _resin_dry_src(r)
     return _dh, _dt
 
 
@@ -5336,7 +5397,8 @@ def _notices_pending(store):
         seen = set(doc.get("notices_seen") or []) | _notices_seen_session()
         return [x for x in (doc.get("notices") or [])
                 if isinstance(x, dict) and x.get("id") and x.get("id") not in seen]
-    except Exception:
+    except Exception as e:
+        _note_err("notices", "قراءة رسائل التصحيحات فشلت: %s" % type(e).__name__)
         return []
 
 
@@ -5410,7 +5472,7 @@ def _tds_block(r):
                     unsafe_allow_html=True)
     _ai0 = _tds_ai_get(code)
     _ai0_ok = bool(_ai0) and str((_ai0 or {}).get("status", "")) == "approved"
-    _dh, _dt = _resin_sheet_dry(r)
+    _dh, _dt, _dsrc = _resin_dry_src(r)
     if _ai0_ok:
         st.markdown('<div class="info">قيم التجفيف الرسمية للخامة دي هي المعتمدة تحت — مسودة الشيت القديمة '
                     'اتشالت.</div>', unsafe_allow_html=True)
@@ -5421,9 +5483,10 @@ def _tds_block(r):
                                      ("%s ساعة" % _hv) if _hv else "",
                                      "مسجلة «لا تجفيف»" if (norm(_dt) == "no" or norm(_dh) == "no") else ""]
                          if x])
-        st.markdown('<div class="warnbox"><b>مسودة — مش رقم رسمي.</b> قيم التجفيف (%s) جاية من الشيت '
+        st.markdown('<div class="warnbox"><b>مسودة — مش رقم رسمي.</b> قيم التجفيف (%s) جاية من %s '
                     'ومش متأكدة من TDS الشركة. مش بتتحفظ كرقم رسمي ومش بتغذي حساب المجفف — '
-                    'لازم تتأكد من الـTDS قبل ما تعتمدها.</div>' % esc(_v), unsafe_allow_html=True)
+                    'لازم تتأكد من الـTDS قبل ما تعتمدها.</div>' % (esc(_v), esc(_dsrc or "الشيت")),
+                    unsafe_allow_html=True)
     else:
         st.markdown('<div class="info">مفيش قيم تجفيف مسجلة للخامة دي — تتاخد من الـTDS الرسمي.</div>',
                     unsafe_allow_html=True)
@@ -5494,19 +5557,17 @@ def _tds_block(r):
                          "model": _model,
                          "at": datetime.now().strftime("%d/%m/%Y %H:%M"),
                          "status": "draft"})
-            # لو الخامة عندها مسودة قديمة من الشيت: الجديدة بتحل مكانها معتمدة باسم محمد
+            # الـAI بيملا الخانات بس. الحفظ بيفضل مسودة (draft) مهما كانت قيم الشيت —
+            # الاعتماد بيفضل محتاج كود الاعتماد من المسؤول، ومافيش اعتماد بيتكتب لوحده.
             _sdh, _sdt = _resin_sheet_dry(r)
             _prev = _tds_ai_get(code)
-            if (_sdh or _sdt) and not (_prev and str(_prev.get("status", "")) == "approved"):
-                _rec.update({"status": "approved", "approved_by": "محمد",
-                             "approved_at": datetime.now().strftime("%d/%m/%Y %H:%M"),
-                             "superseded_sheet": True})
+            if (_sdh or _sdt) and _prev and str(_prev.get("status", "")) == "approved":
+                _rec["note"] = "فيه نسخة معتمدة قبل كده — دي مسودة للمراجعة." 
             _ok, _e2, _p2 = _tds_ai_save(get_store(), _rec)
             if _ok:
                 st.session_state["rs_msg"] = (
-                    "بيانات TDS من الـAI اتحفظت معتمدة للخامة %s — والمسودة القديمة من الشيت اتشالت."
-                    % code) if _rec.get("status") == "approved" else (
-                    "بيانات TDS من الـAI اتخزنت كمسودة للخامة %s." % code)
+                    "بيانات TDS من الـAI اتخزنت كمسودة للخامة %s — الاعتماد لسه محتاج كود الاعتماد."
+                    % code)
                 st.rerun()
             else:
                 st.error("الحفظ مش ناجح: %s" % _e2)
@@ -5643,9 +5704,11 @@ def render_sop(data, s):
         body += "</div>"
         st.markdown(body, unsafe_allow_html=True)
         for img in (x.get("images") or []):
-            p = os.path.join(ASSETS, img)
-            if os.path.exists(p):
-                st.image(p, width="stretch")
+            _s = _img_src(img)
+            if _s:
+                st.image(_s, width="stretch")
+            else:
+                st.caption("(الصورة مش متاحة دلوقتي)")
 
 
 # ------------------------------------------------------------------ إعدادات التشغيل
@@ -5813,9 +5876,11 @@ def render_steps(steps, key):
         st.markdown('<div class="step"><div class="top">%s</div><div class="tx">%s</div></div>'
                     % ("".join(top), esc(x.get("text", "")) or '<span class="unrec">بدون نص</span>'), unsafe_allow_html=True)
         for img in (x.get("images") or []):
-            p = os.path.join(ASSETS, img)
-            if os.path.exists(p):
-                st.image(p, width="stretch")
+            _s = _img_src(img)
+            if _s:
+                st.image(_s, width="stretch")
+            else:
+                st.caption("(الصورة مش متاحة دلوقتي)")
 
 
 def run_sop_saved(s):
@@ -5870,9 +5935,11 @@ def bundle_sections(s):
                     st.markdown('<div class="info"><b>ملاحظات الشيت:</b>%s</div>'
                                 % "".join("<div>• %s</div>" % esc(x) for x in t["notes"]), unsafe_allow_html=True)
             for img in sop.get("extra_images", []):
-                p = os.path.join(ASSETS, img)
-                if os.path.exists(p):
-                    st.image(p, width="stretch")
+                _s = _img_src(img)
+                if _s:
+                    st.image(_s, width="stretch")
+                else:
+                    st.caption("(الصورة مش متاحة دلوقتي)")
     if s.get("report"):
         rows = "".join("<tr><td>%s</td><td>%s</td><td>%s</td></tr>" % (esc(r["point"]), esc(r["status"]), esc(r["remark"]))
                        for r in s["report"])
@@ -6177,7 +6244,7 @@ def sheet_action_block(data, links, s, sid):
             pw = st.text_input("كلمة السر أو كود المسح", type="password", key="del_m_pw_" + sid)
             chk = st.checkbox("أكد إنك عايز تمسح الإعداد ده", key="del_m_chk_" + sid)
             if st.button("امسح الإعداد", key="del_m_" + sid, width="stretch", disabled=not chk):
-                if not ((app_password() and pw == app_password()) or delete_code_ok(pw)):
+                if not (_pw_ok(pw) or delete_code_ok(pw)):
                     st.error("كلمة السر أو كود المسح مش صح — الإعداد زي ما هو.")
                 else:
                     ok, err = _store_remove(get_store(), "setups", "setup_id", sid)
@@ -6225,6 +6292,10 @@ def render_setup(data, links, s):
     if s.get("source"):
         chips.append('<span class="chip">من ملف %s</span>' % esc(s["source"]))
     st.markdown("".join(chips), unsafe_allow_html=True)
+    if isinstance(s.get("copied_from"), dict) and s["copied_from"].get("setup_id"):
+        st.caption("الشيت ده اتبنى من الإعداد المعتمد %s بتاريخ %s (اعتمده %s)."
+                   % (s["copied_from"].get("setup_id", ""), s["copied_from"].get("date", "") or "—",
+                      s["copied_from"].get("approved_by", "") or "—"))
     _saved_mism = [x for x in (s.get("mismatches") or []) if x]
     if _saved_mism:
         st.markdown('<div class="sec">ملاحظة على الإعداد — مش خطأ</div>', unsafe_allow_html=True)
@@ -6351,10 +6422,12 @@ def render_setup(data, links, s):
         _del_pw = st.text_input("كلمة السر أو كود المسح", type="password", key="del_pw_" + sid)
         _del_ok = st.checkbox("أكد إنك عايز تمسح الإعداد ده", key="del_chk_" + sid)
         if st.button("امسح الإعداد", key="del_" + sid, width="stretch", disabled=not _del_ok):
-            if not ((app_password() and _del_pw == app_password()) or delete_code_ok(_del_pw)):
+            _pw_good = _pw_ok(_del_pw)
+            if not (_pw_good or delete_code_ok(_del_pw)):
                 st.error("كلمة السر أو الكود مش صح — الإعداد زي ما هو، مفيش حذف.")
             else:
-                st.session_state["admin_ok"] = True
+                if _pw_good:
+                    st.session_state["admin_ok"] = True
                 ok, err = get_store().remove("setups", "setup_id", _delsid)
                 if not ok:
                     st.error("الحذف مش اتم: %s" % err)
@@ -8052,6 +8125,26 @@ def _secret(key, default=""):
     return str(v).strip()
 
 
+def _note_err(key, msg):
+    """يسجّل سبب فشل كان بيضيع في pass — بيتعرض للمستخدم في أقرب مكان، وبيتطبع في اللوج."""
+    try:
+        st.session_state["_err_" + key] = str(msg)
+    except Exception:
+        pass
+    try:
+        print("[app] %s: %s" % (key, msg), file=sys.stderr)
+    except Exception:
+        pass
+
+
+def _err_take(key):
+    """يرجّع رسالة الخطأ المسجلة (مرة واحدة) — فاضية لو مفيش."""
+    try:
+        return str(st.session_state.pop("_err_" + key, "") or "")
+    except Exception:
+        return ""
+
+
 def dropped_secret_chars():
     """الحروف اللي اتشالت من إعدادات GitHub — للتشخيص بس."""
     return dict(_DROPPED)
@@ -8083,9 +8176,11 @@ def admin_gate(prefix="g", title="الصفحة دي للمسؤول بس"):
         return True
     st.markdown('<div class="rec-title">%s</div>' % esc(title), unsafe_allow_html=True)
     st.caption("الصفحة دي للمسؤول بس. اكتب كلمة السر عشان تفتح.")
+    if try_blocked("pw"):
+        st.error(TRY_BLOCK_MSG)
     pw = st.text_input("كلمة السر", type="password", key=prefix + "_pw")
     if st.button("دخول", key=prefix + "_go", width="stretch"):
-        if pw and pw == app_password():
+        if _pw_ok(pw):
             st.session_state["admin_ok"] = True
             st.rerun()
         else:
@@ -8105,9 +8200,11 @@ def admin_login_box():
                 st.session_state["page"] = ""
                 st.rerun()
             return
+        if try_blocked("pw"):
+            st.error(TRY_BLOCK_MSG)
         pw = st.text_input("كلمة السر", type="password", key="admin_pw_home")
         if st.button("دخول", key="admin_go_home", width="stretch"):
-            if pw and pw == app_password():
+            if _pw_ok(pw):
                 st.session_state["admin_ok"] = True
                 st.rerun()
             else:
@@ -8391,28 +8488,6 @@ class Store:
             return False, last, None
         return False, last, None
 
-    def write(self, doc):
-        ok, err, _out = self.save(lambda _d: doc)
-        return ok, err
-
-    def update(self, kind, key, value, changes):
-        """التعديل على سطر موجود (اعتماد / إرجاع لتجريبي / حذف) — مسؤول أو كود صح."""
-        if not (is_admin() or _code_session_ok()):
-            return False, "التعديل على إعداد محفوظ للمسؤول بس — ادخل بكلمة السر أو استخدم الكود"
-        hit = {"ok": False}
-
-        def _m(doc):
-            for rec in doc.get(kind, []):
-                if rec.get(key) == value:
-                    rec.update(changes)
-                    hit["ok"] = True
-            return doc
-
-        ok, err, _out = self.save(_m)
-        if ok and not hit["ok"]:
-            return False, "مش لاقي السطر في الملف"
-        return ok, err
-
     def set_status(self, setup_id, status, who="", when=""):
         """يغيّر حالة إعداد: المحفوظ في المخزن بيتعدل، واللي جاي من ملف بيتسجل له اعتماد فوقه."""
         if not self.enabled():
@@ -8428,11 +8503,14 @@ class Store:
                     if norm(status) == STATUS_OK:
                         rec.pop("recheck_since", None)
                     hit = True
+            # سطر الاعتماد لازم يفضل متطابق مع الحالة الحقيقية: لو السطر نفسه في المخزن
+            # بيتعدل فوق، وسطر الاعتماد القديم بيتشال عشان ما يرجعش الحالة القديمة.
+            rows = [a for a in (doc.get("approvals") or [])
+                    if norm(a.get("setup_id", "")) != norm(setup_id)]
             if not hit:
-                rows = [a for a in (doc.get("approvals") or [])
-                        if norm(a.get("setup_id", "")) != norm(setup_id)]
                 rows.append({"setup_id": setup_id, "status": status, "status_norm": norm(status),
                              "approved_by": who, "approved_date": when})
+            if rows or doc.get("approvals"):
                 doc["approvals"] = rows
             return doc
 
@@ -8445,7 +8523,7 @@ class Store:
 
     def remove(self, kind, key, value):
         """حذف سطر من ملف الإعدادات — للمسؤول، أو بعد كود مسح صح في الجلسة دي."""
-        if not (is_admin() or _code_session_ok()):
+        if not (is_admin() or _code_session_ok("DELETE_CODE")):
             return False, ("الحذف للمسؤول بس — اكتب كود المسح، "
                            "أو ادخل من «دخول المسؤول» اللي تحت الصفحة الرئيسية")
         if not self.enabled():
@@ -8472,6 +8550,51 @@ class Store:
             return doc
 
         ok, err, _out = self.save(_m)
+        return ok, err
+
+    def save_draft(self, rec):
+        """يحفظ مسودة إعداد في ملف التطبيق — من غير أي تحقق. بيرجع (نجح, خطأ, السطر)."""
+        if not self.enabled():
+            return False, "الحفظ مش مفعّل", rec
+        rec = dict(rec)
+        rec["updated"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+        holder = {}
+
+        def _m(doc):
+            rows = doc.setdefault("drafts", [])
+            did = rec.get("draft_id")
+            for i, x in enumerate(rows):
+                if isinstance(x, dict) and x.get("draft_id") == did:
+                    rec["saved"] = x.get("saved") or rec["updated"]
+                    rows[i] = rec
+                    holder["rec"] = rec
+                    return doc
+            rows.append(rec)
+            holder["rec"] = rec
+            return doc
+
+        ok, err, _out = self.save(_m)
+        return ok, err, holder.get("rec") or rec
+
+    def delete_draft(self, draft_id):
+        """مسح مسودة — متاح لأي حد، من غير كود."""
+        if not self.enabled():
+            return False, "الحفظ مش مفعّل"
+        if not draft_id:
+            return False, "مفيش رقم مسودة"
+        gone = {"ok": False}
+
+        def _m(doc):
+            rows = doc.get("drafts") or []
+            kept = [r for r in rows if not (isinstance(r, dict) and r.get("draft_id") == draft_id)]
+            if len(kept) != len(rows):
+                gone["ok"] = True
+            doc["drafts"] = kept
+            return doc
+
+        ok, err, _out = self.save(_m)
+        if ok and not gone["ok"]:
+            return False, "مش لاقي المسودة في الملف"
         return ok, err
 
     def update_setup(self, rec, status_override=None, allow_image_changes=False):
@@ -8640,10 +8763,52 @@ def _draft_num_keys():
         keys.add("e_hc_SET_%d" % i)
     for _k, _lbl, _u in ENTRY_TIMES:
         keys.add("e_t_" + _k)
+    try:
+        keys |= ENTRY_NUM_KEYS
+    except NameError:
+        pass
     return keys
 
 
 DRAFT_NUM_KEYS = None
+
+
+# حدود خانات الأرقام اللي المسودة بترجعها — مسودة قديمة ما تخرجش عن مدى الويدجت
+# (min_value / max_value) عشان ما توقعش الصفحة.
+DRAFT_RANGES = {
+    "e_h_cavities": (0, None),
+    "e_t_cycle_time": (0.0, None),
+    "e_h_workers_count": (1, None),
+    "nm_cavities": (0, None),
+    "e_n_heaters": (1, 8),
+    "e_g_n": (1, 30),
+}
+DRAFT_RANGES_PREFIX = (("e_n_", (1, 6)), ("e_tol_", (0.0, None)))
+
+
+def _draft_range(k):
+    if k in DRAFT_RANGES:
+        return DRAFT_RANGES[k]
+    for pref, rng in DRAFT_RANGES_PREFIX:
+        if k.startswith(pref):
+            return rng
+    return (None, None)
+
+
+def _draft_clamp(k, n):
+    """يظبط الرقم على مدى الويدجت لو المسودة فيه رقم برّه المدى."""
+    lo, hi = _draft_range(k)
+    try:
+        v = n
+        if lo is not None and v < lo:
+            v = lo
+        if hi is not None and v > hi:
+            v = hi
+        if v != n:
+            st.session_state["_draft_clamped"] = True
+        return v
+    except Exception:
+        return n
 
 
 def _draft_coerce(k, v):
@@ -8663,6 +8828,7 @@ def _draft_coerce(k, v):
     n = _num(v)
     if n is None:
         return False, v
+    n = _draft_clamp(k, n)
     if isinstance(cur, int) and not isinstance(cur, bool):
         return True, int(n)
     return True, n
@@ -8755,6 +8921,8 @@ def draft_restore(kind, data):
         ok, vv = _draft_coerce(k, v)
         if ok:
             st.session_state[k] = vv
+    if st.session_state.pop("_draft_clamped", False):
+        st.caption("المسودة دي فيها رقم برّه المدى المسموح — اتظبط على أقرب حد عشان الصفحة تفتح.")
 
 
 def draft_bar(kind, step, title, key):
@@ -8832,10 +9000,20 @@ def orphan_images(store):
     paths, err = _repo_blob_paths(store)
     if paths is None:
         return None, err
+    if not store.enabled():
+        return None, "الحفظ في الريبو مش مفعّل (GH_TOKEN / GH_REPO) — مش هقدر أتأكد من الصور المستخدمة."
+    # قراءة جديدة بترفع استثناء لو فشلت — read() بترجع {} فبتخلي كل صورة تبان غير مستخدمة.
     try:
-        doc = store.read() or {}
-    except Exception:
-        return None, "مش قادر أقرا المخزن"
+        doc, _sha = store.read_fresh()
+        doc = doc or {}
+    except Exception as e:
+        return None, ("مش قادر أقرا المخزن دلوقتي (%s) — مش هعرض لستة صور ممكن تكون مستخدمة."
+                      % type(e).__name__)
+    _recs = sum(len(doc.get(c) or []) for c in ("setups", "molds", "materials", "mold_settings",
+                                                "mold_specs", "mold_materials"))
+    if not _recs:
+        return None, ("المخزن رجع من غير أي سجل — لستة الصور دي مش مبنية على بيانات، "
+                      "وجرب تاني بعد ما الحفظ يشتغل.")
     used = set()
     for coll in ("setups", "molds", "materials", "mold_settings", "mold_specs", "mold_materials"):
         for rec in doc.get(coll) or []:
@@ -9119,7 +9297,8 @@ def apply_store(data, store):
     new_parts = doc.get("new_parts") or []
     _del_sigs = {d.get("sig") for d in (doc.get(DELETED_KEY) or []) if isinstance(d, dict) and d.get("sig")}
     _hid = [x for x in (doc.get(HIDDEN_KEY) or []) if isinstance(x, dict)]
-    if not molds and not setups and not mats and not spec_rows and not new_parts:
+    if (not molds and not setups and not mats and not spec_rows and not new_parts
+            and not (doc.get("approvals") or [])):
         if not _del_sigs and not _hid:
             return dict(data)      # نسخة: الكاش المشترك ما يتعدلش
         out = dict(data)
@@ -9181,10 +9360,14 @@ def apply_store(data, store):
     appr = doc.get("approvals") or []
     if appr:
         amap = {norm(a.get("setup_id", "")): a for a in appr}
+        # جدول الاعتمادات للسطور اللي جاية من الملف بس. السطر اللي بقى محفوظ في المخزن
+        # حالته جواه، فمايصحّش سطر اعتماد قديم يرجّع حالة قديمة عليه (معتمد بعد تعديل،
+        # أو بعد «إرجاع لتجريبي»، أو بعد مسح وترجيع بنفس الرقم).
+        _own = {norm(r.get("setup_id", "")) for r in (doc.get("setups") or []) if isinstance(r, dict)}
         fixed = []
         for rec in merged:
             a = amap.get(norm(rec.get("setup_id", "")))
-            if a:
+            if a and norm(rec.get("setup_id", "")) not in _own:
                 rec = dict(rec)
                 rec["status"] = a.get("status", "")
                 rec["status_norm"] = norm(a.get("status", ""))
@@ -9289,11 +9472,14 @@ def setup_soft_delete_block(s, sid, where=""):
     chk = st.checkbox("أكد إنك عايز تمسحه من التطبيق", key="sdel_chk_%s_%s" % (where, sid))
     if st.button("امسح من التطبيق (الملف زي ما هو)", key="sdel_btn_%s_%s" % (where, sid),
                  width="stretch", disabled=not chk):
-        if not ((app_password() and pw == app_password()) or delete_code_ok(pw)):
+        _pw_good = _pw_ok(pw)
+        if not (_pw_good or delete_code_ok(pw)):
             st.error("كلمة السر أو الكود مش صح — الإعداد زي ما هو.")
             return
-        # كلمة السر الصح كفاية: بنفتح جلسة المسؤول هنا بدل ما نطلب منه يدخل تاني من الصفحة الرئيسية
-        st.session_state["admin_ok"] = True
+        # كلمة السر الصح كفاية: بنفتح جلسة المسؤول هنا بدل ما نطلب منه يدخل تاني من الصفحة الرئيسية.
+        # كود المسح بيفتح الحذف بس (الجلسة بتتسجل لكود المسح) — مش بيحوّل الجلسة لجلسة مسؤول.
+        if _pw_good:
+            st.session_state["admin_ok"] = True
         entry = {"sig": setup_sig(s), "setup_id": sid, "source": s.get("source", ""),
                  "machine_id": txt(s.get("machine_id")), "mold_id": txt(s.get("mold_id")),
                  "product_id": txt(s.get("product_id")), "date": txt(s.get("date")),
@@ -9373,18 +9559,39 @@ def material_record(code, mtype="", dry_hours="", dry_temp="", scrap="", mb_code
             "mix_code": "", "source": "تسجيل من الموبايل", "_row": None}
 
 
-def same_sheet_matches(data, head):
-    """إعدادات موجودة بنفس الاسطمبة + الماكينة + التاريخ — دي اللي المفروض تتحدّث مش تتكرر."""
+def _same_core(x, head):
+    """نفس الاسطمبة والماكينة والتاريخ؟ (المفتاح الأساسي للمطابقة)."""
     km, kg, kd = norm(head.get("mold_id", "")), norm(head.get("machine_id", "")), norm(head.get("date", ""))
+    return bool(km and kg and norm(x.get("mold_id", "")) == km
+                and norm(x.get("machine_id", "")) == kg and norm(x.get("date", "")) == kd)
+
+
+def _same_product_material(x, head):
+    """نفس المنتج ونفس الخامة؟ لو الطرفين عندهم قيمة بنقارن، ولو واحد فاضي بنعتبره مطابق
+    (سجلات الشيت مش كلها فيها كود المنتج) — عشان المطابقة ما تبقاش ضيقة أكتر من البيانات."""
+    for _f in ("product_id", "material_id"):
+        _a, _b = norm(head.get(_f, "")), norm(x.get(_f, ""))
+        if _a and _b and _a != _b:
+            return False
+    return True
+
+
+def same_sheet_matches(data, head):
+    """إعدادات موجودة بنفس الاسطمبة + الماكينة + التاريخ + المنتج + الخامة — دي بس اللي تتحدّث."""
+    km, kg = norm(head.get("mold_id", "")), norm(head.get("machine_id", ""))
     if not (km and kg):
         return []
-    out = []
-    for x in (data.get("setups") or []):
-        if not isinstance(x, dict):
-            continue
-        if norm(x.get("mold_id", "")) == km and norm(x.get("machine_id", "")) == kg and norm(x.get("date", "")) == kd:
-            out.append(x)
-    return out
+    return [x for x in (data.get("setups") or [])
+            if isinstance(x, dict) and _same_core(x, head) and _same_product_material(x, head)]
+
+
+def same_sheet_near(data, head):
+    """إعدادات بنفس الاسطمبة والماكينة والتاريخ بس لمنتج أو خامة مختلفة — دي ما تتحدّثش."""
+    km, kg = norm(head.get("mold_id", "")), norm(head.get("machine_id", ""))
+    if not (km and kg):
+        return []
+    return [x for x in (data.get("setups") or [])
+            if isinstance(x, dict) and _same_core(x, head) and not _same_product_material(x, head)]
 
 
 def next_setup_id(data, machine, mold):
@@ -9519,9 +9726,11 @@ def repo_image_index(store):
     try:
         code, res = _gh("GET", "https://api.github.com/repos/%s/git/trees/%s?recursive=1"
                         % (store.repo, store.branch), store.token)
-    except Exception:
+    except Exception as e:
+        _note_err("img_index", "قراءة شجرة الريبو فشلت: %s" % type(e).__name__)
         return {}
     if code != 200:
+        _note_err("img_index", "قراءة شجرة الريبو رجعت HTTP %s" % code)
         return {}
     out = {}
     pref = (store.imgdir or "images").rstrip("/") + "/"
@@ -9605,6 +9814,9 @@ def save_entry_images(store, setup_id, items, index=None):
         return saved, ["الصور مش هتتحفظ: الحفظ في الريبو مش مفعّل (GH_TOKEN / GH_REPO). الإعداد نفسه بيتحفظ عادي."]
     if index is None:
         index = repo_image_index(store)
+        _ie = _err_take("img_index")
+        if _ie:
+            errs.append("فهرس صور الريبو مش مقروء (%s) — الصور هتترفع من جديد بدل ما تتشارك." % _ie)
     for it in items:
         data, why = _shrink_image(it["data"])
         if not data:
@@ -9974,7 +10186,21 @@ def build_setup_pdf(rec):
         _pdf_fallback(pdf)
     pdf.add_page()
 
-    _pdf_title(pdf, "setting sheet — %s" % rec.get("setup_id", ""), 15)
+    _is_draft = norm(rec.get("status", "")) == DRAFT_STATUS_N or bool(rec.get("draft"))
+    _rid = rec.get("setup_id") or rec.get("draft_id") or ""
+    _pdf_title(pdf, "setting sheet — %s%s" % (_rid, " (مسودة)" if _is_draft else ""), 15)
+    if _is_draft:
+        try:
+            pdf.set_fill_color(253, 236, 235)
+            pdf.set_text_color(180, 35, 24)
+        except Exception:
+            pass
+        pdf.cell(0, 7, "مسودة — مش إعداد تجريبي ولا معتمد. البيانات ناقصة، ومش للاستخدام على الماكينة.",
+                 align="R", fill=True, new_x="LMARGIN", new_y="NEXT")
+        try:
+            pdf.set_text_color(0, 0, 0)
+        except Exception:
+            pass
     _pdf_font(pdf, 9)
     pdf.cell(0, 6, "الحالة: %s   |   المصدر: %s   |   الاعتماد: %s %s"
              % (rec.get("status", ""), rec.get("source", ""), rec.get("approved_by", ""), rec.get("approved_date", "")),
@@ -10143,7 +10369,14 @@ def _lookup_part(data, code):
 
 
 def _lookup_resin(data, code):
-    return _lookup_row(data, "resins", "resin_code", code)
+    """نسخة المخزن (المصححة) بتتضاف بعد نسخة الشيت، فآخر تطابق هو الأحدث — والأرقام
+    اللي بتغذي الحساب بتيجي من نسخة واحدة بس (مش أول تطابق)."""
+    k = code_key(code)
+    hit = None
+    for x in data.get("resins", []):
+        if code_key(x.get("resin_code", "")) == k:
+            hit = x
+    return hit
 
 
 def _lookup_mold(data, code):
@@ -10208,6 +10441,422 @@ def entry_dryer_calc():
     return round(kg_h, 2), round(base, 1), round(base * DRYER_MARGIN, 1)
 
 
+
+# ------------------------------------------------------------------ إعداد معتمد كمرجع + مسودات الإعداد
+DRAFT_STATUS = "مسودة"
+DRAFT_STATUS_N = norm(DRAFT_STATUS)
+ENTRY_MOTION_GROUPS = {g for g, _l, _f in ENTRY_MOTIONS}
+ENTRY_TIME_NAMES = {k for k, _l, _u in ENTRY_TIMES}
+ENTRY_DELAY_BY_NAME = {v[0]: k for k, v in ENTRY_DELAYS.items()}
+# خانات رقم في الفورم: بتترسم number_input (كيبورد أرقام على الموبايل) وبتتحط أرقام.
+ENTRY_HEAD_NUM = ("clamp_force", "drying_capacity", "weight_g", "drying_hrs", "mb_pct",
+                  "scrap_ratio", "coil_count", "compressor_pressure", "air_pipe_dia", "nozzle_rd",
+                  "robot_speed", "robot_time", "drying_temp", "hot_runner_count")
+ENTRY_HEAD_KEYS = [
+    ("e_product", "product_id"), ("e_product_name", "product_name"), ("e_client", "client"),
+    ("e_mold", "mold_id"), ("e_material", "material_id"), ("e_date", "date"), ("e_notes", "notes"),
+    ("e_reason", "reason_of_change"), ("e_reason2", "reason_of_change_2"),
+    ("e_water_notes", "water_notes"), ("e_startup", "note_of_startup"),
+    ("e_acceptance_notes", "acceptance_notes"), ("e_h_product_sop", "product_sop"),
+    ("e_h_tools_required", "tools_required"),
+] + [("e_h_" + k, k) for k, _lbl in ENTRY_HEAD_EXTRA] + [
+    ("e_h_" + k, k) for k in ("mb_code", "mb_color", "mb_pct", "material_type", "scrap_ratio",
+                              "clamp_force", "drying_capacity", "valve_gate", "coil_count", "cavities",
+                              "weight_g", "drying_hrs", "workers_count")]
+# قيم بتتغير مع كل شيت — مش بنقترح نسخها في «القيم اللي مش بتتغير»
+ENTRY_PER_RUN_KEYS = {"e_date", "e_notes", "e_reason", "e_reason2", "e_water_notes", "e_startup",
+                      "e_acceptance_notes", "e_t_cycle_time", "e_t_injection_time", "e_t_cooling_time",
+                      "e_t_mold_protection", "e_t_actual_pressure", "e_t_cushion"}
+
+
+def _entry_num_widget_keys():
+    """كل خانات الفورم اللي بترسم number_input — عشان نحط فيها أرقام بس."""
+    keys = {"e_t_cycle_time", "e_h_cavities", "e_h_workers_count", "e_n_heaters", "e_g_n", "e_hc_rows"}
+    keys |= {"e_h_" + k for k in ENTRY_HEAD_NUM}
+    for group, _lbl, fields in ENTRY_MOTIONS:
+        keys.add("e_n_%s" % group)
+        if group in ENTRY_TOL_GROUPS:
+            keys.add("e_tol_%s" % group)
+        if group in ENTRY_DELAYS:
+            keys.add("e_delay_" + group)
+        for pname, _pl, _u in fields:
+            for i in range(1, 7):
+                keys.add("e_%s_%s_%d" % (group, pname, i))
+    for k, _lbl, _u in ENTRY_TIMES:
+        keys.add("e_t_" + k)
+    for i in range(1, 9):
+        keys.add("e_heaters_SET_%d" % i)
+        keys.add("e_heaters_ACTUAL_%d" % i)
+        keys.add("e_hc_NO_%d" % i)
+        keys.add("e_hc_SET_%d" % i)
+    keys |= {"e_heaters_SET_nz", "e_heaters_ACTUAL_nz"}
+    for stage in ("ثابت", "متحرك", "JAW", "SLIDER"):
+        keys.add("e_water_%s_SET" % stage)
+        keys.add("e_water_%s_ACTUAL" % stage)
+    for stage in ("advance", "retract"):
+        for p2 in ("speed", "pressure", "time"):
+            keys.add("e_nozzle_%s_%s" % (stage, p2))
+    for p2 in ("delay_time", "pressure", "time"):
+        keys.add("e_egm_%s" % p2)
+    return keys
+
+
+ENTRY_NUM_KEYS = _entry_num_widget_keys()
+
+
+def _entry_set(key, value):
+    """يحط قيمة في session_state بالشكل اللي الويدجت بتاعها بيقبله (رقم لخانة رقم، نص لخانة نص)."""
+    if key in ENTRY_NUM_KEYS:
+        st.session_state[key] = _num(value)
+    else:
+        st.session_state[key] = _s(value)
+
+
+def _entry_empty(key):
+    v = st.session_state.get(key)
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return False
+    return not _s(v).strip()
+
+
+_APPR_CACHE = {}
+
+
+def _approved_index(data):
+    """فهرس (اسطمبة + ماكينة) -> الإعدادات المعتمدة، الأحدث الأول. بيتحسب مرة للداتا الواحدة."""
+    key = id(data)
+    hit = _APPR_CACHE.get(key)
+    if hit is not None:
+        return hit
+    idx = {}
+    for s in (data.get("setups") or []):
+        if not isinstance(s, dict) or s.get("status_norm") != STATUS_OK:
+            continue
+        idx.setdefault((code_key(s.get("mold_id", "")), code_key(s.get("machine_id", ""))), []).append(s)
+    for k in idx:
+        idx[k].sort(key=lambda r: (_date_sort(r.get("date", "")), _rec_newest(r)), reverse=True)
+    if len(_APPR_CACHE) > 8:
+        _APPR_CACHE.clear()
+    _APPR_CACHE[key] = idx
+    return idx
+
+
+def approved_setups_for(data, mold, machine):
+    """الإعدادات المعتمدة لنفس الاسطمبة والماكينة — الأحدث الأول."""
+    km, kg = code_key(mold), code_key(machine)
+    if not (km and kg):
+        return []
+    return list(_approved_index(data).get((km, kg)) or [])
+
+
+def newest_approved_setup(data, mold, machine):
+    hits = approved_setups_for(data, mold, machine)
+    return hits[0] if hits else None
+
+
+def latest_setup_for(data, mold, machine):
+    """آخر إعداد محفوظ لنفس الاسطمبة والماكينة (أي حالة) — للاقتراح بس."""
+    km, kg = code_key(mold), code_key(machine)
+    if not (km and kg):
+        return None
+    hits = [s for s in (data.get("setups") or [])
+            if isinstance(s, dict) and code_key(s.get("mold_id", "")) == km
+            and code_key(s.get("machine_id", "")) == kg]
+    if not hits:
+        return None
+    return sorted(hits, key=lambda r: (_date_sort(r.get("date", "")), _rec_newest(r)), reverse=True)[0]
+
+
+def approved_ref_line(rec):
+    """سطر واحد: التاريخ · المنتج · الخامة · مين اعتمده."""
+    bits = []
+    if txt(rec.get("date", "")):
+        bits.append("تاريخ %s" % txt(rec.get("date", "")))
+    if txt(rec.get("product_id", "")):
+        bits.append("منتج %s" % txt(rec.get("product_id", "")))
+    if txt(rec.get("material_id", "")):
+        bits.append("خامة %s" % txt(rec.get("material_id", "")))
+    who = txt(rec.get("approved_by", "")) or "—"
+    if txt(rec.get("approved_date", "")):
+        who += " في %s" % txt(rec.get("approved_date", ""))
+    bits.append("اعتمده %s" % who)
+    return " · ".join(bits)
+
+
+def entry_load_record(rec, only_empty=False):
+    """يملّي فورم الإعداد من سجل (معتمد أو مسودة). بيرجع عدد الخانات اللي اتملت."""
+    n = 0
+
+    def put(k, v):
+        nonlocal n
+        if only_empty and (k in ENTRY_PER_RUN_KEYS or not _entry_empty(k)):
+            return
+        _entry_set(k, v)
+        n += 1
+
+    for k, src in ENTRY_HEAD_KEYS:
+        put(k, rec.get(src, ""))
+    _vg = _s(rec.get("valve_gate", "")).strip()
+    if _vg in VALVE_CHOICES and not (only_empty and not _entry_empty("e_h_valve_gate")):
+        st.session_state["e_h_valve_gate"] = _vg
+        n += 1
+    _stage_max, _tol, _hc_max, _g_max, _heat_max = {}, {}, 0, 0, 0
+    for p in (rec.get("params") or []):
+        if not isinstance(p, dict):
+            continue
+        g, nm = str(p.get("group", "")), str(p.get("param_name", ""))
+        stg, v = str(p.get("stage", "")), p.get("value", "")
+        if g in ENTRY_MOTION_GROUPS and stg.isdigit():
+            i = int(stg)
+            _stage_max[g] = max(_stage_max.get(g, 0), i)
+            put("e_%s_%s_%d" % (g, nm, i), v)
+            if g in ENTRY_TOL_GROUPS and nm in ("speed", "pressure", "position", "time"):
+                _v, _lo, _hi = _num(v), _num(p.get("min")), _num(p.get("max"))
+                if _v is not None and _lo is not None and _hi is not None:
+                    _tol.setdefault(g, set()).add(round(_hi - _v, 4))
+        elif g == "times" and nm == "cycle_time":
+            put("e_t_cycle_time", v)
+        elif g == "times" and nm in ENTRY_TIME_NAMES:
+            put("e_t_" + nm, v)
+        elif g == "times" and nm in ENTRY_DELAY_BY_NAME:
+            put("e_delay_" + ENTRY_DELAY_BY_NAME[nm], v)
+        elif g == "hold_pressure" and nm == "switch_over":
+            put("e_switch", ("%s %s" % (txt(v), txt(p.get("unit", "")))).strip())
+        elif g == "heaters" and nm in ("SET", "ACTUAL"):
+            if stg.isdigit():
+                _heat_max = max(_heat_max, int(stg))
+                put("e_heaters_%s_%d" % (nm, int(stg)), v)
+            else:
+                put("e_heaters_%s_nz" % nm, v)
+        elif g == "water":
+            if nm == "water_temp_source":
+                put("e_water_src", v)
+            elif stg:
+                put("e_water_%s_%s" % (stg, nm), v)
+        elif g == "nozzle":
+            if nm == "option":
+                put("e_nozzle_option", v)
+            elif stg:
+                put("e_nozzle_%s_%s" % (stg, nm), v)
+        elif g == "egm":
+            put("e_egm_" + nm, v)
+        elif g == "heater_controller" and stg.isdigit() and nm in ("NO", "SET"):
+            _hc_max = max(_hc_max, int(stg))
+            put("e_hc_%s_%d" % (nm, int(stg)), v)
+        elif g == "acceptance":
+            m = re.match(r"^G\s*(\d+)\s+(.+)$", nm)
+            if m:
+                i = int(m.group(1))
+                _g_max = max(_g_max, i)
+                which = {"نوع": "type", "قيمة 1": "v1", "قيمة 2": "v2"}.get(m.group(2).strip())
+                if which:
+                    put("e_g_%d_%s" % (i, which), v)
+    for g, mx in _stage_max.items():
+        if not (only_empty and not _entry_empty("e_n_%s" % g)):
+            st.session_state["e_n_%s" % g] = int(mx)
+            n += 1
+    for g, vals in _tol.items():
+        if len(vals) == 1 and not (only_empty and not _entry_empty("e_tol_%s" % g)):
+            st.session_state["e_tol_%s" % g] = float(list(vals)[0])
+            n += 1
+    for _k, _mx, _cap in (("e_n_heaters", _heat_max, 8), ("e_hc_rows", _hc_max, 8), ("e_g_n", _g_max, 30)):
+        if _mx and not (only_empty and not _entry_empty(_k)):
+            st.session_state[_k] = int(min(_cap, _mx))
+            n += 1
+    # نمنع التملية التلقائية من جدول المنتجات/الماكينات إنها تمسح القيم اللي جبناها
+    st.session_state["_last_prod"] = _s(st.session_state.get("e_product"))
+    st.session_state["_last_mat"] = _s(st.session_state.get("e_material"))
+    st.session_state["_last_mach"] = _s(st.session_state.get("e_machine"))
+    st.session_state["_last_mold"] = _s(st.session_state.get("e_mold"))
+    return n
+
+
+def draft_record(head, params, draft_id=""):
+    """سجل مسودة إعداد — نفس شكل الإعداد، بحالة «مسودة» ورقم مسودة بدل رقم إعداد."""
+    rec = {k: head.get(k, "") for k in HEADER_KEYS}
+    now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    rec.update({"draft_id": draft_id or ("DR-" + datetime.now().strftime("%y%m%d-%H%M%S")),
+                "product_id": head.get("product_id", ""), "machine_id": head.get("machine_id", ""),
+                "mold_id": head.get("mold_id", ""), "material_id": head.get("material_id", ""),
+                "status": DRAFT_STATUS, "status_norm": DRAFT_STATUS_N, "approved_by": "",
+                "approved_date": "", "sop_ref": "", "notes": head.get("notes", ""),
+                "params": params, "run_sop": head.get("run_sop") or [], "images": [],
+                "source": "مسودة من التطبيق", "draft": True, "saved": now, "updated": now})
+    if head.get("copied_from"):
+        rec["copied_from"] = dict(head["copied_from"])
+    return rec
+
+
+def drafts_saved(store):
+    """مسودات الإعداد المحفوظة (مش مسودات الخطوات) — الأحدث الأول."""
+    if not store or not store.enabled():
+        return []
+    try:
+        doc = safe_doc(store.read() or {})
+    except Exception:
+        return []
+    rows = [r for r in (doc.get("drafts") or []) if isinstance(r, dict)]
+    return sorted(rows, key=lambda r: str(r.get("updated") or r.get("saved") or ""), reverse=True)
+
+
+def draft_by_id(store, did):
+    return next((r for r in drafts_saved(store) if r.get("draft_id") == did), None)
+
+
+def draft_label(r):
+    bits = [txt(r.get("date", "")), txt(r.get("mold_id", "")), txt(r.get("machine_id", "")),
+            txt(r.get("product_id", ""))]
+    return " · ".join(x for x in bits if x) or txt(r.get("draft_id", ""))
+
+
+def drafts_panel(store, key_prefix="edr"):
+    """لستة مسودات الإعداد: تكمّل، تطبع، PDF، أو تمسح."""
+    rows = drafts_saved(store)
+    if not rows:
+        return
+    with st.expander("مسودات الإعداد المحفوظة (%d)" % len(rows), expanded=False):
+        st.caption("المسودة مش تجريبي ولا معتمد: مش بتظهر في قايمة الإعدادات ولا في البحث ولا بتتحسب في "
+                   "جاهزية الاسطمبة. الصور مش بتتحفظ في المسودة — بترفعها مع الحفظ النهائي.")
+        for r in rows[:20]:
+            _did = str(r.get("draft_id", ""))
+            c1, c2, c3, c4, c5 = st.columns([3.2, 1.1, 1.1, 1.1, 1.1])
+            with c1:
+                st.caption("**%s** · %d قيمة · آخر حفظ %s"
+                           % (draft_label(r), len(r.get("params") or []), r.get("updated") or "—"))
+            with c2:
+                if st.button("كمّل", key="%s_op_%s" % (key_prefix, _did), width="stretch"):
+                    entry_load_record(r)
+                    st.session_state["e_draft_rec"] = _did
+                    st.session_state.pop("e_copied_from", None)
+                    st.rerun()
+            with c3:
+                if st.button("اطبع", key="%s_pr_%s" % (key_prefix, _did), width="stretch"):
+                    st.session_state["print_id"] = _did
+                    go_page("print")
+                    st.rerun()
+            with c4:
+                if st.button("PDF", key="%s_pdf_%s" % (key_prefix, _did), width="stretch"):
+                    make_pdf(r, _did)
+            with c5:
+                if st.button("امسح", key="%s_dl_%s" % (key_prefix, _did), width="stretch"):
+                    st.session_state["draft_del_ask"] = _did
+                    st.rerun()
+            if st.session_state.get("pdf_ready_" + _did):
+                st.download_button("نزّل PDF المسودة", data=st.session_state["pdf_ready_" + _did],
+                                   file_name="draft_%s.pdf" % re.sub(r"[^A-Za-z0-9]", "", _did),
+                                   mime="application/pdf", key="%s_pdldl_%s" % (key_prefix, _did))
+            if st.session_state.get("pdf_err_" + _did):
+                st.error(st.session_state["pdf_err_" + _did])
+            if st.session_state.get("draft_del_ask") == _did:
+                st.markdown('<div class="warnbox">هتمسح المسودة <b>%s</b>. الإعدادات المحفوظة مش بتتأثر.</div>'
+                            % esc(draft_label(r)), unsafe_allow_html=True)
+                if st.button("أكد مسح المسودة", key="%s_dlok_%s" % (key_prefix, _did), width="stretch"):
+                    ok, err = store.delete_draft(_did)
+                    if ok:
+                        st.session_state.pop("draft_del_ask", None)
+                        if st.session_state.get("e_draft_rec") == _did:
+                            st.session_state.pop("e_draft_rec", None)
+                        st.session_state["draft_msg"] = "المسودة %s اتمسحت." % _did
+                        st.rerun()
+                    else:
+                        st.error("المسح مش اتم: %s" % err)
+        if st.session_state.pop("draft_msg", None):
+            st.success("تم.")
+
+
+def entry_approved_panel(data):
+    """لوحة قراءة فقط: قيم الإعداد المعتمد الحالي لنفس الاسطمبة والماكينة."""
+    mold = _s(st.session_state.get("e_mold")).strip()
+    mach = _s(st.session_state.get("e_machine")).strip()
+    with st.expander("الإعداد المعتمد الحالي لنفس الاسطمبة والماكينة — للقراءة بس", expanded=False):
+        if not (mold and mach):
+            st.caption("اكتب الاسطمبة والماكينة في البيانات الرئيسية، وهنا تشوف قيم الإعداد المعتمد وتقارنها باللي بتكتبه.")
+            return
+        src = newest_approved_setup(data, mold, mach)
+        if not src:
+            st.markdown('<div class="info">مفيش إعداد معتمد لسه للاسطمبة <b dir="ltr">%s</b> على الماكينة '
+                        '<b dir="ltr">%s</b>.</div>' % (esc(mold), esc(mach)), unsafe_allow_html=True)
+            return
+        st.caption("إعداد %s — %s. القيم دي محفوظة ومش بتتغير من الشيت اللي بتكتبه."
+                   % (src.get("setup_id", ""), approved_ref_line(src)))
+        kv_table([(lbl, scrap_pct_val(src.get(k, "")) if k == "scrap_ratio" else src.get(k, ""))
+                  for k, lbl in HEADER_LABELS if txt(src.get(k, ""))][:18])
+        if src.get("params"):
+            params_table(src["params"])
+
+
+def entry_start_from_approved(data, store):
+    """ابدأ من آخر إعداد معتمد لنفس الاسطمبة والماكينة."""
+    if "st_mold" not in st.session_state:
+        st.session_state["st_mold"] = _s(st.session_state.get("e_mold") or
+                                         (st.session_state.get("entry_prefill") or {}).get("mold") or "")
+    if "st_machine" not in st.session_state:
+        st.session_state["st_machine"] = _s(st.session_state.get("e_machine") or
+                                            (st.session_state.get("entry_prefill") or {}).get("machine") or "")
+    st.markdown('<div class="sec">ابدأ من إعداد معتمد</div>', unsafe_allow_html=True)
+    c1, c2 = st.columns(2)
+    with c1:
+        st.text_input("كود الاسطمبة", key="st_mold")
+    with c2:
+        st.text_input("رقم الماكينة", key="st_machine")
+    mold = _s(st.session_state.get("st_mold")).strip()
+    mach = _s(st.session_state.get("st_machine")).strip()
+    if not (mold and mach):
+        st.caption("اكتب الاسطمبة والماكينة — لو في إعداد معتمد للاتنين تقدر تبدأ منه بدل ما تكتب كل حاجة.")
+        return
+    src = newest_approved_setup(data, mold, mach)
+    if not src:
+        st.markdown('<div class="info">مفيش إعداد معتمد للاسطمبة <b dir="ltr">%s</b> على الماكينة '
+                    '<b dir="ltr">%s</b> — مفيش حاجة تتنسخ. (الإعداد التجريبي مش بيتنسخ.)</div>'
+                    % (esc(mold), esc(mach)), unsafe_allow_html=True)
+        return
+    st.markdown('<div class="info">هيتنسخ من الإعداد المعتمد <b dir="ltr">%s</b>: %s<br>'
+                'كل الخانات بتتنسخ من الإعداد ده — ما عدا <b>التاريخ</b>، بيتحط تاريخ النهاردة '
+                'عشان الشيت الجديد يفضل ظاهر في القايمة.</div>'
+                % (esc(src.get("setup_id", "")), esc(approved_ref_line(src))), unsafe_allow_html=True)
+    if st.button("ابدأ من الإعداد ده", key="e_start_from_approved", width="stretch"):
+        entry_load_record(src)
+        st.session_state["e_date"] = datetime.now().strftime("%d/%m/%Y")
+        st.session_state["e_copied_from"] = {"setup_id": src.get("setup_id", ""),
+                                            "date": txt(src.get("date", "")),
+                                            "approved_by": txt(src.get("approved_by", "")),
+                                            "approved_date": txt(src.get("approved_date", ""))}
+        st.session_state.pop("e_draft_rec", None)
+        st.rerun()
+
+
+def _entry_num_field(label, key, step=1.0, mn=0.0):
+    """خانة رقم بكيبورد أرقام على الموبايل (type=number بدل خانة نص)."""
+    return st.number_input(label, value=None, step=step, min_value=mn, key=key)
+
+
+def _entry_head_field(k, label):
+    """خانة من البيانات الإضافية: رقم لو الخانة رقم بطبيعتها، وإلا نص."""
+    if k in ENTRY_HEAD_NUM:
+        return _entry_num_field(label, "e_h_" + k)
+    return st.text_input(label, key="e_h_" + k)
+
+
+def entry_fill_unchanged(data):
+    """اقتراح (بالضغط بس): يملأ الخانات الفاضية من آخر شيت محفوظ لنفس الاسطمبة والماكينة."""
+    mold = _s(st.session_state.get("e_mold")).strip()
+    mach = _s(st.session_state.get("e_machine")).strip()
+    if not (mold and mach):
+        return
+    src = latest_setup_for(data, mold, mach)
+    if not src:
+        return
+    if st.button("املأ الخانات الفاضية من آخر شيت لنفس الاسطمبة والماكينة (%s — %s)"
+                 % (src.get("setup_id", ""), txt(src.get("date", "")) or "بدون تاريخ"),
+                 key="e_fill_same", width="stretch"):
+        cnt = entry_load_record(src, only_empty=True)
+        st.session_state["e_fill_msg"] = ("اتملت %d خانة فاضية من الإعداد %s. القيم اللي كتبتها انت "
+                                          "ما اتلمستش، والمراجعة عليك قبل الحفظ." % (cnt, src.get("setup_id", "")))
+        st.rerun()
+    if st.session_state.get("e_fill_msg"):
+        st.markdown('<div class="info">%s</div>' % esc(st.session_state["e_fill_msg"]), unsafe_allow_html=True)
+
+
 def entry_form(data, links, store, prefill=None):
     """صفحة إدخال setting sheet من الموبايل."""
     prefill = prefill or {}
@@ -10227,6 +10876,19 @@ def entry_form(data, links, store, prefill=None):
     if st.session_state.get("_draft_id"):
         st.markdown('<div class="info">كمّل مسودة محفوظة — وقفت عند: <b>%s</b>. كل اللي كتبته رجع زي ما هو.</div>'
                     % esc(st.session_state.get("_draft_step") or "—"), unsafe_allow_html=True)
+
+    entry_start_from_approved(data, store)
+    _cop = st.session_state.get("e_copied_from") or {}
+    if _cop:
+        st.markdown('<div class="warnbox"><b>الشيت ده منسوخ من إعداد معتمد بتاريخ %s (%s — اعتمده %s).</b> '
+                    'راجعه قبل الحفظ. الحفظ بيعمل إعداد جديد برقم جديد، والإعداد المعتمد مش بيتغيّر.</div>'
+                    % (esc(_cop.get("date") or "—"), esc(_cop.get("setup_id") or ""),
+                       esc(_cop.get("approved_by") or "—")), unsafe_allow_html=True)
+    entry_approved_panel(data)
+    drafts_panel(store)
+    if st.session_state.get("draft_saved_msg"):
+        st.success(st.session_state.pop("draft_saved_msg"))
+    entry_fill_unchanged(data)
 
     st.markdown('<div class="sec">بيانات رئيسية</div>', unsafe_allow_html=True)
     st.text_input("كود المنتج *", key="e_product")
@@ -10254,7 +10916,7 @@ def entry_form(data, links, store, prefill=None):
                             ("e_h_drying_temp", "dry_temp")):
                 v = txt(r.get(src, ""))
                 if v:
-                    st.session_state[k2] = scrap_pct_val(v) if src == "scrap_pct" else v
+                    _entry_set(k2, scrap_pct_val(v) if src == "scrap_pct" else v)
     if mat:
         _mat_rec = _lookup_resin(data, mat)
         st.markdown('<div class="sec">تفاصيل الخامة (من جدول الخامات)</div>', unsafe_allow_html=True)
@@ -10281,20 +10943,20 @@ def entry_form(data, links, store, prefill=None):
         m = _lookup_machine(data, mach)
         if m:
             if txt(m.get("clamp_ton")):
-                st.session_state["e_h_clamp_force"] = txt(m.get("clamp_ton"))
+                _entry_set("e_h_clamp_force", m.get("clamp_ton"))
             if txt(m.get("hopper")):
-                st.session_state["e_h_drying_capacity"] = txt(m.get("hopper")).replace("kg", "").strip()
+                _entry_set("e_h_drying_capacity", txt(m.get("hopper")).replace("kg", ""))
     mold = (st.session_state.get("e_mold") or "").strip()
     if mold != st.session_state.get("_last_mold"):
         st.session_state["_last_mold"] = mold
         _mr = _lookup_mold(data, mold)
         if _mr and txt(_mr.get("nozzle_r")):
-            st.session_state["e_h_nozzle_rd"] = txt(_mr.get("nozzle_r"))
-    elif mold and not (st.session_state.get("e_h_nozzle_rd") or "").strip():
+            _entry_set("e_h_nozzle_rd", _mr.get("nozzle_r"))
+    elif mold and not _s(st.session_state.get("e_h_nozzle_rd")).strip():
         # لو الخانة فاضية والاسطمبة معروفة، نملّيها في أي وقت — مش بس لحظة تغيير الكود
         _mr2 = _lookup_mold(data, mold)
         if _mr2 and txt(_mr2.get("nozzle_r")):
-            st.session_state["e_h_nozzle_rd"] = txt(_mr2.get("nozzle_r"))
+            _entry_set("e_h_nozzle_rd", _mr2.get("nozzle_r"))
     c1, c2 = st.columns(2)
     with c1:
         st.number_input("عدد العيون *", value=None, step=1, min_value=0, key="e_h_cavities")
@@ -10305,14 +10967,14 @@ def entry_form(data, links, store, prefill=None):
     st.caption("الانتاج في الساعة = 3600 ÷ زمن الدورة × عدد العيون")
     c1, c2 = st.columns(2)
     with c1:
-        st.text_input("قوة القفل (TON، من الماكينة)", key="e_h_clamp_force")
+        _entry_num_field("قوة القفل (TON، من الماكينة)", "e_h_clamp_force")
     with c2:
-        st.text_input("سعة المجفف (كجم، من الماكينة)", key="e_h_drying_capacity")
+        _entry_num_field("سعة المجفف (كجم، من الماكينة)", "e_h_drying_capacity")
     c1, c2 = st.columns(2)
     with c1:
-        st.text_input("وزن المنتج (جرام)", key="e_h_weight_g")
+        _entry_num_field("وزن المنتج (جرام)", "e_h_weight_g")
     with c2:
-        st.text_input("ساعات التجفيف (من الخامة)", key="e_h_drying_hrs")
+        _entry_num_field("ساعات التجفيف (من الخامة)", "e_h_drying_hrs")
     _kgh, _base, _req = entry_dryer_calc()
     _capv = _num(st.session_state.get("e_h_drying_capacity") or "")
     if _req:
@@ -10338,14 +11000,16 @@ def entry_form(data, links, store, prefill=None):
     with c1:
         st.text_input("لون الماستر باتش", key="e_h_mb_color")
     with c2:
-        st.text_input("نسبة الماستر باتش", key="e_h_mb_pct")
+        _entry_num_field("نسبة الماستر باتش", "e_h_mb_pct")
     c1, c2 = st.columns(2)
     with c1:
-        st.text_input("نسبة الكسر (%)", key="e_h_scrap_ratio")
+        _entry_num_field("نسبة الكسر (%)", "e_h_scrap_ratio")
     with c2:
         st.selectbox("كهرباء جهاز البلوف", VALVE_CHOICES, key="e_h_valve_gate")
-    st.text_input("بلوف الهواء في الاسطمبة", key="e_h_coil_count")
-    st.text_input("التاريخ *", key="e_date", value=datetime.now().strftime("%d/%m/%Y"))
+    _entry_num_field("بلوف الهواء في الاسطمبة", "e_h_coil_count")
+    if "e_date" not in st.session_state:
+        st.session_state["e_date"] = datetime.now().strftime("%d/%m/%Y")
+    st.text_input("التاريخ *", key="e_date")
 
     draft_bar("entry", "البيانات الرئيسية", _dt, "ed_s1")
 
@@ -10372,7 +11036,7 @@ def entry_form(data, links, store, prefill=None):
     _cols1 = st.columns(2)
     for _j, (_k, _lbl) in enumerate(_he1):
         with _cols1[_j % 2]:
-            st.text_input(_lbl + " *", key="e_h_" + _k)
+            _entry_head_field(_k, _lbl + " *")
     draft_bar("entry", "بيانات التشغيل — الماكينة", _dt, "ed_s4")
 
     st.markdown('<div class="sec">بيانات التشغيل — الاسطمبة والخامة</div>', unsafe_allow_html=True)
@@ -10380,7 +11044,7 @@ def entry_form(data, links, store, prefill=None):
     _cols2 = st.columns(2)
     for _j, (_k, _lbl) in enumerate(_he2):
         with _cols2[_j % 2]:
-            st.text_input(_lbl + " *", key="e_h_" + _k)
+            _entry_head_field(_k, _lbl + " *")
     draft_bar("entry", "بيانات التشغيل — الاسطمبة والخامة", _dt, "ed_s5")
 
     try:
@@ -10405,8 +11069,9 @@ def entry_form(data, links, store, prefill=None):
     st.caption("اختار عدد المراحل الأول، وبعدها القيم بتظهر في جدول.")
     for group, glabel, fields in ENTRY_MOTIONS:
         with st.expander(glabel):
-            n = st.number_input("عدد المراحل", min_value=1, max_value=6, value=1, step=1,
-                                key="e_n_%s" % group)
+            st.caption("عدد المراحل — دوسة واحدة")
+            n = st.radio("عدد المراحل", [1, 2, 3, 4, 5, 6], index=0, horizontal=True,
+                         key="e_n_%s" % group, label_visibility="collapsed")
             if group in ENTRY_TOL_GROUPS:
                 _entry_num("السماحية ± (اختياري)", "e_tol_%s" % group, "", 1.0, 0.0)
             _stage_table(fields, group, int(n))
@@ -10434,7 +11099,9 @@ def entry_form(data, links, store, prefill=None):
             _entry_num("سخان الفونية SET", "e_heaters_SET_nz", "C", 1.0, 0.0)
         with c2:
             _entry_num("سخان الفونية ACTUAL", "e_heaters_ACTUAL_nz", "C", 1.0, 0.0)
-        nz = st.number_input("عدد المناطق", min_value=1, max_value=8, value=1, step=1, key="e_n_heaters")
+        st.caption("عدد المناطق — دوسة واحدة")
+        nz = st.radio("عدد المناطق", [1, 2, 3, 4, 5, 6, 7, 8], index=0, horizontal=True,
+                      key="e_n_heaters", label_visibility="collapsed")
         for i in range(1, int(nz) + 1):
             st.markdown('<div class="sub">منطقة %d</div>' % i, unsafe_allow_html=True)
             c1, c2 = st.columns(2)
@@ -10486,7 +11153,9 @@ def entry_form(data, links, store, prefill=None):
                 st.rerun()
     with st.expander("الفالفات (G1 - G30)"):
         st.caption("كل بند: النوع (A أو B) وقيمتين (delay و open). زوّد العدد لحد 30 لو الاسطمبة بلفاتها أكتر.")
-        _g_n = st.number_input("عدد الفالفات المسجلة", min_value=1, max_value=30, value=1, step=1, key="e_g_n")
+        if "e_g_n" not in st.session_state:
+            st.session_state["e_g_n"] = 1
+        _g_n = st.number_input("عدد الفالفات المسجلة", min_value=1, max_value=30, step=1, key="e_g_n")
         for i in range(1, int(_g_n) + 1):
             st.markdown('<div class="sub">G%d</div>' % i, unsafe_allow_html=True)
             cols = st.columns(3)
@@ -10811,7 +11480,7 @@ def render_new_mold(data, links, store):
     if st.session_state.get("_draft_id"):
         st.markdown('<div class="info">كمّل مسودة محفوظة — وقفت عند: <b>%s</b>.</div>'
                     % esc(st.session_state.get("_draft_step") or "—"), unsafe_allow_html=True)
-    if store.enabled() and dropped_secret_chars():
+    if store.enabled() and dropped_secret_chars() and is_admin():
         st.caption("تشخيص: اتشال من إعدادات GitHub حرف مش ASCII — %s. الحفظ شغال عادي."
                    % "، ".join("%s: %s" % (k, v) for k, v in dropped_secret_chars().items()))
     _pre = st.session_state.pop("mold_prefill", None)
@@ -10965,8 +11634,10 @@ def _triples_in_store(store):
     if not store.enabled():
         return out
     try:
-        doc = safe_doc(store.read())
-    except Exception:
+        doc, _sha = store.read_fresh()
+        doc = safe_doc(doc or {})
+    except Exception as e:
+        _note_err("triples", "قراءة دليل (اسطمبة/خامة/ماستر باتش) فشلت: %s" % type(e).__name__)
         return out
     for m in doc.get("molds") or []:
         pairs = {norm(k): v for k, v in (m.get("_pairs") or [])}
@@ -11191,8 +11862,22 @@ def render_entry(data, links, store):
             st.markdown('<div class="info">%s</div>' % esc(_m), unsafe_allow_html=True)
 
     _same = same_sheet_matches(data, head)
+    _near = same_sheet_near(data, head) if not _same else []
     _mode = "new"
-    if _same:
+    _copied = st.session_state.get("e_copied_from") or {}
+    if _near:
+        _n0 = _near[0]
+        st.markdown('<div class="warnbox">في إعداد محفوظ بنفس الاسطمبة <b>%s</b> والماكينة <b>%s</b> '
+                    'والتاريخ <b>%s</b> بس لمنتج أو خامة مختلفة (<b>%s</b> — خامة <b>%s</b>) — '
+                    'مش هيتحدّث. الحفظ هنا بيعمل إعداد جديد.</div>'
+                    % (esc(head.get("mold_id", "")), esc(head.get("machine_id", "")),
+                       esc(head.get("date", "")), esc(_n0.get("product_id", "") or "—"),
+                       esc(_n0.get("material_id", "") or "—")), unsafe_allow_html=True)
+    if _same and _copied:
+        st.markdown('<div class="info">في إعداد محفوظ بنفس الاسطمبة والماكينة والتاريخ (<b>%s</b>). '
+                    'النسخة دي بتتحفظ كإعداد جديد برقم جديد — الإعداد الأصلي مش هيتغيّر.</div>'
+                    % esc(_same[0].get("setup_id", "")), unsafe_allow_html=True)
+    elif _same:
         _target_id = _same[0].get("setup_id", "")
         st.markdown('<div class="info">في إعداد محفوظ بنفس الاسطمبة <b>%s</b> والماكينة <b>%s</b> '
                     'والتاريخ <b>%s</b>: <b>%s</b>. تحديثه بيحافظ على رقمه وعلى حالة اعتماده.'
@@ -11202,15 +11887,36 @@ def render_entry(data, links, store):
                          index=0, key="e_save_mode")
         _mode = "update" if _pick == "حدّث الإعداد الموجود" else "new"
 
-    c1, c2 = st.columns(2)
+    c1, c2, c3 = st.columns(3)
     with c1:
         st.button("معاينة", key="entry_prev", width="stretch")
     with c2:
         st.button("حدّث الإعداد الموجود" if _mode == "update" and _same else "احفظ الإعداد",
                   key="entry_save", width="stretch")
+    with c3:
+        st.button("حفظ مسودة", key="entry_draft", width="stretch")
+    st.caption("«حفظ مسودة» بتحفظ اللي مكتوب زي ما هو — حتى لو ناقص. المسودة مش تجريبي ولا معتمد، "
+               "ومش بتظهر في قايمة الإعدادات. «احفظ الإعداد» بيمشي بالتحقق العادي.")
 
     if st.session_state.get("entry_prev"):
         entry_preview(head, params)
+
+    if st.session_state.get("entry_draft"):
+        if not store.enabled():
+            st.error(_SAVE_OFF_MSG)
+        else:
+            _drec = draft_record(head, params, st.session_state.get("e_draft_rec") or "")
+            if _copied:
+                _drec["copied_from"] = dict(_copied)
+            _ok, _err, _drec = store.save_draft(_drec)
+            if _ok:
+                st.session_state["e_draft_rec"] = _drec.get("draft_id")
+                st.session_state["draft_saved_msg"] = (
+                    "المسودة %s اتحفظت (%d قيمة). تفتحها من «مسودات الإعداد المحفوظة» فوق."
+                    % (_drec.get("draft_id"), len(params)))
+                st.rerun()
+            else:
+                st.error("المسودة مش اتحفظت: %s" % _err)
 
     if st.session_state.get("entry_save"):
         errs = entry_errors(head, params, data)
@@ -11239,7 +11945,7 @@ def render_entry(data, links, store):
             rec = setup_record(data, head, params)
             _upd = (_mode == "update" and _same)
             _dup = None
-            if not _upd:
+            if not _upd and not _copied:
                 _dup = identical_setup(data, rec, [x.get("slot") for x in entry_images()])
             if _dup is not None:
                 st.markdown('<div class="info">%s</div>' % esc(
@@ -11261,6 +11967,8 @@ def render_entry(data, links, store):
                     rec["images"] = merge_images_append_only(_same[0].get("images") or [], imgs)
                 else:
                     rec["images"] = merge_images_append_only([], imgs)
+                if _copied:
+                    rec["copied_from"] = dict(_copied)
                 if _mism:
                     rec["mismatches"] = list(_mism)
                     rec["form_note"] = list(rec.get("form_note") or []) + [
@@ -11279,6 +11987,11 @@ def render_entry(data, links, store):
                         st.session_state.pop("e_hc_NO_%d" % _i, None)
                         st.session_state.pop("e_hc_SET_%d" % _i, None)
                     st.session_state["e_hc_rows"] = 1
+                    if st.session_state.get("e_draft_rec"):
+                        store.delete_draft(st.session_state.get("e_draft_rec"))
+                        st.session_state.pop("e_draft_rec", None)
+                    st.session_state.pop("e_copied_from", None)
+                    st.session_state.pop("e_fill_msg", None)
                     draft_done()
                     if _dup_hit:
                         st.success("الإعداد %s محفوظ بالفعل بنفس القيم — ما اتحفظتش نسخة جديدة."
@@ -11319,10 +12032,16 @@ def sheet_html(rec):
     def row(a, b):
         return "<tr><th>%s</th><td>%s</td></tr>" % (esc(a), esc(b))
 
-    head = ['<div class="sh-title">setting sheet — %s</div>' % esc(rec.get("setup_id", "")),
-            '<div class="sh-meta">الحالة: %s &nbsp;|&nbsp; المصدر: %s &nbsp;|&nbsp; الاعتماد: %s %s</div>'
-            % (esc(rec.get("status", "")), esc(rec.get("source", "")),
-               esc(rec.get("approved_by", "")), esc(rec.get("approved_date", "")))]
+    _is_draft = norm(rec.get("status", "")) == DRAFT_STATUS_N or bool(rec.get("draft"))
+    _rid = rec.get("setup_id") or rec.get("draft_id") or ""
+    head = []
+    if _is_draft:
+        head.append('<div class="sh-draft">مسودة — مش إعداد تجريبي ولا معتمد. البيانات ناقصة، '
+                    'ومش للاستخدام على الماكينة.</div>')
+    head += ['<div class="sh-title">setting sheet — %s%s</div>' % (esc(_rid), " (مسودة)" if _is_draft else ""),
+             '<div class="sh-meta">الحالة: %s &nbsp;|&nbsp; المصدر: %s &nbsp;|&nbsp; الاعتماد: %s %s</div>'
+             % (esc(rec.get("status", "")), esc(rec.get("source", "")),
+                esc(rec.get("approved_by", "")), esc(rec.get("approved_date", "")))]
     head.append('<h3>بيانات رئيسية</h3><table class="sh">')
     for lbl, v in head_display_pairs(rec):
         head.append(row(lbl, v))
@@ -11424,6 +12143,8 @@ def sheet_html(rec):
             '.sheet{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;text-align:right}'
             '.sh-title{font-size:1.15rem;font-weight:700;background:#e2eee7;padding:8px 10px;border-radius:6px}'
             '.sh-meta{font-size:.82rem;color:#374151;margin:6px 0 10px}'
+            '.sh-draft{border:2px solid #b42318;background:#fdeceb;color:#b42318;font-weight:700;'
+            'padding:8px 10px;border-radius:6px;margin-bottom:8px;font-size:.9rem}'
             '.sheet h3{font-size:.95rem;color:#14654e;margin:14px 0 4px}'
             'table.sh{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:6px}'
             'table.sh th,table.sh td{border:1px solid #cfd8d3;padding:3px 6px;text-align:right}'
@@ -11438,6 +12159,10 @@ def view_settings_by_client(data, links):
     _del_n = len(deleted_setups())
     if _del_n:
         nav_button("الإعدادات المحذوفة (%d) — ترجّعها من هنا" % _del_n, "deleted", "", "go_del_list2")
+    _drf_n = len(drafts_saved(get_store()))
+    if _drf_n:
+        st.button("مسودات الإعداد (%d) — كمّل من هنا" % _drf_n, key="go_drafts_list",
+                  width="stretch", on_click=go_page, args=("entry", None))
     if not setups:
         st.markdown('<div class="info">إعدادات التشغيل لسه مفيهاش داتا. أول ما ترفع شيتات الإعداد أو ملفات '
                     'المنتجات هتظهر هنا لوحدها.</div>', unsafe_allow_html=True)
@@ -11676,6 +12401,10 @@ def _store_remove(store, kind, field, value):
                 continue
             keep.append(r)
         doc[kind] = keep
+        if kind == "setups":
+            # إعداد اتمسح: سطر اعتماده كمان — عشان لو اترجع بنفس الرقم ما يرثش اعتماد قديم
+            doc["approvals"] = [a for a in (doc.get("approvals") or [])
+                                if norm(a.get("setup_id", "")) != norm(value)]
         return doc
     ok, err, _out = store.save(_m)
     if not ok:
@@ -11683,6 +12412,19 @@ def _store_remove(store, kind, field, value):
     if not hit["n"]:
         return False, "مش لاقي السطر في المخزن — يمكن اتشال قبل كده."
     return True, ""
+
+
+def _approvals_drop(store, setup_id):
+    """يشيل سطر اعتماد إعداد اتمسح — عشان إعداد جديد بنفس الرقم ما يرثش اعتماد قديم."""
+    if not setup_id:
+        return
+    def _m(doc):
+        doc["approvals"] = [a for a in (doc.get("approvals") or [])
+                            if norm(a.get("setup_id", "")) != norm(setup_id)]
+        return doc
+    ok, err, _out = store.save(_m)
+    if not ok:
+        _note_err("approvals_drop", "مسح سطر الاعتماد مش اتحفظ: %s" % err)
 
 
 def _del_setup(store, s):
@@ -11717,6 +12459,7 @@ def _del_setup(store, s):
         ok, err = store.add(DELETED_KEY, entry)
         if not ok:
             return False, "المسح مش اتحفظ: %s" % err
+        _approvals_drop(store, sid)
         return True, ("الإعداد %s اتشال من التطبيق — الملف زي ما هو، وترجّعه من «الإعدادات المحذوفة»." % sid)
     return _do
 
@@ -12488,6 +13231,10 @@ def render_new_part(data, links, store):
 def render_print_page(data, links):
     sid = st.session_state.get("print_id") or ""
     rec = next((x for x in data.get("setups", []) if x.get("setup_id") == sid), None)
+    _draft = False
+    if not rec:
+        rec = draft_by_id(get_store(), sid)
+        _draft = bool(rec)
     if not rec:
         st.warning("مش لاقي الإعداد ده.")
         return
@@ -12495,6 +13242,9 @@ def render_print_page(data, links):
                 '[data-testid="stHeader"],[data-testid="stDecoration"],.stButton,.stDownloadButton{display:none!important}'
                 '.block-container{padding:0!important;max-width:100%!important}}</style>', unsafe_allow_html=True)
     st.caption("من الموبايل: زر المشاركة → طباعة → Save as PDF. الصفحة دي معمولة للورق.")
+    if _draft:
+        st.markdown('<div class="warnbox">دي <b>مسودة</b> — مش إعداد تجريبي ولا معتمد. الطباعة للمراجعة بس.</div>',
+                    unsafe_allow_html=True)
     if st.button("اطبع", key="pr_go", width="stretch"):
         st.components.v1.html("<script>parent.window.print();</script>", height=0)
     st.markdown(sheet_html(rec), unsafe_allow_html=True)
@@ -18653,14 +19403,23 @@ def main():
         try:
             _mg_ok, _mg_err = _tds_migrate(store)
             st.session_state["_tds_mig_done"] = True
-        except Exception:
+            if _mg_err:
+                _note_err("mig", _mg_err)
+        except Exception as e:
             st.session_state["_tds_mig_done"] = True
+            _note_err("mig", "تصحيح بيانات TDS ما اشتغلش: %s" % type(e).__name__)
     if not st.session_state.get("_mat_mig_done"):
         try:
             _mm_ok, _mm_err = _material_fix_migrate(store)
             st.session_state["_mat_mig_done"] = True
-        except Exception:
+            if _mm_err:
+                _note_err("mig", _mm_err)
+        except Exception as e:
             st.session_state["_mat_mig_done"] = True
+            _note_err("mig", "تصحيح بيانات الخامة ما اشتغلش: %s" % type(e).__name__)
+    _mig_msg = _err_take("mig")
+    if _mig_msg:
+        st.caption("تصحيح بيانات المخزن ما اتمشّش: %s" % _mig_msg)
     # الملف الأساسي ممكن يكون جنب app.py أو جوه أي فولدر جواه (master_xlsx بيدوّر في الاتنين)
     if has_any_xlsx():
         data = load_data()
@@ -18678,6 +19437,9 @@ def main():
         except Exception:
             pass
         _notes = _notices_pending(store)
+        _ne = _err_take("notices")
+        if _ne:
+            st.caption("تعذر قراءة رسائل التصحيحات من المخزن (%s) — اللي ظاهر أقل من المعتاد." % _ne)
         for _n in _notes:
             st.markdown('<div class="warnbox compact">%s</div>' % esc(_n.get("text", "")), unsafe_allow_html=True)
         if _notes:
