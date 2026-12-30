@@ -16463,40 +16463,50 @@ def _menu_checklists(data, links):
             opts.append(lab)
             meta[lab] = (f, sh, file_label(f.get("name", "")))
     cur = st.session_state.get("cl_sheet")
-    if opts:
-        _curlab = None
-        for _l, (_f, _s, _fm) in meta.items():
-            if "%s|%s" % (_f["path"], _s) == cur:
-                _curlab = _l
-                break
+    # اختيار القايمة بيحصل بأزرار/قائمة جوه الصفحة — مفيش أي لينك بيعمل full reload
+    try:
+        _qc = st.query_params.get("c")
+    except Exception:
+        _qc = None
+    if _qc is not None:
         try:
-            _qc = st.query_params.get("c")
+            _qi = int(str(_qc))
+            if 0 <= _qi < len(opts):
+                _f0, _s0, _fm0 = meta[opts[_qi]]
+                cur = "%s|%s" % (_f0["path"], _s0)
+                st.session_state["cl_sheet"] = cur
+                st.session_state["cl_fam"] = _fm0
         except Exception:
-            _qc = None
-        if _qc is not None:
-            try:
-                _qi = int(str(_qc))
-                if 0 <= _qi < len(opts):
-                    _curlab = opts[_qi]
-            except Exception:
-                pass
-        if not _curlab:
-            _curlab = opts[0]
-        _chip = []
-        for _i, _l in enumerate(opts):
-            _on = " on" if _l == _curlab else ""
-            _chip.append('<a class="cbtn%s" target="_self" href="?c=%d">%s</a>' % (_on, _i, esc(_l)))
-        st.markdown('<div class="chips wrap">%s</div>' % "".join(_chip), unsafe_allow_html=True)
-        _sel = _curlab
-        if _sel and _sel in meta:
-            _f, _s, _fm = meta[_sel]
-            st.session_state["cl_sheet"] = "%s|%s" % (_f["path"], _s)
-            st.session_state["cl_fam"] = _fm
-            st.markdown('<p class="pdesc">%s</p>' % esc(
-                "%s%s" % (_cl_title("", _s) if _fm else _cl_title(_fm, _s),
-                          (" — %s" % _fm) if _fm else "")), unsafe_allow_html=True)
-            _cl_sheet_view(_f, _s)
-            return
+            pass
+        try:
+            st.query_params.pop("c", None)
+        except Exception:
+            pass
+    _by_key = {}
+    for _l, (_f, _s, _fm) in meta.items():
+        _by_key["%s|%s" % (_f["path"], _s)] = _l
+    if cur and cur in _by_key:
+        _sel = _by_key[cur]
+        _f, _s, _fm = meta[_sel]
+        st.session_state["cl_sheet"] = cur
+        st.session_state["cl_fam"] = _fm
+        if st.session_state.get("cl_pick") not in opts:
+            st.session_state["cl_pick"] = _sel
+        elif st.session_state.get("cl_pick") != _sel:
+            st.session_state["cl_pick"] = _sel
+        _pick = st.selectbox("القايمة", opts, key="cl_pick")
+        if _pick and _pick != _sel and _pick in meta:
+            _f2, _s2, _fm2 = meta[_pick]
+            st.session_state["cl_sheet"] = "%s|%s" % (_f2["path"], _s2)
+            st.session_state["cl_fam"] = _fm2
+            st.rerun()
+        st.button("→ رجوع لكل القوايم", key="cl_back", width="stretch",
+                  on_click=lambda: st.session_state.update({"cl_sheet": None, "cl_fam": ""}))
+        st.markdown('<p class="pdesc">%s</p>' % esc(
+            "%s%s" % (_cl_title("", _s) if _fm else _cl_title(_fm, _s),
+                      (" — %s" % _fm) if _fm else "")), unsafe_allow_html=True)
+        _cl_sheet_view(_f, _s)
+        return
     if not opts:
         st.markdown('<div class="info">مفيش check list في الملفات لحد الآن.</div>', unsafe_allow_html=True)
         return
