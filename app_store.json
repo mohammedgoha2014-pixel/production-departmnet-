@@ -14844,5 +14844,17 @@
  "notices_seen": [
   "mat_0103_013095_dry3",
   "tds_0103_012645"
+ ],
+ "new_parts": [
+  {
+   "client": "Lg",
+   "mold_code": "MEG66478401",
+   "part_code": "MGC66478423-1-001",
+   "part_name": "Panel-Control-Bare",
+   "resin_code": "RAA34096601",
+   "mb_code": "No",
+   "added_at": "2026-12-30 17:18",
+   "status": "تجريبي"
+  }
  ]
 }
