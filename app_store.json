@@ -14855,6 +14855,16 @@
    "mb_code": "No",
    "added_at": "2026-12-30 17:18",
    "status": "تجريبي"
+  },
+  {
+   "client": "Lg",
+   "mold_code": "5x-24300",
+   "part_code": "MGC66478423-1-001",
+   "part_name": "Panel-Control-Bare",
+   "resin_code": "RAA34096601",
+   "mb_code": "No",
+   "added_at": "2026-12-30 17:20",
+   "status": "تجريبي"
   }
  ]
 }
