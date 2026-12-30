@@ -13670,9 +13670,24 @@ def act_panel(kind, key, rec=None, where=""):
         st.markdown('<div class="sec">تعديل — %s</div>' % esc(label), unsafe_allow_html=True)
         if kind == "machine":
             _machine_edit_form(k, key, rec)
+        elif kind == "sop":
+            render_sop_edit(rec)
+        elif kind in ("part", "resin", "mix"):
+            _mk = {"part": "parts", "resin": "resins", "mix": "mixes"}[kind]
+            _mf = {"parts": "part_code", "resins": "resin_code", "mixes": "mix_code"}[_mk]
+            st.markdown('<div class="info">العنصر ده بيتعدل من شاشة «تعديلات الأب» (طبقة فوق الاكسل).</div>',
+                        unsafe_allow_html=True)
+            if st.button("افتح شاشة التعديل من الاب", key="ap_ed_%s" % k, width="stretch"):
+                st.session_state["ed_kind"] = _mk
+                st.session_state["ed_rid"] = str(rec.get(_mf) or key)
+                st.session_state.pop(ACT_KEY, None)
+                st.session_state.pop("rec", None)
+                st.session_state.pop("m_path", None)
+                st.session_state["page"] = ""
+                st.session_state["sec"] = "تعديلات"
+                st.rerun()
         elif kind not in ("setup", "mold", "moldspecs"):
-            st.markdown('<div class="info">العنصر ده بياناته جاية من شيت الإكسل، ومفيش شاشة تعديل ليه في التطبيق — '
-                        'عدّله في الشيت نفسه والتطبيق هيقراه أول ما ترفعه.</div>', unsafe_allow_html=True)
+            st.markdown('<div class="info">مفيش شاشة تعديل للعنصر ده.</div>', unsafe_allow_html=True)
         elif not (edit_code_set() or editor_mode()):
             st.markdown('<div class="warnbox">كود التعديل مش متظبط عند المسؤول '
                         '(<b dir="ltr">EDIT_CODE</b> في إعدادات التطبيق).</div>', unsafe_allow_html=True)
@@ -20894,8 +20909,12 @@ def edit_key(kind, rid, field):
     return "%s|%s|%s" % (kind, rid, field)
 
 
-def sop_step_key(sheet, n):
-    return "sops|%s|%d|text" % (sheet, n)
+SOP_EDIT_FIELDS = [("text", "نص الخطوة"), ("tool", "الأداة"), ("time", "الوقت"),
+                   ("time_unit", "وحدة الوقت"), ("notes", "ملاحظات")]
+
+
+def sop_step_key(sheet, n, field="text"):
+    return "sops|%s|%d|%s" % (sheet, n, field)
 
 
 def edits_read(store=None):
@@ -20938,11 +20957,14 @@ def apply_edits(data, store=None):
         steps = []
         for i, st0 in enumerate(s.get("steps") or []):
             st = dict(st0)
-            e = ed.get(sop_step_key(sheet, i + 1))
-            if e:
-                st["_edit"] = {"by": e.get("by"), "at": e.get("at"),
-                               "changed_in_excel": str(st.get("text")) != str(e.get("base"))}
-                st["text"] = e.get("v")
+            for _f, _l in SOP_EDIT_FIELDS:
+                e = ed.get(sop_step_key(sheet, i + 1, _f))
+                if not e:
+                    continue
+                st["_edit"] = st.get("_edit") or {}
+                st["_edit"][_f] = {"base": e.get("base"), "by": e.get("by"), "at": e.get("at"),
+                                   "changed_in_excel": str(st.get(_f)) != str(e.get("base"))}
+                st[_f] = e.get("v")
             steps.append(st)
         s["steps"] = steps
         sops.append(s)
@@ -20996,14 +21018,57 @@ def edits_xlsx(data):
         for r in (data.get(kind) or []):
             ws.append([_cell(r.get(idf))] + [_cell(r.get(f)) for f in fields])
     ws = wb.create_sheet("خطوات SOP")
-    ws.append(["الشيت", "رقم الخطوة", "النص"])
+    ws.append(["الشيت", "رقم الخطوة"] + [l for _f, l in SOP_EDIT_FIELDS])
     for s in (data.get("sops") or []):
         for i, st in enumerate(s.get("steps") or []):
-            ws.append([s.get("sheet"), i + 1, st.get("text")])
+            ws.append([s.get("sheet"), i + 1] + [st.get(f) for f, _l in SOP_EDIT_FIELDS])
     from io import BytesIO
     bio = BytesIO()
     wb.save(bio)
     return bio.getvalue()
+
+
+def render_sop_edit(rec):
+    """تعديل شيت (صيانة/تعليمات) من الاب — كل خطوة بخاناتها، والمفتاح اسم الشيت + رقم الخطوة."""
+    _role = current_role()
+    _can = _role in ("admin", "editor")
+    _sheet = str(rec.get("sheet") or "")
+    st.caption("التعديل بيتحفظ في app_edits.json بمفتاح (اسم الشيت + رقم الخطوة). "
+               "ملف الإكسل ما بيتلمسش.")
+    _steps = rec.get("steps") or []
+    if not _steps:
+        st.markdown('<div class="info">الشيت ده مفيش فيه خطوات.</div>', unsafe_allow_html=True)
+        return
+    if not _can:
+        st.markdown('<div class="info">انت قارئ — بتشوف نص الخطوات بس. ادخل «كمعدل» أو «كمسؤول» '
+                    'من عنصر الدخول في الشريط عشان تعدل.</div>', unsafe_allow_html=True)
+    _chg = {}
+    _slug = _nrm(_sheet)[:12].replace(" ", "_") or "s"
+    for _i, _st in enumerate(_steps):
+        _e = _st.get("_edit") or {}
+        _mark = " — معدلة من الاب" if _e else ""
+        with st.expander("خطوة %d%s" % (_i + 1, _mark), expanded=(_i == 0 and bool(_e))):
+            for _f, _lab in SOP_EDIT_FIELDS:
+                _cur = str(_st.get(_f) or "")
+                _fm = _e.get(_f) or {}
+                if _fm:
+                    st.caption("%s — معدلة (%s · %s)%s" % (_lab, _fm.get("by"), _fm.get("at"),
+                               " · الاكسل بقى %s" % _fm.get("excel") if _fm.get("changed_in_excel") else ""))
+                _v = st.text_area(_lab, value=_cur, key="se_%s_%d_%s" % (_slug, _i, _f),
+                                  height=90 if _f == "text" else 60, disabled=not _can)
+                if _can and _v != _cur:
+                    _base = _fm.get("base") if _fm else _cur
+                    _chg[sop_step_key(_sheet, _i + 1, _f)] = (_base, _v)
+    if _can and st.button("احفظ تعديلات الشيت", key="se_save", width="stretch", type="primary"):
+        if not _chg:
+            st.info("مفيش حاجة اتغيرت.")
+        else:
+            _ok, _err = edits_save(get_store(), _chg, _role)
+            if _ok:
+                st.success("اتحفظ %d تعديل." % len(_chg))
+                st.rerun()
+            else:
+                st.error(_err)
 
 
 def render_edits_page(data, links, store):
