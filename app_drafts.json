@@ -784,6 +784,51 @@
     "nm_machine": "34"
    },
    "draft": true
+  },
+  {
+   "id": "da6e8f101",
+   "kind": "mold",
+   "step": "الخامة",
+   "title": "اسطمبة MEG66478401",
+   "updated": "2026-12-30 17:24",
+   "rev": 1,
+   "data": {
+    "nm_mat_type": "RAA34096601",
+    "nm_spec_نوع_السخان": "",
+    "nm_spec_حساس": "",
+    "nm_spec_عرض_cm_": "",
+    "nm_spec_الثلاجات": "",
+    "nm_spec_نوع_البلوف": "",
+    "nm_code": "MEG66478401",
+    "nm_spec_قطر_الفلانشة_cm_": "",
+    "nm_spec_قطر_نبل_الزيت": "",
+    "nm_spec_نصف_قطر_Nozzle_mm_": "",
+    "nm_client": "Lg",
+    "nm_mat_mb": "No",
+    "nm_mat_dt": "70",
+    "nm_product": "MGC66478423-1-001",
+    "nm_machine": "",
+    "nm_spec_طواريد": "",
+    "nm_product_desc": "",
+    "nm_mat_desc": "ABS",
+    "nm_mat_mbp": "No",
+    "nm_mat_dh": "2",
+    "nm_mat_supplier": "Lg",
+    "nm_mat_code": "RAA34096601",
+    "nm_spec_وصلات_داخلة": "",
+    "nm_spec_وصلات_خارجة": "",
+    "nm_spec_سخانات": "",
+    "nm_mat_scrap": "No",
+    "nm_spec_plugs": "",
+    "nm_spec_بلوف": "",
+    "nm_spec_طول_الخرطوم_m_": "",
+    "nm_spec_ارتفاع_cm_": "",
+    "nm_spec_قطر_خارجة": "",
+    "nm_notes": "",
+    "nm_spec_طول_cm_": "",
+    "nm_spec_قطر_داخلة": ""
+   },
+   "draft": true
   }
  ]
 }
