@@ -6452,13 +6452,13 @@ def sheet_edit_block(data, links, s, sid):
     """تعديل الإعداد بالكامل بعد كود التعديل: أي قيمة بارامتر، وأي صورة (مسح / تحريك / إضافة)."""
     st.markdown('<div class="sec">تعديل — %s</div>' % esc(sid), unsafe_allow_html=True)
     if not st.session_state.get("edit_ok_" + sid):
-        if not edit_code_set():
+        if not (edit_code_set() or editor_mode()):
             st.markdown('<div class="warnbox">كود التعديل مش متظبط في إعدادات التطبيق '
                         '(<span dir="ltr">EDIT_CODE</span> في Secrets). لحد ما يتضاف، التعديل مقفول '
                         'والإعداد زي ما هو.</div>', unsafe_allow_html=True)
             return
         st.caption("التعديل محتاج كود تعديل الإعداد. الكود مش بيتعرض ولا بيتسجل كنص.")
-        _c = st.text_input("كود التعديل", type="password", key="ed_code_" + sid)
+        _c = "" if editor_mode() else st.text_input("كود التعديل", type="password", key="ed_code_" + sid)
         if st.button("افتح التعديل", key="ed_open_" + sid, width="stretch"):
             if edit_code_ok(_c):
                 st.session_state["edit_ok_" + sid] = True
@@ -13673,11 +13673,11 @@ def act_panel(kind, key, rec=None, where=""):
         elif kind not in ("setup", "mold", "moldspecs"):
             st.markdown('<div class="info">العنصر ده بياناته جاية من شيت الإكسل، ومفيش شاشة تعديل ليه في التطبيق — '
                         'عدّله في الشيت نفسه والتطبيق هيقراه أول ما ترفعه.</div>', unsafe_allow_html=True)
-        elif not edit_code_set():
+        elif not (edit_code_set() or editor_mode()):
             st.markdown('<div class="warnbox">كود التعديل مش متظبط عند المسؤول '
                         '(<b dir="ltr">EDIT_CODE</b> في إعدادات التطبيق).</div>', unsafe_allow_html=True)
         else:
-            code = st.text_input("كود التعديل", type="password", key="ap_ec_" + k)
+            code = "" if editor_mode() else st.text_input("كود التعديل", type="password", key="ap_ec_" + k)
             if st.button("افتح التعديل", key="ap_eg_" + k, width="stretch"):
                 if not edit_code_ok(code):
                     st.error("كود التعديل مش صح — مفيش حاجة اتغيرت.")
@@ -14348,7 +14348,7 @@ def machine_edits_xlsx(store):
 def _machine_edit_form(k, key, rec):
     """شاشة تعديل ماكينة: نفس كود التعديل القديم، والصف بينتقل لو رقم الماكينة اتغير."""
     rec = rec or {}
-    if not edit_code_set():
+    if not (edit_code_set() or editor_mode()):
         st.markdown('<div class="warnbox">كود التعديل مش متظبط عند المسؤول '
                     '(<b dir="ltr">EDIT_CODE</b> في إعدادات التطبيق).</div>', unsafe_allow_html=True)
         return
@@ -14356,7 +14356,7 @@ def _machine_edit_form(k, key, rec):
                "الصف بينتقل بكل بياناته والترتيب بيتظبط لوحده.")
     vals = {}
     with st.form("mef_" + k, clear_on_submit=False):
-        code = st.text_input("كود التعديل", type="password", key="ap_mec_" + k)
+        code = "" if editor_mode() else st.text_input("كود التعديل", type="password", key="ap_mec_" + k)
         for f, lab in MACHINE_EDIT_FIELDS:
             vals[f] = st.text_input(lab, value=txt(rec.get(f, "")), key="ap_mef_%s_%s" % (k, f))
         _go = st.form_submit_button("احفظ التعديل", width="stretch", type="primary")
@@ -16399,7 +16399,7 @@ def _cl_sheet_view(f, sheet):
             st.session_state["cl_ask_%s" % _nrm(key)[:10]] = True
             st.rerun()
         if st.session_state.get("cl_ask_%s" % _nrm(key)[:10]):
-            _code = st.text_input("كود التعديل", type="password", key="cl_code_%s" % _nrm(key)[:10])
+            _code = "" if editor_mode() else st.text_input("كود التعديل", type="password", key="cl_code_%s" % _nrm(key)[:10])
             if st.button("افتح التعديل", key="cl_go_%s" % _nrm(key)[:10], width="stretch"):
                 if not edit_code_ok(_code):
                     st.error("كود التعديل مش صح — القايمة زي ما هي.")
@@ -20834,18 +20834,40 @@ def migrate_block(store):
 # ملفات الاكسل الأصلية ما بتتلمسش خالص — القراءة بس، والتعديل طبقة فوقها.
 EDITS_NAME = "app_edits.json"
 EDIT_FIELDS = {
-    "machines": ("machine_no", "رقم الماكينة", [("model", "الموديل"), ("place", "المكان"),
-                 ("clamp_ton", "قوة القفل"), ("power_kw", "القدرة"), ("status", "الحالة"),
-                 ("year", "سنة الصنع"), ("serial", "السيريال")]),
-    "molds": ("mold_code", "كود الاسطمبة", [("client", "العميل"), ("heaters", "عدد السخانات"),
-              ("valves", "عدد الفلفات"), ("sensor", "السنسور"), ("nozzle_r", "نوزل R")]),
-    "resins": ("resin_code", "كود الخامة", [("resin_type", "النوع"), ("dry_hours", "ساعات التجفيف"),
-               ("dry_temp", "حرارة التجفيف"), ("scrap_pct", "نسبة الهوالك")]),
-    "parts": ("part_code", "كود المنتج", [("part_name", "اسم الجزء"), ("client", "العميل"),
-              ("mold_code", "كود الاسطمبة"), ("resin_code", "كود الخامة")]),
+    "machines": ("machine_no", "رقم الماكينة", [
+        ("model", "الموديل"), ("place", "المكان"), ("clamp_ton", "قوة القفل (طن)"),
+        ("power_kw", "القدرة (kW)"), ("year", "سنة الصنع"), ("serial", "السيريال"),
+        ("tiebar_h", "المسافة بين الأعمدة (أفقي)"), ("tiebar_v", "المسافة بين الأعمدة (رأسي)"),
+        ("max_opening", "أقصى فتحة"), ("min_mold_thick", "أقل سماكة اسطمبة"),
+        ("max_mold_thick", "أكبر سماكة اسطمبة"), ("cooling_conn", "وصلات التبريد"),
+        ("screw_dia", "قطر السكريو"), ("shot_weight", "وزن الحقن"),
+        ("dryers", "عدد المجففات"), ("hopper", "سعة الهوبر"), ("status", "الحالة"),
+        ("robot_type", "نوع الروبوت"), ("robot_year", "سنة الروبوت"), ("robot_no", "رقم الروبوت")]),
+    "molds": ("mold_code", "كود الاسطمبة", [
+        ("client", "العميل"), ("length_cm", "الطول (سم)"), ("width_cm", "العرض (سم)"),
+        ("height_cm", "الارتفاع (سم)"), ("plugs", "عدد الفيش"), ("heaters", "عدد السخانات"),
+        ("heater_type", "نوع السخان"), ("valves", "عدد الفلفات"), ("valve_type", "نوع الفلف"),
+        ("in_conn", "مدخل التبريد"), ("in_dia", "قطر الدخول"), ("out_conn", "مخرج التبريد"),
+        ("out_dia", "قطر الخروج"), ("chillers", "الكولرز"), ("ejector_pins", "بنز الطرد"),
+        ("oil_needle", "إبرة الزيت"), ("hose_len", "طول الخرطوم"), ("flange_dia", "قطر الفلانشة"),
+        ("sensor", "السنسور"), ("nozzle_r", "نوزل R"), ("aliases", "أسماء بديلة"),
+        ("notes", "ملاحظات")]),
+    "resins": ("resin_code", "كود الخامة", [
+        ("resin_type", "النوع"), ("dry_hours", "ساعات التجفيف"), ("dry_temp", "حرارة التجفيف"),
+        ("scrap_pct", "نسبة الهوالك"), ("mixing", "الخلط"), ("mb_code", "كود الماستر"),
+        ("mb_color", "لون الماستر"), ("mb_pct", "نسبة الماستر"), ("mix_code", "كود الخلطة")]),
+    "parts": ("part_code", "كود المنتج", [
+        ("part_name", "اسم الجزء"), ("client", "العميل"), ("mold_code", "كود الاسطمبة"),
+        ("resin_code", "كود الخامة"), ("mold_exists", "الاسطمبة موجودة"),
+        ("resin_exists", "الخامة موجودة"), ("resin_type", "نوع الخامة")]),
+    "mixes": ("mix_code", "كود الخلطة", [
+        ("resin_code", "كود الخامة"), ("resin_type", "النوع"), ("mixing", "الخلط"),
+        ("mb_code", "كود الماستر"), ("mb_color", "لون الماستر"), ("mb_pct", "نسبة الماستر"),
+        ("scrap_pct", "نسبة الهوالك"), ("dry_hours", "ساعات التجفيف"),
+        ("dry_temp", "حرارة التجفيف")]),
 }
 EDIT_KIND_LABEL = {"machines": "الماكينات", "molds": "الاسطمبات", "resins": "الخامات",
-                   "parts": "الأجزاء", "sops": "خطوات SOP"}
+                   "parts": "الأجزاء", "mixes": "الخلطات", "sops": "خطوات SOP"}
 
 
 def edits_store(store=None):
@@ -20951,13 +20973,18 @@ def edits_xlsx(data):
     wb = openpyxl.Workbook()
     wb.remove(wb.active)
     _m = [("machines", "الماكينات", "machine_no"), ("molds", "الاسطمبات", "mold_code"),
-          ("resins", "الخامات", "resin_code"), ("parts", "الأجزاء", "part_code")]
+          ("resins", "الخامات", "resin_code"), ("parts", "الأجزاء", "part_code"),
+          ("mixes", "الخلطات", "mix_code")]
     for kind, title, idf in _m:
         ws = wb.create_sheet(title)
         fields = [f for f, _l in EDIT_FIELDS[kind][2]]
         ws.append([EDIT_FIELDS[kind][1]] + [l for _f, l in EDIT_FIELDS[kind][2]])
+        def _cell(v):
+            if isinstance(v, (list, tuple, dict)):
+                return json.dumps(v, ensure_ascii=False)
+            return v
         for r in (data.get(kind) or []):
-            ws.append([r.get(idf)] + [r.get(f) for f in fields])
+            ws.append([_cell(r.get(idf))] + [_cell(r.get(f)) for f in fields])
     ws = wb.create_sheet("خطوات SOP")
     ws.append(["الشيت", "رقم الخطوة", "النص"])
     for s in (data.get("sops") or []):
