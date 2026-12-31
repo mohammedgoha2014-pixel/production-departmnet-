@@ -5371,6 +5371,10 @@ def render_mold(data, links, m):
 
     st.markdown('<div class="sec">مواصفات الاسطمبة</div>', unsafe_allow_html=True)
     kv_table(m.get("_pairs", []))
+    _mnt = str(m.get("notes") or "").strip()
+    if _mnt and not any(str(_v).strip() == _mnt for _k, _v in (m.get("_pairs") or [])):
+        st.markdown('<div class="sec">ملاحظات</div>', unsafe_allow_html=True)
+        st.markdown('<div class="info">%s</div>' % esc(_mnt), unsafe_allow_html=True)
 
     mk = code_key(code)
     parts = links["parts_by_mold"].get(mk, [])
@@ -16187,7 +16191,8 @@ def _cl_items(f, sheet):
             if len(vals) == 1:
                 sec.append(vals[0])
         section = " — ".join(dict.fromkeys(sec))[:90]
-        rows = [r for r in body if any(r[c] for c in blk)]
+        rows_idx = [(hdr + 2 + _j, r) for _j, r in enumerate(body) if any(r[c] for c in blk)]
+        rows = [r for _n, r in rows_idx]
         if not rows:
             continue
 
@@ -16203,6 +16208,7 @@ def _cl_items(f, sheet):
         if _score(ic)[1] == 0:
             continue
         keep = []
+        stcol = None
         for k, c in enumerate(blk):
             if k == ic:
                 continue
@@ -16213,12 +16219,14 @@ def _cl_items(f, sheet):
             boxed = sum(1 for v in vals
                         if _CL_BOX in v or norm(v) in ("نعم", "لا", "مطابق", "غيرمطابق"))
             if any(x in h for x in _CL_DROPH) or boxed >= max(1, int(len(vals) * 0.6)):
+                if stcol is None and heads[k]:
+                    stcol = (k, c)
                 continue
             if any(x in h for x in _CL_READH):
                 continue
             keep.append((k, c))
         _heads_n = [norm(h) for h in heads if h]
-        for r in rows:
+        for _rn, r in rows_idx:
             t = r[blk[ic]]
             if not t or _cl_noise(t):
                 continue
@@ -16235,7 +16243,10 @@ def _cl_items(f, sheet):
                 if norm(v) == norm(lb):
                     continue
                 ex.append((lb, v))
-            out.append({"text": _cl_strip_no(t), "extra": ex, "section": section})
+            out.append({"text": _cl_strip_no(t), "extra": ex, "section": section, "row": _rn,
+                        "cols": [[c, heads[k], r[c]] for k, c in keep],
+                        "status": ({"head": heads[stcol[0]], "col": stcol[1], "v": r[stcol[1]]}
+                                   if stcol else None)})
     return out
 
 
@@ -16292,7 +16303,9 @@ def cl_items_merged(f, sheet, items):
         if str(i) in dele:
             continue
         out.append({"tok": "s%d" % i, "text": texts.get(str(i), it["text"]),
-                    "extra": it.get("extra") or [], "section": it.get("section") or ""})
+                    "extra": it.get("extra") or [], "section": it.get("section") or "",
+                    "row": it.get("row"), "cols": it.get("cols") or [],
+                    "status": it.get("status")})
     for a in (ov.get("added") or []):
         if not (a.get("text") or "").strip():
             continue
@@ -16314,16 +16327,18 @@ def _cl_move(key, toks, i, step):
     return cl_save(key, {"order": toks})
 
 
-def _cl_edit_panel(f, sheet, items):
-    """لوحة التعديل بعد الباسورد: تعديل النص، ترتيب، مسح، إضافة — والحفظ في الريبو."""
+def _cl_edit_panel(f, sheet, items, with_text=True):
+    """لوحة التعديل بعد الباسورد: تعديل النص، ترتيب، مسح، إضافة — والحفظ في الريبو.
+    with_text=False لما يكون محرر الخانات الجديد (طبقة app_edits) شغال، عشان مايبقاش فيه
+    مكانين لكتابة نفس النص."""
     key = cl_key(f, sheet)
     kk = _nrm(key)[:10]
     merged = cl_items_merged(f, sheet, items)
     st.caption("التعديل شغال — أي تغيير بيتحفظ في الريبو (%s) وبيظهر لكل الفنيين بعد الـredeploy." % CL_STORE_PATH)
-    for i, it in enumerate(merged):
+    for i, it in (enumerate(merged) if with_text else []):
         st.text_input("بند %d" % (i + 1), value=it["text"], key="cle_%s_%d" % (kk, i),
                       label_visibility="collapsed")
-    if st.button("حفظ نصوص البنود", key="cl_save_texts_%s" % kk, width="stretch"):
+    if with_text and st.button("حفظ نصوص البنود", key="cl_save_texts_%s" % kk, width="stretch"):
         ov = cl_over(key)
         _texts = dict(ov.get("texts") or {})
         _ad = list(ov.get("added") or [])
@@ -16399,16 +16414,19 @@ def _cl_sheet_view(f, sheet):
         return
     key = cl_key(f, sheet)
     _ek = CL_EDIT_KEY + "_" + _nrm(key)[:20]
-    merged = cl_items_merged(f, sheet, items)
-    _msg = st.session_state.pop("cl_msg", None)
+    merged = cl_apply_cell_edits(f["name"], sheet, cl_items_merged(f, sheet, items))
+    _can = current_role() in ("admin", "editor")
+    _msg = st.session_state.pop("cl_msg", None) or _flash_take()
     if _msg:
         st.success(_msg)
-    if not ro_on():
+    if not ro_on() and _can:
         if st.session_state.get(_ek):
             if st.button("→ قفل التعديل", key="cl_lock_%s" % _nrm(key)[:10], width="stretch"):
                 st.session_state[_ek] = False
                 st.rerun()
-            _cl_edit_panel(f, sheet, items)
+            render_cl_edit(f, sheet, merged)
+            st.markdown('<div class="sec">ترتيب وإضافة ومسح</div>', unsafe_allow_html=True)
+            _cl_edit_panel(f, sheet, items, with_text=False)
             return
         if st.button("تعديل البنود", key="cl_edit_%s" % _nrm(key)[:10], width="stretch"):
             st.session_state["cl_ask_%s" % _nrm(key)[:10]] = True
@@ -20892,7 +20910,9 @@ EDIT_FIELDS = {
         ("dry_temp", "حرارة التجفيف")]),
 }
 EDIT_KIND_LABEL = {"machines": "الماكينات", "molds": "الاسطمبات", "resins": "الخامات",
-                   "parts": "الأجزاء", "mixes": "الخلطات", "sops": "خطوات SOP"}
+                   "parts": "الأجزاء", "mixes": "الخلطات", "sops": "خطوات SOP",
+                   "setups": "إعدادات التشغيل", "clients": "العملاء",
+                   "rows": "إضافة/حذف صفوف"}
 
 
 def edits_store(store=None):
@@ -20913,8 +20933,35 @@ SOP_EDIT_FIELDS = [("text", "نص الخطوة"), ("tool", "الأداة"), ("ti
                    ("time_unit", "وحدة الوقت"), ("notes", "ملاحظات")]
 
 
+def _row_hash(t):
+    """بصمة نص ثابتة: مفتاح التعديل يفضل مربوط بالبند نفسه مهما اتزحزحت صفوف الشيت."""
+    return hashlib.sha1(norm(t).encode("utf-8")).hexdigest()[:10]
+
+
 def sop_step_key(sheet, n, field="text"):
     return "sops|%s|%d|%s" % (sheet, n, field)
+
+
+def sop_step_key_h(sheet, text, field="text", occ=1):
+    """المفتاح الجديد: اسم الشيت + بصمة نص الخطوة + رقم تكرارها (مش رقم الخطوة).
+    رقم التكرار بيمنع تصادم الخطوات اللي بنفس النص (زي SOP LUBRICATION)."""
+    return "sops|%s|h%s-%d|%s" % (sheet, _row_hash(text), int(occ or 1), field)
+
+
+def sop_step_key_old(sheet, text, field="text"):
+    """صيغة r19 الأصلية (بالبصمة من غير رقم التكرار) — للقراءة بس، توافق مع تعديلات قديمة."""
+    return "sops|%s|h%s|%s" % (sheet, _row_hash(text), field)
+
+
+def _sop_step_base(x):
+    """نص الخطوة الأصلي (قبل أي تعديل) — منه بتتحسب البصمة."""
+    return str(((x.get("_edit") or {}).get("text") or {}).get("base") or x.get("text") or "")
+
+
+def sop_occ(steps, idx):
+    """رقم تكرار نص الخطوة جوه الشيت (1 لأول واحدة بنفس النص)."""
+    _t = norm(_sop_step_base(steps[idx]))
+    return sum(1 for x in steps[:idx] if norm(_sop_step_base(x)) == _t) + 1
 
 
 def edits_read(store=None):
@@ -20947,6 +20994,29 @@ def apply_edits(data, store=None):
                 r["_edits"][f] = {"base": e.get("base"), "by": e.get("by"), "at": e.get("at"),
                                   "excel": r.get(f), "changed_in_excel": str(r.get(f)) != str(e.get("base"))}
                 r[f] = e.get("v")
+            if r.get("_edits") and isinstance(r.get("_pairs"), list):
+                _lab = {norm(l): f for f, l in fields}
+                _prs = [[pr[0], pr[1]] if isinstance(pr, (list, tuple)) and len(pr) == 2 else pr
+                        for pr in r["_pairs"]]
+                _used = set()
+                for _f2, _m2 in r["_edits"].items():
+                    _hit = [i for i, pr in enumerate(_prs)
+                            if isinstance(pr, list) and _lab.get(norm(pr[0])) == _f2]
+                    if _hit:
+                        for i in _hit:
+                            _prs[i][1] = r.get(_f2)
+                            _used.add(i)
+                        continue
+                    # عنوان العمود في الشيت مش زي اسم الحقل (مثال: «النوع» وفيه الموديل)
+                    _b2 = str(_m2.get("base") or "")
+                    if not _b2:
+                        continue
+                    _cand = [i for i, pr in enumerate(_prs)
+                             if isinstance(pr, list) and i not in _used and str(pr[1]) == _b2]
+                    if len(_cand) == 1:
+                        _prs[_cand[0]][1] = r.get(_f2)
+                        _used.add(_cand[0])
+                r["_pairs"] = [tuple(pr) if isinstance(pr, list) else pr for pr in _prs]
             recs.append(r)
         if kind in out or recs:
             out[kind] = recs
@@ -20955,10 +21025,19 @@ def apply_edits(data, store=None):
         s = dict(s0)
         sheet = str(s.get("sheet") or "")
         steps = []
+        _seen = {}
         for i, st0 in enumerate(s.get("steps") or []):
+            _k2 = norm(st0.get("text") if isinstance(st0, dict) else "")
             st = dict(st0)
+            _seen[_k2] = _seen.get(_k2, 0) + 1
             for _f, _l in SOP_EDIT_FIELDS:
-                e = ed.get(sop_step_key(sheet, i + 1, _f))
+                e = ed.get(sop_step_key_h(sheet, st.get("text"), _f, _seen[_k2]))
+                if not e and _seen[_k2] == 1:
+                    # مفتاح r19 (بالبصمة من غير رقم تكرار) ملتبس لو النص مكرر،
+                    # فبيتطبق على أول خطوة بنفس النص بس — مش على كل التكرارات
+                    e = ed.get(sop_step_key_old(sheet, st.get("text"), _f))
+                if not e:
+                    e = ed.get(sop_step_key(sheet, i + 1, _f))
                 if not e:
                     continue
                 st["_edit"] = st.get("_edit") or {}
@@ -20984,6 +21063,7 @@ def edits_save(store, changes, role):
     def _m(doc):
         if not isinstance(doc, dict):
             doc = {}
+        _before = json.dumps(doc, sort_keys=True, ensure_ascii=False)
         ed = doc.get("edits")
         if not isinstance(ed, dict):
             ed = {}
@@ -20993,6 +21073,8 @@ def edits_save(store, changes, role):
             else:
                 ed[k] = {"v": new, "base": base, "by": _who, "at": _at}
         doc["edits"] = ed
+        if json.dumps(doc, sort_keys=True, ensure_ascii=False) == _before:
+            return doc                   # مفيش تغيير حقيقي: ولا كوميت ولا updated_at
         doc["updated_at"] = _at
         return doc
 
@@ -21022,6 +21104,62 @@ def edits_xlsx(data):
     for s in (data.get("sops") or []):
         for i, st in enumerate(s.get("steps") or []):
             ws.append([s.get("sheet"), i + 1] + [st.get(f) for f, _l in SOP_EDIT_FIELDS])
+    _ed = edits_read()
+    _cl = {k: v for k, v in (_ed or {}).items() if str(k).startswith("cl|")}
+    if _cl:
+        ws = wb.create_sheet("بنود القوايم")
+        ws.append(["الملف", "الشيت", "رقم الصف", "العمود", "القيمة الجديدة", "القيمة في الاكسل",
+                   "مين عدل", "إمتى"])
+        for k in sorted(_cl):
+            p = str(k).split("|")
+            if len(p) != 5:
+                continue
+            v = _cl[k] or {}
+            ws.append([p[1], p[2], p[3], cl_col_label(p[4]), v.get("v"), v.get("base"),
+                       v.get("by"), v.get("at")])
+    _lay = layers_read()
+    if _lay:
+        _su = _lay.get("setups") or {}
+        if _su:
+            ws = wb.create_sheet("إعدادات التشغيل")
+            ws.append(["setup_id", "الخانة", "القيمة الجديدة", "القيمة القديمة", "مين عدل", "إمتى"])
+            _fl = dict(SETUP_EDIT_FIELDS)
+            for sid in sorted(_su):
+                e = _su.get(sid) or {}
+                for f, v in (e.get("fields") or {}).items():
+                    if isinstance(v, dict):
+                        ws.append([sid, _fl.get(f, f), v.get("v"), v.get("base"), v.get("by"), v.get("at")])
+                for pk, v in (e.get("params") or {}).items():
+                    if isinstance(v, dict):
+                        ws.append([sid, "بارامتر: %s" % pk, v.get("v"), v.get("base"),
+                                   v.get("by"), v.get("at")])
+        _cl = _lay.get("clients") or {}
+        if _cl:
+            ws = wb.create_sheet("تغييرات العملاء")
+            ws.append(["الاسم القديم", "الاسم الجديد", "مين عدل", "إمتى"])
+            for k in sorted(_cl):
+                v = _cl.get(k) or {}
+                ws.append([k, v.get("to") or v.get("v"), v.get("by"), v.get("at")])
+        _dl = _lay.get("deleted") or {}
+        _ad = _lay.get("added") or {}
+        if _dl or _ad:
+            ws = wb.create_sheet("صفوف محذوفة ومضافة")
+            ws.append(["القسم", "الحالة", "الكود / الصف", "مين", "إمتى"])
+            for kind, rows_ in _dl.items():
+                for k, v in (rows_ or {}).items():
+                    ws.append([kind, "محذوف", k, (v or {}).get("by"), (v or {}).get("at")])
+            for kind, lst in _ad.items():
+                for it in (lst or []):
+                    rec = (it or {}).get("rec") or {}
+                    ws.append([kind, "مضاف", json.dumps(rec, ensure_ascii=False)[:300],
+                               (it or {}).get("by"), (it or {}).get("at")])
+        _h = _lay.get("history") or []
+        if _h:
+            ws = wb.create_sheet("سجل التعديلات")
+            ws.append(["إمتى", "مين", "العملية", "المفتاح", "قديم", "جديد"])
+            for x in _h[-300:]:
+                ws.append([x.get("at"), x.get("by"), x.get("what"), x.get("key"),
+                           x.get("old"), x.get("new")])
     from io import BytesIO
     bio = BytesIO()
     wb.save(bio)
@@ -21032,9 +21170,12 @@ def render_sop_edit(rec):
     """تعديل شيت (صيانة/تعليمات) من الاب — كل خطوة بخاناتها، والمفتاح اسم الشيت + رقم الخطوة."""
     _role = current_role()
     _can = _role in ("admin", "editor")
+    _fm = _flash_take()
+    if _fm:
+        st.success(_fm)
     _sheet = str(rec.get("sheet") or "")
-    st.caption("التعديل بيتحفظ في app_edits.json بمفتاح (اسم الشيت + رقم الخطوة). "
-               "ملف الإكسل ما بيتلمسش.")
+    st.caption("التعديل بيتحفظ في app_edits.json بمفتاح (اسم الشيت + بصمة نص الخطوة)، "
+               "فلو اتزحزحت صفوف الشيت التعديل بيفضل على خطوته. ملف الإكسل ما بيتلمسش.")
     _steps = rec.get("steps") or []
     if not _steps:
         st.markdown('<div class="info">الشيت ده مفيش فيه خطوات.</div>', unsafe_allow_html=True)
@@ -21046,6 +21187,8 @@ def render_sop_edit(rec):
     _slug = _nrm(_sheet)[:12].replace(" ", "_") or "s"
     for _i, _st in enumerate(_steps):
         _e = _st.get("_edit") or {}
+        _tb = ((_e.get("text") or {}).get("base")) or _st.get("text")
+        _occ = sop_occ(_steps, _i)
         _mark = " — معدلة من الاب" if _e else ""
         with st.expander("خطوة %d%s" % (_i + 1, _mark), expanded=(_i == 0 and bool(_e))):
             for _f, _lab in SOP_EDIT_FIELDS:
@@ -21058,17 +21201,731 @@ def render_sop_edit(rec):
                                   height=90 if _f == "text" else 60, disabled=not _can)
                 if _can and _v != _cur:
                     _base = _fm.get("base") if _fm else _cur
-                    _chg[sop_step_key(_sheet, _i + 1, _f)] = (_base, _v)
+                    _chg[sop_step_key_h(_sheet, _tb, _f, _occ)] = (_base, _v)
     if _can and st.button("احفظ تعديلات الشيت", key="se_save", width="stretch", type="primary"):
         if not _chg:
             st.info("مفيش حاجة اتغيرت.")
         else:
             _ok, _err = edits_save(get_store(), _chg, _role)
             if _ok:
-                st.success("اتحفظ %d تعديل." % len(_chg))
+                _flash_set("اتحفظ %d تعديل." % len(_chg))
                 st.rerun()
             else:
                 st.error(_err)
+
+
+def cl_col_key(idx):
+    return "c%d" % idx
+
+
+def cl_cell_key(fname, sheet, row, col):
+    """المفتاح القديم (رقم الصف) — بيفضل مقروء للتوافق مع أي تعديل قديم."""
+    return "cl|%s|%s|%s|%s" % (file_label(fname), sheet, row, col)
+
+
+def cl_cell_key_h(fname, sheet, text, col):
+    """المفتاح الجديد: الملف + الشيت + بصمة نص البند + اسم الخانة (ثابت مهما اتزحزحت الصفوف)."""
+    return "cl|%s|%s|h%s|%s" % (file_label(fname), sheet, _row_hash(text), col)
+
+
+def cl_col_label(col, head=""):
+    if col == "text":
+        return "نص البند"
+    if col == "status":
+        return "الحالة (من الشيت)"
+    return head or ("عمود %s" % str(col).lstrip("c"))
+
+
+def cl_apply_cell_edits(fname, sheet, merged, store=None):
+    """تطبيق تعديلات طبقة app_edits على بنود القايمة (النص وأي عمود تاني + عمود الحالة)."""
+    ed = edits_read(store)
+    if not ed:
+        return merged
+    out = []
+    for it0 in merged:
+        it = dict(it0)
+        rn = it.get("row")
+        if rn:
+            _bt = ((it.get("_edit") or {}).get("text") or {}).get("base") or it.get("text")
+            _e = (ed.get(cl_cell_key_h(fname, sheet, _bt, "text"))
+                  or ed.get(cl_cell_key(fname, sheet, rn, "text")))
+            if _e:
+                it["_edit"] = {"text": {"base": _e.get("base"), "by": _e.get("by"),
+                                        "at": _e.get("at"), "excel": it.get("text"),
+                                        "changed_in_excel": str(it.get("text")) != str(_e.get("base"))}}
+                it["text"] = _e.get("v")
+            _nc = []
+            for c, h, v in (it.get("cols") or []):
+                _e = (ed.get(cl_cell_key_h(fname, sheet, _bt, cl_col_key(c)))
+                      or ed.get(cl_cell_key(fname, sheet, rn, cl_col_key(c))))
+                if _e:
+                    it.setdefault("_edit", {})[cl_col_key(c)] = {
+                        "base": _e.get("base"), "by": _e.get("by"), "at": _e.get("at"),
+                        "excel": v, "changed_in_excel": str(v) != str(_e.get("base"))}
+                    v = _e.get("v")
+                _nc.append([c, h, v])
+            if _nc != (it.get("cols") or []):
+                it["cols"] = _nc
+                it["extra"] = [[h, v] for _c, h, v in _nc
+                               if str(v or "").strip() and not _cl_noise(str(v))
+                               and norm(v) != norm(h or "")]
+            _st = it.get("status")
+            if isinstance(_st, dict):
+                _e = (ed.get(cl_cell_key_h(fname, sheet, _bt, "status"))
+                      or ed.get(cl_cell_key(fname, sheet, rn, "status")))
+                if _e:
+                    it.setdefault("_edit", {})["status"] = {
+                        "base": _e.get("base"), "by": _e.get("by"), "at": _e.get("at"),
+                        "excel": _st.get("v"), "changed_in_excel": str(_st.get("v")) != str(_e.get("base"))}
+                    _st = dict(_st)
+                    _st["v"] = _e.get("v")
+                    it["status"] = _st
+        out.append(it)
+    return out
+
+
+def render_cl_edit(f, sheet, merged):
+    """محرر بنود القايمة: النص وأي عمود تاني في الشيت + عمود الحالة — بنفس طبقة app_edits."""
+    _role = current_role()
+    _can = _role in ("admin", "editor")
+    _fname = f["name"]
+    _kk = _nrm(cl_key(f, sheet))[:10]
+    st.caption("التعديل بيتحفظ في %s بمفتاح (الملف + الشيت + بصمة نص البند)، فلو اتزحزحت صفوف "
+               "الشيت التعديل بيفضل على بنده. ملف الإكسل ما بيتلمسش." % EDITS_NAME)
+    if not _can:
+        st.markdown('<div class="info">انت قارئ — بتشوف البنود بس.</div>', unsafe_allow_html=True)
+    _chg = {}
+    for i, it in enumerate(merged, start=1):
+        _e = it.get("_edit") or {}
+        _rn = it.get("row")
+        _mark = " — معدلة من الاب" if _e else ""
+        with st.expander("بند %d%s — %s" % (i, _mark, str(it.get("text") or "")[:45]), expanded=False):
+            if not _rn:
+                st.caption("البند ده مضاف من الاب (مش في الشيت) — عدّله من لوحة الإضافة تحت.")
+                st.text_area("نص البند", value=str(it.get("text") or ""), key="ce_%s_%d_tx" % (_kk, i),
+                             disabled=True, height=70)
+                continue
+            _bt = ((_e.get("text") or {}).get("base")) or it.get("text")
+            _em = _e.get("text") or {}
+            if _em:
+                st.caption("نص البند — معدل (%s · %s)%s" % (_em.get("by"), _em.get("at"),
+                           " · الاكسل بقى %s" % _em.get("excel") if _em.get("changed_in_excel") else ""))
+            _cur = str(it.get("text") or "")
+            _v = st.text_area("نص البند", value=_cur, key="ce_%s_%d_tx" % (_kk, i),
+                              disabled=not _can, height=90)
+            if _can and _v != _cur:
+                _chg[cl_cell_key_h(_fname, sheet, _bt, "text")] = (_em.get("base", _cur), _v)
+            for _c, _h, _cv in (it.get("cols") or []):
+                _ck = cl_col_key(_c)
+                _cm = _e.get(_ck) or {}
+                _lab = _h or ("عمود %d" % (_c + 1))
+                if _cm:
+                    st.caption("%s — معدل (%s · %s)%s" % (_lab, _cm.get("by"), _cm.get("at"),
+                               " · الاكسل بقى %s" % _cm.get("excel") if _cm.get("changed_in_excel") else ""))
+                _c0 = str(_cv or "")
+                _nv = st.text_input(_lab, value=_c0, key="ce_%s_%d_%s" % (_kk, i, _ck), disabled=not _can)
+                if _can and _nv != _c0:
+                    _chg[cl_cell_key_h(_fname, sheet, _bt, _ck)] = (_cm.get("base", _c0), _nv)
+            _st = it.get("status")
+            if isinstance(_st, dict):
+                _sm = _e.get("status") or {}
+                _lab = ("%s — الحالة" % _st.get("head")) if _st.get("head") else "الحالة (من الشيت)"
+                if _sm:
+                    st.caption("%s — معدلة (%s · %s)" % (_lab, _sm.get("by"), _sm.get("at")))
+                _s0 = str(_st.get("v") or "")
+                _sv = st.text_input(_lab, value=_s0, key="ce_%s_%d_st" % (_kk, i), disabled=not _can)
+                if _can and _sv != _s0:
+                    _chg[cl_cell_key_h(_fname, sheet, _bt, "status")] = (_sm.get("base", _s0), _sv)
+    if _can and st.button("احفظ تعديلات القايمة", key="ce_save", width="stretch", type="primary"):
+        if not _chg:
+            st.info("مفيش حاجة اتغيرت.")
+        else:
+            _ok, _err = edits_save(get_store(), _chg, _role)
+            if _ok:
+                _flash_set("اتحفظ %d تعديل." % len(_chg))
+                st.rerun()
+            else:
+                st.error(_err)
+
+
+# ============================================================ طبقات الإدارة (r18)
+# ملف واحد للتعديلات الإدارية: إعدادات التشغيل، إعادة تسمية العملاء، إضافة/حذف صفوف.
+# زي app_edits: طبقة فوق الاكسل وفوق app_store — ملفات الإكسل وسجلات app_store ما بتتلمسش.
+LAYERS_NAME = "app_layers.json"
+SETUP_EDIT_FIELDS = [("machine_id", "الماكينة"), ("mold_id", "الاسطمبة"),
+                     ("material_id", "الخامة"), ("product_id", "المنتج"),
+                     ("version", "النسخة"), ("status", "الحالة"),
+                     ("sop_ref", "مرجع SOP"), ("notes", "ملاحظات")]
+ROW_KINDS = [("machines", "الماكينات", "machine_no"), ("molds", "الاسطمبات", "mold_code"),
+             ("parts", "الأجزاء", "part_code"), ("resins", "الخامات", "resin_code"),
+             ("mixes", "الخلطات", "mix_code")]
+ROW_IDF = {k: f for k, _l, f in ROW_KINDS}
+
+
+def layers_store(store=None):
+    """مخزن الطبقات: نفس الريبو والتوكن، بس الملف app_layers.json."""
+    try:
+        e = Store()
+        e.path = LAYERS_NAME
+        return e
+    except Exception:
+        return store
+
+
+def layers_read(store=None):
+    _s = layers_store(store)
+    if not (_s and _s.enabled()):
+        return {}
+    try:
+        return _s.read() or {}
+    except Exception:
+        return {}
+
+
+def _flash_set(msg):
+    try:
+        st.session_state["_flash_msg"] = str(msg)
+    except Exception:
+        pass
+
+
+def _flash_take():
+    try:
+        return st.session_state.pop("_flash_msg", "")
+    except Exception:
+        return ""
+
+
+def _lay_now():
+    return datetime.now().strftime("%Y-%m-%d %H:%M")
+
+
+def _lay_log(doc, role, what, key="", old="", new=""):
+    h = doc.get("history")
+    if not isinstance(h, list):
+        h = []
+    h.append({"at": _lay_now(), "by": ROLE_LABELS.get(role, role), "what": str(what),
+              "key": str(key), "old": str(old), "new": str(new)})
+    doc["history"] = h[-500:]
+    doc["updated_at"] = _lay_now()
+    return doc
+
+
+def layers_save(store, mutate, role, what="", key="", old="", new=""):
+    """حفظ في app_layers.json + سطر في السجل الموحد."""
+    _s = layers_store(store)
+    if not (_s and _s.enabled()):
+        return False, "الحفظ محتاج GH_TOKEN و GH_REPO في Secrets."
+
+    def _m(doc):
+        # لازم نعدّل الـdoc الأصلي في مكانه: Store.save بيحسب البصمة على نفس الأوبجكت
+        if not isinstance(doc, dict):
+            doc = {}
+        _before = json.dumps(doc, sort_keys=True, ensure_ascii=False)
+        out = mutate(doc)
+        if isinstance(out, dict) and out is not doc:
+            doc.clear()
+            doc.update(out)
+        if json.dumps(doc, sort_keys=True, ensure_ascii=False) == _before:
+            return doc                   # مفيش تغيير: مفيش سطر سجل ولا كوميت فاضي
+        _lay_log(doc, role, what, key, old, new)
+        return doc
+
+    ok, err, _r = _s.save(_m)
+    return ok, err
+
+
+def setup_param_key(p):
+    return "%s|%s" % (str(p.get("stage") or "").strip(), str(p.get("param_name") or "").strip())
+
+
+def _lay_cell(new, base, role):
+    return {"v": new, "base": base, "by": ROLE_LABELS.get(role, role), "at": _lay_now()}
+
+
+def layers_save_setup(store, sid, field_chg, param_chg, role):
+    """تعديل إعداد تشغيل: خانات السجل + قيم البارامترات — بمفتاح setup_id."""
+    def _m(doc):
+        su = doc.get("setups")
+        su = su if isinstance(su, dict) else {}
+        e = su.get(sid)
+        e = dict(e) if isinstance(e, dict) else {}
+        f = dict(e.get("fields") or {})
+        p = dict(e.get("params") or {})
+        for k, (base, new) in (field_chg or {}).items():
+            if str(base) == str(new):
+                f.pop(k, None)
+            else:
+                f[k] = _lay_cell(new, base, role)
+        for k, (base, new) in (param_chg or {}).items():
+            if str(base) == str(new):
+                p.pop(k, None)
+            else:
+                p[k] = _lay_cell(new, base, role)
+        e["fields"] = f
+        e["params"] = p
+        su[sid] = e
+        doc["setups"] = su
+        return doc
+
+    return layers_save(store, _m, role, "إعداد تشغيل", sid)
+
+
+def layers_rename_client(store, old, new, role):
+    new = str(new or "").strip()
+    if not new:
+        return False, "اكتب الاسم الجديد."
+
+    def _m(doc):
+        cl = doc.get("clients")
+        cl = cl if isinstance(cl, dict) else {}
+        _cur = cl.get(str(old))
+        if isinstance(_cur, dict) and str(_cur.get("to") or _cur.get("v") or "") == new:
+            return doc                      # نفس الاسم: مفيش كتابة
+        cl[str(old)] = _lay_cell(new, old, role)
+        doc["clients"] = cl
+        return doc
+
+    return layers_save(store, _m, role, "إعادة تسمية عميل", old, old, new)
+
+
+def layers_undo_client(store, old, role):
+    def _m(doc):
+        cl = doc.get("clients")
+        cl = cl if isinstance(cl, dict) else {}
+        cl.pop(str(old), None)
+        doc["clients"] = cl
+        return doc
+
+    return layers_save(store, _m, role, "رجوع اسم عميل", old)
+
+
+def layers_set_mold_client(store, code, old, new, role):
+    def _m(doc):
+        mc = doc.get("mold_clients")
+        mc = mc if isinstance(mc, dict) else {}
+        if str(old) == str(new):
+            mc.pop(str(code), None)
+        else:
+            mc[str(code)] = _lay_cell(new, old, role)
+        doc["mold_clients"] = mc
+        return doc
+
+    return layers_save(store, _m, role, "عميل اسطمبة", code, old, new)
+
+
+def layers_del_row(store, kind, rid, role):
+    def _m(doc):
+        d = doc.get("deleted")
+        d = d if isinstance(d, dict) else {}
+        k = d.get(kind)
+        k = k if isinstance(k, dict) else {}
+        k[str(rid)] = {"by": ROLE_LABELS.get(role, role), "at": _lay_now()}
+        d[kind] = k
+        doc["deleted"] = d
+        return doc
+
+    return layers_save(store, _m, role, "حذف صف", "%s|%s" % (kind, rid), rid, "محذوف")
+
+
+def layers_undel_row(store, kind, rid, role):
+    def _m(doc):
+        d = doc.get("deleted")
+        d = d if isinstance(d, dict) else {}
+        k = d.get(kind)
+        k = k if isinstance(k, dict) else {}
+        k.pop(str(rid), None)
+        d[kind] = k
+        doc["deleted"] = d
+        return doc
+
+    return layers_save(store, _m, role, "رجوع صف", "%s|%s" % (kind, rid), rid, "مرجوع")
+
+
+def layers_add_row(store, kind, rec, role):
+    def _m(doc):
+        a = doc.get("added")
+        a = a if isinstance(a, dict) else {}
+        lst = a.get(kind)
+        lst = lst if isinstance(lst, list) else []
+        lst.append({"rec": rec, "by": ROLE_LABELS.get(role, role), "at": _lay_now()})
+        a[kind] = lst
+        doc["added"] = a
+        return doc
+
+    return layers_save(store, _m, role, "إضافة صف", "%s|%s" % (kind, rec.get(ROW_IDF.get(kind, ""), "")))
+
+
+def layers_undo_add(store, kind, idx, role):
+    def _m(doc):
+        a = doc.get("added")
+        a = a if isinstance(a, dict) else {}
+        lst = list(a.get(kind) or [])
+        if 0 <= idx < len(lst):
+            lst.pop(idx)
+        a[kind] = lst
+        doc["added"] = a
+        return doc
+
+    return layers_save(store, _m, role, "مسح إضافة صف", "%s|%d" % (kind, idx))
+
+
+def apply_layers(data, store=None):
+    """تطبيق الطبقات: إعدادات التشغيل، أسماء العملاء، الصفوف المحذوفة/المضافة."""
+    lay = layers_read(store)
+    out = dict(data or {})
+    if not lay:
+        return out
+    # 1) إعدادات التشغيل
+    se = lay.get("setups") or {}
+    if se and out.get("setups"):
+        rows = []
+        for s0 in out["setups"]:
+            s = dict(s0)
+            e = se.get(str(s.get("setup_id") or "")) or {}
+            f = e.get("fields") or {}
+            if f:
+                s["_setup_edit"] = {k: dict(v) for k, v in f.items() if isinstance(v, dict)}
+                for k, v in f.items():
+                    if isinstance(v, dict):
+                        s[k] = v.get("v")
+            p_over = e.get("params") or {}
+            if p_over and s.get("params"):
+                ps = []
+                for p0 in s["params"]:
+                    p = dict(p0)
+                    v = p_over.get(setup_param_key(p))
+                    if isinstance(v, dict):
+                        p.setdefault("_edit", {})["value"] = dict(v)
+                        p["value"] = v.get("v")
+                    ps.append(p)
+                s["params"] = ps
+            rows.append(s)
+        out["setups"] = rows
+    # 2) أسماء العملاء
+    cl = lay.get("clients") or {}
+    if cl:
+        cmap = {}
+        for k, v in cl.items():
+            to = ((v or {}).get("to") or (v or {}).get("v")) if isinstance(v, dict) else None
+            if to:
+                cmap[norm(k)] = str(to)
+        if cmap:
+            def _ren(x):
+                if not x:
+                    return x
+                return cmap.get(norm(x), x)
+            for kind in ("molds", "parts"):
+                if out.get(kind):
+                    nrows = []
+                    for r in out[kind]:
+                        c = r.get("client")
+                        nc = _ren(c)
+                        if nc != c:
+                            r = dict(r)
+                            r["client"] = nc
+                        nrows.append(r)
+                    out[kind] = nrows
+            if out.get("mold_clients"):
+                out["mold_clients"] = {k: _ren(v) for k, v in out["mold_clients"].items()}
+    # 3) عميل اسطمبة واحدة
+    mcov = lay.get("mold_clients") or {}
+    if mcov and out.get("mold_clients"):
+        m2 = dict(out["mold_clients"])
+        for k, v in mcov.items():
+            if isinstance(v, dict) and "v" in v:
+                m2[k] = v.get("v")
+        out["mold_clients"] = m2
+    # 4) حذف/إضافة صفوف
+    dl = lay.get("deleted") or {}
+    ad = lay.get("added") or {}
+    for kind, idf in ROW_IDF.items():
+        rows = list(out.get(kind) or [])
+        gone = {str(k) for k in (dl.get(kind) or {})}
+        if gone:
+            rows = [r for r in rows if str(r.get(idf) or "") not in gone]
+        for item in (ad.get(kind) or []):
+            rec = dict((item or {}).get("rec") or {})
+            if rec:
+                rec["_added"] = {"by": (item or {}).get("by"), "at": (item or {}).get("at")}
+                rows.append(rec)
+        if kind in out or rows:
+            out[kind] = rows
+    return out
+
+
+def render_setup_edit(data, store):
+    """إعدادات التشغيل: طبقة تعديل فوق app_store بمفتاح setup_id + سجل مين عدل وإمتى."""
+    _role = current_role()
+    _can = _role in ("admin", "editor")
+    setups = data.get("setups") or []
+    if not setups:
+        st.caption("مفيش إعدادات تشغيل في الداتا.")
+        return
+    st.caption("التعديل بيتحفظ في %s بمفتاح setup_id — سجلات app_store نفسها ما بتتلمسش، "
+               "وكل خانة ليها مين عدل وإمتى." % LAYERS_NAME)
+    if not _can:
+        st.markdown('<div class="info">انت قارئ — بتشوف القيم بس، ومفيش خانة كتابة.</div>',
+                    unsafe_allow_html=True)
+    ids = [str(s.get("setup_id") or "") for s in setups]
+    sid = st.selectbox("رقم الإعداد (setup_id)", ids, key="su_pick")
+    s = setups[ids.index(sid)]
+    _e = s.get("_setup_edit") or {}
+    _chg, _pchg = {}, {}
+    for f, lab in SETUP_EDIT_FIELDS:
+        m = _e.get(f) or {}
+        cur = str(s.get(f) or "")
+        c1, c2 = st.columns([4, 1])
+        with c1:
+            v = st.text_input(lab, value=cur, key="su_f_%s" % f, disabled=not _can)
+        with c2:
+            if m and _can and st.button("رجوع", key="su_rv_%s" % f, width="stretch"):
+                ok, err = layers_save_setup(store, sid, {f: (m.get("base"), m.get("base"))}, {}, _role)
+                if ok:
+                    st.rerun()
+                else:
+                    st.error(err)
+        if m:
+            st.caption("%s — معدلة (%s · %s) · الاكسل/المخزن: %s"
+                       % (lab, m.get("by"), m.get("at"), m.get("base")))
+        if _can and v != cur:
+            _chg[f] = (m.get("base", cur), v)
+    params = s.get("params") or []
+    if params:
+        with st.expander("البارامترات (%d)" % len(params)):
+            for i, p in enumerate(params):
+                pk = setup_param_key(p)
+                m = (p.get("_edit") or {}).get("value") or {}
+                lab = "%s%s%s" % (p.get("param_name") or "—",
+                                  (" · %s" % p.get("stage")) if p.get("stage") else "",
+                                  (" (%s)" % p.get("unit")) if p.get("unit") else "")
+                cur = str(p.get("value") or "")
+                c1, c2 = st.columns([4, 1])
+                with c1:
+                    v = st.text_input(lab, value=cur, key="su_p_%d" % i, disabled=not _can)
+                with c2:
+                    if m and _can and st.button("رجوع", key="su_prv_%d" % i, width="stretch"):
+                        ok, err = layers_save_setup(store, sid, {}, {pk: (m.get("base"), m.get("base"))}, _role)
+                        if ok:
+                            st.rerun()
+                        else:
+                            st.error(err)
+                if m:
+                    st.caption("%s — معدلة (%s · %s) · الأصل: %s"
+                               % (lab, m.get("by"), m.get("at"), m.get("base")))
+                if _can and v != cur:
+                    _pchg[pk] = (m.get("base", cur), v)
+    if _can and st.button("احفظ إعدادات التشغيل", key="su_save", width="stretch", type="primary"):
+        if not (_chg or _pchg):
+            st.info("مفيش حاجة اتغيرت.")
+        else:
+            ok, err = layers_save_setup(store, sid, _chg, _pchg, _role)
+            if ok:
+                _flash_set("اتحفظ %d تعديل في إعداد التشغيل." % (len(_chg) + len(_pchg)))
+                st.rerun()
+            else:
+                st.error(err)
+
+
+def render_clients_edit(data, store):
+    """العملاء: إعادة تسمية شاملة (اسطمبات + أجزاء + mold_clients) بسجل واحد، وتعديل صف لوحده."""
+    _role = current_role()
+    _can = _role in ("admin", "editor")
+    lay = layers_read(store)
+    ren = lay.get("clients") or {}
+    molds = data.get("molds") or []
+    parts = data.get("parts") or []
+    mc = data.get("mold_clients") or {}
+    names = {}
+    for r in list(molds) + list(parts):
+        c = str(r.get("client") or "").strip()
+        if c:
+            names[norm(c)] = c
+    for c in mc.values():
+        c = str(c or "").strip()
+        if c:
+            names[norm(c)] = c
+    st.caption("الاسم بيتغير في الاسطمبات والأجزاء و mold_clients مع بعض، والسجل في %s. "
+               "ملفات الإكسل ما بتتلمسش." % LAYERS_NAME)
+    if not _can:
+        st.markdown('<div class="info">انت قارئ — بتشوف الأسماء والسجل بس.</div>',
+                    unsafe_allow_html=True)
+    opts = sorted(names.values())
+    if opts:
+        old = st.selectbox("العميل", opts, key="cl2_pick", disabled=not _can)
+        new = st.text_input("الاسم الجديد", value="", key="cl2_new", disabled=not _can)
+        if _can and st.button("غيّر الاسم في كل مكان", key="cl2_go", width="stretch", type="primary"):
+            if not new.strip():
+                st.warning("اكتب الاسم الجديد الأول.")
+            elif norm(new) == norm(old):
+                st.info("ده نفس الاسم.")
+            else:
+                ok, err = layers_rename_client(store, old, new, _role)
+                if ok:
+                    _flash_set("الاسم اتغير في الاسطمبات والأجزاء و mold_clients.")
+                    st.rerun()
+                else:
+                    st.error(err)
+    else:
+        st.caption("مفيش عملاء في الداتا.")
+    if ren:
+        st.markdown('<div class="sec">سجل تغييرات الأسماء</div>', unsafe_allow_html=True)
+        for k in sorted(ren):
+            v = ren.get(k) or {}
+            c1, c2 = st.columns([4, 1])
+            with c1:
+                st.markdown("- **%s** → **%s** · %s · %s"
+                            % (esc(k), esc(v.get("to") or v.get("v")), esc(v.get("by")),
+                               esc(v.get("at"))),
+                            unsafe_allow_html=True)
+            with c2:
+                if _can and st.button("رجوع", key="cl2_un_%s" % _nrm(k)[:10], width="stretch"):
+                    ok, err = layers_undo_client(store, k, _role)
+                    if ok:
+                        st.rerun()
+                    else:
+                        st.error(err)
+    st.markdown('<div class="sec">تعديل عميل صف واحد</div>', unsafe_allow_html=True)
+    _kinds = [("molds", "الاسطمبات", "mold_code"), ("parts", "الأجزاء", "part_code"),
+              ("mold_clients", "mold_clients", "")]
+    _labs = [x[1] for x in _kinds]
+    _lab = st.selectbox("القسم", _labs, key="cl2_kind", disabled=not _can)
+    _k, _kl, _idf = _kinds[_labs.index(_lab)]
+    if _k == "mold_clients":
+        codes = sorted(str(k) for k in mc)
+        if not codes:
+            st.caption("مفيش mold_clients في الداتا.")
+            return
+        code = st.selectbox("كود الاسطمبة", codes, key="cl2_code", disabled=not _can)
+        cur = str(mc.get(code) or "")
+        v = st.text_input("العميل", value=cur, key="cl2_one", disabled=not _can)
+        if _can and st.button("احفظ عميل الاسطمبة", key="cl2_save_mc", width="stretch"):
+            if str(v) == cur:
+                st.info("مفيش تغيير.")
+            else:
+                ok, err = layers_set_mold_client(store, code, cur, v, _role)
+                if ok:
+                    st.success("اتحفظ.")
+                    st.rerun()
+                else:
+                    st.error(err)
+        return
+    rows = data.get(_k) or []
+    codes = [str(r.get(_idf) or "") for r in rows]
+    if not codes:
+        st.caption("مفيش صفوف في القسم ده.")
+        return
+    code = st.selectbox("الصف", codes, key="cl2_code", disabled=not _can)
+    rec = rows[codes.index(code)]
+    _m = (rec.get("_edits") or {}).get("client") or {}
+    if _m:
+        st.caption("معدل من الاب (%s · %s)%s" % (_m.get("by"), _m.get("at"),
+                   " · الاكسل بقى %s" % _m.get("excel") if _m.get("changed_in_excel") else ""))
+    cur = str(rec.get("client") or "")
+    v = st.text_input("العميل", value=cur, key="cl2_one", disabled=not _can)
+    if _can and st.button("احفظ عميل الصف", key="cl2_save_one", width="stretch"):
+        if str(v) == cur:
+            st.info("مفيش تغيير.")
+        else:
+            ok, err = edits_save(store, {edit_key(_k, code, "client"): (_m.get("base", cur), v)}, _role)
+            if ok:
+                st.success("اتحفظ على الصف ده بس.")
+                st.rerun()
+            else:
+                st.error(err)
+
+
+def render_rows_edit(data, store):
+    """إضافة/حذف صف كامل: الحذف tombstone في app_layers.json، والإضافة صف جديد، والرجوع في أي وقت."""
+    _role = current_role()
+    _can = _role in ("admin", "editor")
+    lay = layers_read(store)
+    dl = lay.get("deleted") or {}
+    ad = lay.get("added") or {}
+    st.caption("الحذف مش بيمسح من الإكسل: بيتسجل كـtombstone في %s والتطبيق بيشيله من العرض، "
+               "وتقدر ترجّعه في أي وقت." % LAYERS_NAME)
+    if not _can:
+        st.markdown('<div class="info">انت قارئ — بتشوف الصفوف المحذوفة/المضافة بس.</div>',
+                    unsafe_allow_html=True)
+    _labs = [l for _k, l, _f in ROW_KINDS]
+    _lab = st.selectbox("القسم", _labs, key="rw_kind")
+    _k, _kl, _idf = [(a, b, c) for a, b, c in ROW_KINDS][_labs.index(_lab)]
+    rows = data.get(_k) or []
+    st.caption("%d صف ظاهر بعد الحذف." % len(rows))
+    q = st.text_input("دوّر بكود أو اسم", key="rw_q_%s" % _k)
+    if q:
+        hits = [r for r in rows if norm(q) in norm(" ".join(str(r.get(x) or "") for x in
+                (_idf, "part_name", "client", "model", "resin_type", "mixing")))]
+    else:
+        hits = rows
+    for r in hits[:20]:
+        rid = str(r.get(_idf) or "")
+        if not rid:
+            continue
+        c1, c2 = st.columns([4, 1])
+        with c1:
+            _bits = [rid] + [str(r.get(x)) for x in ("part_name", "client", "model", "resin_type") if r.get(x)]
+            st.markdown('<div class="clrow" dir="rtl"><span class="clt">%s</span></div>'
+                        % esc(" · ".join(_bits)[:90]), unsafe_allow_html=True)
+        with c2:
+            if _can and st.button("احذف", key="rw_del_%s_%s" % (_k, _nrm(rid)[:10]), width="stretch"):
+                ok, err = layers_del_row(store, _k, rid, _role)
+                if ok:
+                    st.rerun()
+                else:
+                    st.error(err)
+    gone = dl.get(_k) or {}
+    if gone:
+        st.markdown('<div class="sec">محذوفة (tombstones) — %d</div>' % len(gone), unsafe_allow_html=True)
+        for rid in list(gone)[:60]:
+            c1, c2 = st.columns([4, 1])
+            with c1:
+                v = gone.get(rid) or {}
+                st.markdown('<div class="clrow" dir="rtl"><span class="clt">%s — %s · %s</span></div>'
+                            % (esc(rid), esc(v.get("by")), esc(v.get("at"))), unsafe_allow_html=True)
+            with c2:
+                if _can and st.button("رجوع", key="rw_un_%s_%s" % (_k, _nrm(rid)[:10]), width="stretch"):
+                    ok, err = layers_undel_row(store, _k, rid, _role)
+                    if ok:
+                        st.rerun()
+                    else:
+                        st.error(err)
+    adds = ad.get(_k) or []
+    if adds:
+        st.markdown('<div class="sec">صفوف مضافة — %d</div>' % len(adds), unsafe_allow_html=True)
+        for i, it in enumerate(adds):
+            rec = (it or {}).get("rec") or {}
+            c1, c2 = st.columns([4, 1])
+            with c1:
+                st.markdown('<div class="clrow" dir="rtl"><span class="clt">%s — %s · %s</span></div>'
+                            % (esc(str(rec.get(_idf) or "")), esc((it or {}).get("by")),
+                               esc((it or {}).get("at"))), unsafe_allow_html=True)
+            with c2:
+                if _can and st.button("امسح", key="rw_ua_%s_%d" % (_k, i), width="stretch"):
+                    ok, err = layers_undo_add(store, _k, i, _role)
+                    if ok:
+                        st.rerun()
+                    else:
+                        st.error(err)
+    st.markdown('<div class="sec">إضافة صف جديد</div>', unsafe_allow_html=True)
+    fields = [(f, l) for f, l in EDIT_FIELDS[_k][2]]
+    vals = {}
+    vals[_idf] = st.text_input(EDIT_FIELDS[_k][1], key="rw_n_%s_%s" % (_k, _idf), disabled=not _can)
+    for f, l in fields:
+        vals[f] = st.text_input(l, key="rw_n_%s_%s" % (_k, f), disabled=not _can)
+    if _can and st.button("ضيف الصف", key="rw_add_%s" % _k, width="stretch", type="primary"):
+        rec = {f: str(vals.get(f) or "").strip() for f in [(_idf)] + [f for f, _l in fields]}
+        if not rec.get(_idf):
+            st.warning("اكتب %s الأول." % EDIT_FIELDS[_k][1])
+        elif any(str(r.get(_idf) or "") == rec[_idf] for r in rows):
+            st.warning("الصف ده موجود بالفعل.")
+        else:
+            ok, err = layers_add_row(store, _k, rec, _role)
+            if ok:
+                st.success("الصف اتضاف.")
+                st.rerun()
+            else:
+                st.error(err)
 
 
 def render_edits_page(data, links, store):
@@ -21092,8 +21949,20 @@ def render_edits_page(data, links, store):
             for k, v in sorted(ed.items()):
                 st.markdown("- `%s` → **%s** · %s · %s" % (k, v.get("v"), v.get("by"), v.get("at")),
                             unsafe_allow_html=True)
+    _fm = _flash_take()
+    if _fm:
+        st.success(_fm)
     _kinds = list(EDIT_KIND_LABEL.keys())
     _k = st.selectbox("القسم", _kinds, format_func=lambda x: EDIT_KIND_LABEL[x], key="ed_kind")
+    if _k == "setups":
+        render_setup_edit(data, store)
+        return
+    if _k == "clients":
+        render_clients_edit(data, store)
+        return
+    if _k == "rows":
+        render_rows_edit(data, store)
+        return
     if _k == "sops":
         if not (data.get("sops") or []):
             st.caption("مفيش خطوات SOP في الداتا.")
@@ -21115,9 +21984,10 @@ def render_edits_page(data, links, store):
                           disabled=not _can, height=140)
         if _can and st.button("احفظ التعديل", key="ed_step_save", width="stretch", type="primary"):
             _base = (_e or {}).get("base") if _e else str(_st.get("text") or "")
-            _ok, _err = edits_save(store, {sop_step_key(_sh, _i): (_base, _v)}, _role)
+            _key = sop_step_key_h(_sh, _sop_step_base(_st), "text", sop_occ(_steps, _i - 1))
+            _ok, _err = edits_save(store, {_key: (_base, _v)}, _role)
             if _ok:
-                st.success("اتحفظ.")
+                _flash_set("اتحفظ تعديل الخطوة.")
                 st.rerun()
             else:
                 st.error(_err)
@@ -21233,6 +22103,12 @@ def main():
         pass
     # روابط قابلة للمشاركة: ?r=machine:IN 34  و  ?q=588137
     try:
+        # ?c=<رقم> يفتح قايمة فحص على طول (لينك مشاركة)، زي ?r= بالظبط
+        if st.query_params.get("c") and (st.session_state.get("sec") or "بحث") in ("", "بحث"):
+            st.session_state["sec"] = "فحص"
+    except Exception:
+        pass
+    try:
         if not st.session_state.get("rec") and st.query_params.get("r"):
             v = str(st.query_params["r"])
             if ":" in v:
@@ -21263,9 +22139,10 @@ def main():
     except Exception:
         pass
     store = get_store()
+    _can_write = current_role() in ("admin", "editor")
     if not st.session_state.get("_tds_mig_done"):
         try:
-            _mg_ok, _mg_err = _tds_migrate(store)
+            _mg_ok, _mg_err = (_tds_migrate(store) if _can_write else (False, ""))
             st.session_state["_tds_mig_done"] = True
             if _mg_err:
                 _note_err("mig", _mg_err)
@@ -21274,7 +22151,7 @@ def main():
             _note_err("mig", "تصحيح بيانات TDS ما اشتغلش: %s" % type(e).__name__)
     if not st.session_state.get("_mat_mig_done"):
         try:
-            _mm_ok, _mm_err = _material_fix_migrate(store)
+            _mm_ok, _mm_err = (_material_fix_migrate(store) if _can_write else (True, ""))
             st.session_state["_mat_mig_done"] = True
             if _mm_err:
                 _note_err("mig", _mm_err)
@@ -21291,14 +22168,16 @@ def main():
         data = empty_data()
     _ssig = _store_sig(store)
     data = _memo_get("apply", (_quick_sig(data), _ssig),
-                     lambda: _dup_priority(drop_tombstoned(apply_edits(apply_store(data, store), store))))
+                     lambda: _dup_priority(drop_tombstoned(
+                         apply_layers(apply_edits(apply_store(data, store), store), store))))
     store_warn()
     _on_home = ((not st.session_state.get("page")) and (not st.session_state.get("rec"))
                 and ((st.session_state.get("sec") or "بحث") == "بحث")
                 and not st.session_state.get("m_path"))
     if _on_home:
         try:
-            _notices_seed(store)
+            if _can_write:
+                _notices_seed(store)
         except Exception:
             pass
         _notes = _notices_pending(store)
