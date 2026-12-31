@@ -3638,6 +3638,13 @@ def _dup_priority(data):
                 keep.append(r)
                 continue
             x = dict(r)
+            try:
+                _k = lambda rr: json.dumps({kk: vv for kk, vv in rr.items()
+                                            if not str(kk).startswith("_") and kk != "_pairs"},
+                                           sort_keys=True, ensure_ascii=False)
+                x["_dup_exact"] = (_k(r) == _k(w))
+            except Exception:
+                x["_dup_exact"] = False
             x["_superseded_by"] = (txt(w.get("mold_code", "")) or txt(w.get("resin_code", ""))
                                    or txt(w.get("part_code", "")) or txt(w.get("setup_id", "")))
             x["_superseded_why"] = "المعتمد" if _rec_approved(w) else "الأجدد"
@@ -3646,6 +3653,17 @@ def _dup_priority(data):
         data[kind] = keep
         sup[kind] = list(sup.get(kind) or []) + gone
     data["superseded"] = sup
+    # سجل التكرارات المتطابقة تمامًا (نفس كل الخانات) — دي اللي بتتشال بأمان
+    _ex = []
+    for kind, rows in sup.items():
+        for r in (rows or []):
+            if isinstance(r, dict) and r.get("_dup_exact"):
+                _ex.append({"kind": kind,
+                            "key": (txt(r.get("mold_code", "")) or txt(r.get("resin_code", ""))
+                                    or txt(r.get("part_code", "")) or txt(r.get("setup_id", ""))
+                                    or txt(r.get("machine_no", ""))),
+                            "by": r.get("_superseded_by", "")})
+    data["dup_exact"] = _ex
     return data
 
 
@@ -8541,6 +8559,52 @@ def view_mixes(data, links):
 STORE_DEFAULT = "app_store.json"
 # رسالة واحدة للحفظ لما القراءة تفشل — مفيش كتابة خالص في الحالة دي
 STORE_READ_MSG = "مش قادر أقرا المخزن، حاول تاني"
+TOKEN_MSG = ("التوكن انتهى أو صلاحيته ناقصة — جدده من GitHub (Settings ← Developer settings ← "
+             "Personal access tokens) وخلي صلاحيته Contents: Read and write.")
+SAVE_OK_KEY = "_save_ok_at"
+SAVE_FAIL_KEY = "_save_fail"
+
+
+def _rel_time(ts):
+    """وقت نسبي بالعربي من نص 'YYYY-MM-DD HH:MM'."""
+    try:
+        t = datetime.strptime(str(ts).strip()[:16], "%Y-%m-%d %H:%M")
+    except Exception:
+        return ""
+    _s = int((datetime.now() - t).total_seconds())
+    if _s < 0:
+        return "الآن"
+    if _s < 90:
+        return "من دقيقة"
+    if _s < 3600:
+        return "من %d دقيقة" % (_s // 60)
+    if _s < 86400:
+        return "من %d ساعة" % (_s // 3600)
+    if _s < 172800:
+        return "امبارح"
+    return "من %d يوم" % (_s // 86400)
+
+
+def save_status_line(store):
+    """سطر الرئيسية: آخر حفظ ناجح (متخزن في المخزن نفسه) + تحذير أحمر لو آخر محاولة فشلت."""
+    try:
+        if not (store and store.enabled()):
+            return
+        doc = store.read() or {}
+        _fail = st.session_state.get(SAVE_FAIL_KEY) or {}
+        if _fail:
+            st.markdown('<div class="warnbox compact">آخر محاولة حفظ فشلت %s — %s</div>'
+                        % (esc(_rel_time(_fail.get("at")) or ""), esc(_fail.get("msg") or "")),
+                        unsafe_allow_html=True)
+        _ok = str(doc.get("last_saved_at") or "")
+        if _ok:
+            st.markdown('<div class="info compact">آخر حفظ ناجح: %s · %s</div>'
+                        % (esc(_ok), esc(_rel_time(_ok))), unsafe_allow_html=True)
+        else:
+            st.markdown('<div class="info compact">لسه مفيش حفظ ناجح مسجل في المخزن.</div>',
+                        unsafe_allow_html=True)
+    except Exception:
+        pass
 
 
 def empty_data():
@@ -9054,13 +9118,37 @@ class Store:
             if _before and _after and _before == _after:
                 # مفيش تغيير حقيقي: بنقول نجح من غير أي كتابة في الريبو
                 return True, "", payload
+            # وقت آخر حفظ ناجح بيتكتب جوه المخزن نفسه عشان يبان لأي حد يفتح التطبيق
+            doc["last_saved_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
             code, res = self._put(doc, sha)
             if code in (200, 201):
                 self._clear_read_cache()
+                try:
+                    st.session_state[SAVE_OK_KEY] = doc["last_saved_at"]
+                    st.session_state.pop(SAVE_FAIL_KEY, None)
+                except Exception:
+                    pass
                 return True, "", payload
             last = (res or {}).get("message") or ("HTTP %s" % code)
             if code in (409, 422) and _try < tries - 1:
                 continue
+            if code in (401, 403):
+                # توكن منتهي أو صلاحية ناقصة — رسالة صريحة، مش خطأ شبكة
+                try:
+                    st.session_state[SAVE_FAIL_KEY] = {
+                        "at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                        "msg": TOKEN_MSG, "code": code, "path": self.path}
+                except Exception:
+                    pass
+                return False, TOKEN_MSG, None
+            if code == 0:
+                last = "مشكلة شبكة أو اتصال GitHub (%s) — جرّب تاني" % last
+            try:
+                st.session_state[SAVE_FAIL_KEY] = {
+                    "at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                    "msg": last, "code": code, "path": self.path}
+            except Exception:
+                pass
             return False, last, None
         return False, last, None
 
@@ -22359,6 +22447,7 @@ def main():
             render_kpi_page(data, links, get_store())
             return
         if _hv != "data":
+            save_status_line(get_store())
             home_cards(data, get_store())
             return
         st.button("→ رجوع للرئيسية", key="home_back_btn", width="stretch",
