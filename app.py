@@ -16207,10 +16207,10 @@ def _checklist_kind(sheet):
 
 
 def _general_checklists():
-    if _BAKED_CL.get("general"):
-        return [(dict(f), sh, lbl) for f, sh, lbl in _BAKED_CL["general"]]
     """قوايم الفحص العامة: من ملف CHECKLIST OF START UP AND SETTING SHEET،
     وبعده من Main injection parameter (بالاسم، مش بالكلمة المفتاحية)."""
+    if _BAKED_CL.get("general"):
+        return [(dict(f), sh, lbl) for f, sh, lbl in _BAKED_CL["general"]]
     def _n(x):
         return re.sub(r"[^0-9a-z\u0600-\u06FF]+", "", str(x or "").lower())
     out = []
@@ -22230,7 +22230,183 @@ def archive_restore(store, items, progress=None):
     return done, len(failed), log + ["✘ " + x for x in failed]
 
 
-def render_archive_page(store):
+def archive_tree_files(store=None):
+    """ملفات الاكسل اللي على فرع الأرشيف — من شجرة GitHub، مش من الديسك.
+    (بعد النقل مفيش ملفات على الديسك، فالقايمة من repo_files كانت بتطلع فاضية.)"""
+    st_ = store or get_store()
+    if not (st_ and st_.enabled()):
+        return [], "المخزن مش مفعّل"
+    code, res = _gh("GET", "https://api.github.com/repos/%s/git/trees/%s?recursive=1"
+                    % (st_.repo, ARCHIVE_BRANCH), st_.token)
+    if code == 404:
+        return [], "فرع %s لسه مش موجود" % ARCHIVE_BRANCH
+    if code != 200:
+        return [], ((res or {}).get("message") or ("HTTP %s" % code))
+    out = []
+    for it in ((res or {}).get("tree") or []):
+        p = str(it.get("path") or "")
+        if it.get("type") == "blob" and p.lower().endswith(".xlsx"):
+            out.append({"name": os.path.basename(p), "path": p,
+                        "size": int(it.get("size") or 0), "movable": True, "why": ""})
+    out.sort(key=lambda x: -x["size"])
+    return out, ""
+
+
+# ==================== حفظ صور SOP في الريبو (مسؤول بس) ====================
+SOP_IMG_ROOT = "assets/sop"
+IMG_EXT = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def sop_images_local(refs=None):
+    """صور SOP اللي على الديسك بمسارها النسبي من جذر الريبو.
+    لو اتبعتت refs (مسارات الداتا زي sop/<slug>/<file>) بترجّع المطلوب في الداتا بس."""
+    out = []
+    want = None
+    if refs is not None:
+        want = set()
+        for r in refs:
+            r = str(r or "").lstrip("/")
+            if r:
+                want.add(("assets/" + r).replace("//", "/"))
+    root = os.path.join(ASSETS, "sop")
+    if not os.path.isdir(root):
+        return out
+    for dirpath, _dn, fns in os.walk(root):
+        for fn in sorted(fns):
+            if not fn.lower().endswith(IMG_EXT):
+                continue
+            full = os.path.join(dirpath, fn)
+            try:
+                rel = os.path.relpath(full, BASE).replace(os.sep, "/")
+                if want is not None and rel not in want:
+                    continue
+                out.append({"path": rel, "abs": full, "size": os.path.getsize(full)})
+            except Exception:
+                continue
+    out.sort(key=lambda x: x["path"])
+    return out
+
+
+def sop_images_repo_map(store):
+    """مسارات الملفات الموجودة في الريبو دلوقتي: {path: size}."""
+    sha, err = _gh_ref_sha(store.repo, store.token, store.branch)
+    if err or not sha:
+        return {}, (err or "مش قادر أقرا الفرع")
+    code, res = _gh("GET", "https://api.github.com/repos/%s/git/trees/%s?recursive=1"
+                    % (store.repo, sha), store.token)
+    if code != 200:
+        return {}, ((res or {}).get("message") or ("HTTP %s" % code))
+    out = {}
+    for it in ((res or {}).get("tree") or []):
+        if it.get("type") == "blob":
+            out[str(it.get("path"))] = int(it.get("size") or 0)
+    return out, ""
+
+
+def _gh_blob(store, raw):
+    code, res = _gh("POST", "https://api.github.com/repos/%s/git/blobs" % store.repo, store.token,
+                    {"content": base64.b64encode(raw).decode(), "encoding": "base64"})
+    if code in (200, 201):
+        return (res or {}).get("sha", ""), ""
+    return "", ((res or {}).get("message") or ("HTTP %s" % code))
+
+
+def _gh_commit_files(store, files, message):
+    """كوميت واحد لعدة ملفات عبر Git Data API: blobs → tree → commit → ref."""
+    sha, err = _gh_ref_sha(store.repo, store.token, store.branch)
+    if err or not sha:
+        return False, (err or "مش قادر أقرا الفرع")
+    code, res = _gh("GET", "https://api.github.com/repos/%s/git/commits/%s" % (store.repo, sha),
+                    store.token)
+    if code != 200:
+        return False, ((res or {}).get("message") or ("HTTP %s" % code))
+    base_tree = (res or {}).get("tree", {}).get("sha", "")
+    tree = []
+    for f in files:
+        try:
+            with open(f["abs"], "rb") as fh:
+                raw = fh.read()
+        except Exception:
+            return False, "مش قادر أقرا %s" % f["path"]
+        bsha, berr = _gh_blob(store, raw)
+        if not bsha:
+            return False, "blob %s: %s" % (f["path"], berr)
+        tree.append({"path": f["path"], "mode": "100644", "type": "blob", "sha": bsha})
+    code, res = _gh("POST", "https://api.github.com/repos/%s/git/trees" % store.repo, store.token,
+                    {"base_tree": base_tree, "tree": tree})
+    if code not in (200, 201):
+        return False, "tree: %s" % ((res or {}).get("message") or ("HTTP %s" % code))
+    new_tree = (res or {}).get("sha", "")
+    code, res = _gh("POST", "https://api.github.com/repos/%s/git/commits" % store.repo, store.token,
+                    {"message": message, "tree": new_tree, "parents": [sha]})
+    if code not in (200, 201):
+        return False, "commit: %s" % ((res or {}).get("message") or ("HTTP %s" % code))
+    new_commit = (res or {}).get("sha", "")
+    code, res = _gh("PATCH", "https://api.github.com/repos/%s/git/refs/heads/%s"
+                    % (store.repo, store.branch), store.token, {"sha": new_commit, "force": False})
+    if code not in (200, 201):
+        return False, "ref: %s" % ((res or {}).get("message") or ("HTTP %s" % code))
+    return True, ""
+
+
+def sop_images_upload(store, items, per_commit=50, progress=None):
+    """يرفع الصور الناقصة في الريبو على دفعات (كل دفعة كوميت واحد). بيرجع (تم, متخطي, فشل, سجل)."""
+    log, failed, done, skipped = [], [], 0, 0
+    batch, batches = [], []
+    for it in items:
+        batch.append(it)
+        if len(batch) >= max(1, per_commit):
+            batches.append(batch)
+            batch = []
+    if batch:
+        batches.append(batch)
+    for bi, grp in enumerate(batches, 1):
+        ok, err = _gh_commit_files(store, grp, "app: صور SOP %d/%d (%d صورة)"
+                                   % (bi, len(batches), len(grp)))
+        if ok:
+            done += len(grp)
+            log.append("✔ دفعة %d/%d — %d صورة" % (bi, len(batches), len(grp)))
+        else:
+            failed.append("دفعة %d/%d: %s" % (bi, len(batches), err))
+        if progress:
+            progress(min(1.0, done / float(max(1, len(items)))), done, len(items))
+    return done, skipped, len(failed), log + ["✘ " + x for x in failed]
+
+
+def render_sop_images_block(store, data=None):
+    """قسم المسؤول: حفظ صور SOP في الريبو (idempotent) — بيدعم صور تعمل من غير اكسل."""
+    st.markdown('<div class="sec">صور SOP في الريبو</div>', unsafe_allow_html=True)
+    refs = _iter_sop_images(data or {})
+    local = sop_images_local(refs)
+    if not local:
+        st.caption("مفيش صور SOP على السيرفر دلوقتي — بتتولد وقت البناء من الاكسل.")
+        return
+    repo_map, err = sop_images_repo_map(store)
+    if err:
+        st.caption("مش قادر أقرا شجرة الريبو: %s" % err)
+        return
+    missing = [x for x in local if x["path"] not in repo_map]
+    tot = sum(x["size"] for x in missing)
+    st.caption("صور الداتا: **%d** · على السيرفر: **%d** · في الريبو: **%d** · ناقص: **%d** (%.1f ميجا)."
+               % (len(refs), len(local), len(local) - len(missing), len(missing), tot / 1048576.0))
+    if len(local) < len(refs):
+        st.caption("فيه %d صورة مطلوبة في الداتا ومش موجودة على السيرفر — محتاجة البناء من الاكسل الأول."
+                   % (len(refs) - len(local)))
+    if not missing:
+        st.success("كل الصور موجودة في الريبو — مفيش حاجة تترفع.")
+        return
+    if st.button("احفظ صور SOP في الريبو (%d صورة)" % len(missing), key="sopimg_go",
+                 width="stretch", type="primary"):
+        bar = st.progress(0.0)
+        done, skip, bad, log = sop_images_upload(store, missing, 50,
+                                                 lambda p, i, n: bar.progress(min(1.0, p)))
+        bar.progress(1.0)
+        st.success("اترفع %d صورة في %d كوميت · فشل %d" % (done, (len(missing) + 49) // 50, bad))
+        for line in log[-12:]:
+            st.markdown("- " + esc(line), unsafe_allow_html=True)
+
+
+def render_archive_page(store, data=None):
     """صفحة المسؤول: معاينة ثم نقل ملفات الاكسل لفرع archive (أو رجوع)."""
     st.markdown('<div class="rec-title">نقل ملفات الاكسل لفرع الأرشيف</div>', unsafe_allow_html=True)
     if not is_admin():
@@ -22239,6 +22415,7 @@ def render_archive_page(store):
     if not (store and store.enabled()):
         st.warning("المخزن مش مفعّل — لازم GH_TOKEN و GH_REPO في Secrets.")
         return
+    render_sop_images_block(store, data)
     plan = archive_plan()
     mov = [x for x in plan if x["movable"]]
     tot = sum(x["size"] for x in mov)
@@ -22266,10 +22443,19 @@ def render_archive_page(store):
             for line in log:
                 st.markdown("- " + esc(line), unsafe_allow_html=True)
     st.markdown('<div class="sec">رجوع</div>', unsafe_allow_html=True)
-    st.caption("بيرجّع الملفات من %s لـ%s." % (ARCHIVE_BRANCH, store.branch))
-    if st.button("رجوع: إعادة الملفات من الأرشيف", key="arch_back", width="stretch"):
+    _af, _aerr = archive_tree_files(store)
+    if _aerr:
+        st.caption("قايمة الأرشيف: %s" % _aerr)
+    else:
+        st.caption("على فرع %s: **%d ملف · %.0f ميجا**. الرجوع بيرجّعهم لـ%s."
+                   % (ARCHIVE_BRANCH, len(_af), sum(x["size"] for x in _af) / 1048576.0, store.branch))
+        for x in _af[:60]:
+            st.markdown('<div class="clrow" dir="rtl"><span class="clt">%s — %.1f ميجا</span></div>'
+                        % (esc(x["name"]), x["size"] / 1048576.0), unsafe_allow_html=True)
+    if st.button("رجوع: إعادة الملفات من الأرشيف", key="arch_back", width="stretch",
+                 disabled=not _af):
         bar = st.progress(0.0)
-        done, bad, log = archive_restore(store, mov, lambda p, i, n: bar.progress(min(1.0, p)))
+        done, bad, log = archive_restore(store, _af, lambda p, i, n: bar.progress(min(1.0, p)))
         bar.progress(1.0)
         st.success("رجع %d ملف · فشل %d" % (done, bad))
         for line in log:
@@ -22381,6 +22567,12 @@ def render_edits_page(data, links, store):
 
 
 def main():
+    _boot_note = st.empty()
+    try:
+        _boot_note.markdown('<div class="info">⏳ بجهز البيانات… أول فتحة بعد أي تحديث بتاخد شوية '
+                            'ثواني (بتبصم ملفات الإكسل). استنى لحظة.</div>', unsafe_allow_html=True)
+    except Exception:
+        pass
     _NAV_SEEN.clear()
     _ROW_SEEN.clear()
     try:
@@ -22513,7 +22705,8 @@ def main():
     if _mig_msg:
         st.caption("تصحيح بيانات المخزن ما اتمشّش: %s" % _mig_msg)
     # الملف الأساسي ممكن يكون جنب app.py أو جوه أي فولدر جواه (master_xlsx بيدوّر في الاتنين)
-    if has_any_xlsx():
+    if has_any_xlsx() or os.path.exists(DATA_PATH):
+        # مفيش اكسل على الديسك؟ عادي: الداتا الجاهزة كفاية (بعد نقل الملفات لفرع الأرشيف)
         data = load_data()
     else:
         data = empty_data()
@@ -22522,6 +22715,10 @@ def main():
         except Exception:
             pass
     _baked_bind(data)
+    try:
+        _boot_note.empty()
+    except Exception:
+        pass
     _ssig = _store_sig(store)
     data = _memo_get("apply", (_quick_sig(data), _ssig),
                      lambda: _dup_priority(drop_tombstoned(
@@ -22796,7 +22993,7 @@ def main():
     elif sel == "أرشيف":
         st.button("→ رجوع للرئيسية", key="arch_home", width="stretch",
                   on_click=_home_view_set, args=("",))
-        render_archive_page(store)
+        render_archive_page(store, data)
     elif sel in ("إضافة إعدادات تشغيل", "إعدادات"):
         st.markdown('<div class="sec">إضافة إعدادات تشغيل</div>', unsafe_allow_html=True)
         st.button("تسجيل اسطمبة جديدة", key="add_mold", width="stretch",

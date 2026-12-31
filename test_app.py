@@ -130,9 +130,33 @@ def test_export():
        "الناقص: " + "، ".join(x for x in need if x not in wb.sheetnames))
 
 
+def test_sop_images():
+    """٤) صور SOP: كل صورة مطلوبة في الداتا موجودة على السيرفر، والمسار بيتقرا."""
+    import importlib.util
+    import json as _json
+    spec = importlib.util.spec_from_file_location("appmod3", APP)
+    m = importlib.util.module_from_spec(spec)
+    sys.modules["appmod3"] = m
+    spec.loader.exec_module(m)
+    _p = os.path.join(ROOT, "data", "app_data.json")
+    if not os.path.exists(_p):
+        _p = os.path.join(ROOT, "app_data.json")
+    d = _json.load(io.open(_p, encoding="utf-8"))
+    refs = m._iter_sop_images(d)
+    if not refs:
+        ok("صور SOP — مفيش صور في الداتا", True, "مفيش صور مسجلة")
+        return
+    local = m.sop_images_local(refs)
+    ok("صور SOP مطلوبة = موجودة على السيرفر", len(local) == len(refs),
+       "%d مطلوبة · %d موجودة" % (len(refs), len(local)))
+    _sample = refs[:20]
+    _hit = sum(1 for r in _sample if os.path.exists(str(m._img_src(r))))
+    ok("مسار الصور بيتقرا", _hit == len(_sample), "%d من %d" % (_hit, len(_sample)))
+
+
 def main():
     print("=== اختبار التطبيق ===")
-    for fn in (test_pages, test_layers_write, test_export):
+    for fn in (test_pages, test_layers_write, test_export, test_sop_images):
         try:
             fn()
         except Exception:
