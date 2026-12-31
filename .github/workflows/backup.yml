@@ -20,7 +20,7 @@ jobs:
           set -e
           D="backups/$(date -u +%F)"
           mkdir -p "$D"
-          for f in app_store.json app_edits.json app_layers.json app_data.json deleted_setups.json app_checklists.json app_drafts.json downtime_log.json; do
+          for f in app_store.json app_edits.json app_layers.json deleted_setups.json app_checklists.json app_drafts.json downtime_log.json; do
             if [ -f "$f" ]; then cp "$f" "$D/"; echo "copied $f"; else echo "skip $f (مش موجود)"; fi
           done
           ls -la "$D"
@@ -39,7 +39,13 @@ jobs:
           git add backups
           if git diff --cached --quiet; then
             echo "مفيش تغيير النهاردة"
-          else
-            git commit -m "backup $(date -u +%F)"
-            git push
+            exit 0
           fi
+          git commit -m "backup $(date -u +%F)"
+          # الريبو بيستقبل حفظ من التطبيق في نفس الوقت — نسحب ونعيد المحاولة
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}" && git push && exit 0
+            echo "محاولة $i فشلت — بجرب تاني بعد 10 ثواني"
+            sleep 10
+          done
+          echo "الدفع فشل بعد 3 محاولات"; exit 1
