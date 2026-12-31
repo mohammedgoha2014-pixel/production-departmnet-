@@ -1,5 +1,5 @@
 {
- "built_at": "2026-12-29 18:26",
+ "built_at": "2026-12-31 12:14",
  "source_file": "Machines_Data.xlsx + Molds_Data.xlsx + Materials_Data.xlsx + MainData_Edits.xlsx + Lube_SOP.xlsx",
  "source_files": [
   {
@@ -37,7 +37,7 @@
   }
  ],
  "missing_files": [],
- "source_sha256": "e9dfeb1681d8d7e79fd24200575c294a96ce980e5d7c9f3b28d81d1be8af9eed",
+ "source_sha256": "0f2772195a631f5fdd7fa76d2c2661e2af06b4873cc3996620cbf38aca0c01ca",
  "headers": {
   "parts": [
    "العميل",
@@ -35855,6 +35855,21 @@
    "file": "تعليمات_التشغيل_لقسم_الخامة_والكسارة.xlsx",
    "kind": "skipped",
    "note": "مفيهوش شيت setting sheet فاتجاهلته"
+  },
+  {
+   "file": "A.xlsx",
+   "kind": "unreadable",
+   "note": "الملف مش مقروء (BadZipFile)"
+  },
+  {
+   "file": "B.xlsx",
+   "kind": "unreadable",
+   "note": "الملف مش مقروء (BadZipFile)"
+  },
+  {
+   "file": "C.xlsx",
+   "kind": "unreadable",
+   "note": "الملف مش مقروء (BadZipFile)"
   }
  ],
  "review_flags": [],
@@ -35908,5 +35923,8003 @@
   "mds6759201": "Lg",
   "mam64964001": "Lg"
  },
- "superseded": {}
+ "superseded": {},
+ "dup_exact": [],
+ "checklists_baked": {
+  "CHECKLIST OF START UP AND SETTING SHEET|check list": [
+   {
+    "text": "check no oil leakage.",
+    "extra": [],
+    "section": "",
+    "row": 3,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "NOZZLE OF MOLD and nozzle of machine is ok.",
+    "extra": [],
+    "section": "",
+    "row": 4,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "LEAKAGE OF MATERIAL.(match between mold nozzle and machine nozzle)",
+    "extra": [],
+    "section": "",
+    "row": 5,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "drying degree and monotoring.",
+    "extra": [],
+    "section": "",
+    "row": 6,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "material is right and clean.",
+    "extra": [],
+    "section": "",
+    "row": 7,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "masterbatch ratio is right",
+    "extra": [],
+    "section": "",
+    "row": 8,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "scrap ration is right",
+    "extra": [],
+    "section": "",
+    "row": 9,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "check water leakage.",
+    "extra": [],
+    "section": "",
+    "row": 10,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "drying hopper capacity is right.",
+    "extra": [],
+    "section": "",
+    "row": 11,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "fixed caushion.(0.8:2).according to volume of part (during 20 part)",
+    "extra": [],
+    "section": "",
+    "row": 12,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "fixed injection time.(+-0.8). (during 20 part)",
+    "extra": [],
+    "section": "",
+    "row": 13,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "injection pressure .(+-5:10). (During 20 part)",
+    "extra": [],
+    "section": "",
+    "row": 14,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "water connection and size are right according to drawing.",
+    "extra": [],
+    "section": "",
+    "row": 15,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "hot runner assembly is right.",
+    "extra": [],
+    "section": "",
+    "row": 16,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "robot protection.",
+    "extra": [],
+    "section": "",
+    "row": 17,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "mold protection time.",
+    "extra": [],
+    "section": "",
+    "row": 18,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "chiller or boiler degree is ok",
+    "extra": [],
+    "section": "",
+    "row": 19,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "amount of purging or numbering.",
+    "extra": [],
+    "section": "",
+    "row": 20,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "matching of setting sheet.",
+    "extra": [],
+    "section": "",
+    "row": 21,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "hot runner no according to device no.",
+    "extra": [],
+    "section": "",
+    "row": 22,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "cycle time monotoring .",
+    "extra": [],
+    "section": "",
+    "row": 23,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "robot time monotoring and robot speed doesn't less than 70 % in big machine and 100 in machine to 1000 ton especially and free area speed (x-y-x-y)",
+    "extra": [],
+    "section": "",
+    "row": 24,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "separate air connector between valve and robot.",
+    "extra": [],
+    "section": "",
+    "row": 26,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "air connector is 16\"\"(instead of air booster).",
+    "extra": [],
+    "section": "",
+    "row": 27,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "in case of hot runner and valve gate check the carriage not retract.",
+    "extra": [],
+    "section": "",
+    "row": 28,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "no internal delay of valve gate .",
+    "extra": [],
+    "section": "",
+    "row": 29,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "match the length heater to nozzle to rduce temp. of nozzle",
+    "extra": [],
+    "section": "",
+    "row": 30,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "if nozzle retract (make retarction time) to check leakage from the operator untill solving problem.",
+    "extra": [],
+    "section": "",
+    "row": 31,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "check 20 piece after production and no change parameter.",
+    "extra": [],
+    "section": "",
+    "row": 32,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "cleaning of auto loader and its effeciency.",
+    "extra": [],
+    "section": "",
+    "row": 33,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "air gun exist on machine.",
+    "extra": [],
+    "section": "",
+    "row": 34,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "all asssembly parts and bom requirement is right.",
+    "extra": [],
+    "section": "",
+    "row": 35,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "scrap ratio of start up does not exceed 20 part.",
+    "extra": [],
+    "section": "",
+    "row": 36,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "check bar during clamping in toggle machine according to setting sheet.",
+    "extra": [],
+    "section": "",
+    "row": 37,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "the worker get good training.",
+    "extra": [],
+    "section": "",
+    "row": 38,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "drawing of valve gate assembly.",
+    "extra": [],
+    "section": "",
+    "row": 39,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "check valve gate numbering.",
+    "extra": [],
+    "section": "",
+    "row": 40,
+    "cols": [],
+    "status": null
+   }
+  ],
+  "CHECKLIST OF START UP AND SETTING SHEET|translate check list": [
+   {
+    "text": "مراجعة اي تسريب زيت من الكور والخراطيم.",
+    "extra": [],
+    "section": "",
+    "row": 3,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من ان بوز الفونية و مصب الاسطمبة سليم.",
+    "extra": [],
+    "section": "",
+    "row": 4,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تسريب خامة بين الفونية والاسطمبة بعد 20 قطعة سليمة.",
+    "extra": [],
+    "section": "",
+    "row": 5,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "عداد التجفيف مطابق لدرجة حرارة التجفبف علي العداد المكتوبة في ورقةضبط المنتج.",
+    "extra": [],
+    "section": "",
+    "row": 6,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الخامة صحيحة ونظيفة.",
+    "extra": [],
+    "section": "",
+    "row": 7,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نسبة الماستر باتش صحيحة وتم التقليب جيدا.",
+    "extra": [],
+    "section": "",
+    "row": 8,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نسبة الكسر صحيحة والكسر نظيف",
+    "extra": [],
+    "section": "",
+    "row": 9,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "هل في تسريب مياه من الوصلات او الاسطمبة.",
+    "extra": [],
+    "section": "",
+    "row": 10,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "سعة التجفيف صحيحة",
+    "extra": [],
+    "section": "",
+    "row": 11,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "المخدة ثابتة خلال 20 حقنة بسماحية من (2:0.8)",
+    "extra": [],
+    "section": "",
+    "row": 12,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "زمن الحقن ثابت لمدة 20 حقنة بسماحية (0.8)",
+    "extra": [],
+    "section": "",
+    "row": 13,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "ضغط الحقن ثابت 20 حقنة بسماحية (10 بار)",
+    "extra": [],
+    "section": "",
+    "row": 14,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "وصلات التبريد صحيحة ع حسب الرسم",
+    "extra": [],
+    "section": "",
+    "row": 15,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "رسمة الهوت رنر وترقيم الاجهزة موجود ومطابق للفيش .",
+    "extra": [],
+    "section": "",
+    "row": 16,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "حماية الروبوت مفعلة",
+    "extra": [],
+    "section": "",
+    "row": 17,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "حماية الاسطمبة وزمن التامين مطابق بسماحية (0.8 ثانية) والسرعة والضغط بسماحية (10 درجات)",
+    "extra": [],
+    "section": "",
+    "row": 18,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "درجة حرارة الغلاية والشيلر فعلي ونوع الغلاية ومطابقة السماحية",
+    "extra": [],
+    "section": "",
+    "row": 19,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "كمية الخامة المحقونة في الخارج",
+    "extra": [],
+    "section": "",
+    "row": 20,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مطابقة SETTING SHEET",
+    "extra": [],
+    "section": "",
+    "row": 21,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "ترقيم اجهزة HR مع السخانات والأجهزة.",
+    "extra": [],
+    "section": "",
+    "row": 22,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نفس زمن الدورة ل20 حقنة",
+    "extra": [],
+    "section": "",
+    "row": 23,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نفس الزمن الروبوت وسرعة الروبوت علي حسب الروبوت بحيث سرعة الروبوت في الماكينات من (220/1000TON) =100 ,وزمن الربوت في الماكينات (1000:2400) لاتقل عن 70 مع مراعاة Y=100.",
+    "extra": [],
+    "section": "",
+    "row": 24,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فصل هواء الروبوت عن الفالفات",
+    "extra": [],
+    "section": "",
+    "row": 26,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "اعتماد وصلة الهواء 16\"",
+    "extra": [],
+    "section": "",
+    "row": 27,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "في حالة HR التاكد من عدم رجرع الفرن",
+    "extra": [],
+    "section": "",
+    "row": 28,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "عدم وجود تاخير داخلي الفالفات في الماكينة",
+    "extra": [],
+    "section": "",
+    "row": 29,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تطابق طول السخان مع طول الفونية لتقليل حرارة السخان الي 180 بعد استقرار التشغيل لمنع التسييل",
+    "extra": [],
+    "section": "",
+    "row": 30,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "في حالة رجوع الفرن يتم التاكد مراجعة التسيل والضبط من الفني",
+    "extra": [],
+    "section": "",
+    "row": 31,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من 20 قطعة بدون تغيير الباراميتر",
+    "extra": [],
+    "section": "",
+    "row": 32,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "كفاءة شفاط الخامة ونظافته",
+    "extra": [],
+    "section": "",
+    "row": 33,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "وجود مسدس هواء",
+    "extra": [],
+    "section": "",
+    "row": 34,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "كل تجميعات ومستلزمات المنتج موجودة",
+    "extra": [],
+    "section": "",
+    "row": 35,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "هالك بداية التشغيل لا يتعدي 20 قطعة",
+    "extra": [],
+    "section": "",
+    "row": 36,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "كتابة BAR العداد الرئيسي في حالة القفل العالي .",
+    "extra": [],
+    "section": "",
+    "row": 37,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تدريب العامل علي الماكينة",
+    "extra": [],
+    "section": "",
+    "row": 38,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من مطابقة الفالفات علي الاسطمبة والرسومات",
+    "extra": [],
+    "section": "",
+    "row": 39,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من صحة ترقيم الفالفات ع الاجهزة",
+    "extra": [],
+    "section": "",
+    "row": 40,
+    "cols": [],
+    "status": null
+   }
+  ],
+  "BOLE|check list": [
+   {
+    "text": "تنظيف الماكينة والعربية ومسارات البلتة والفرن وتحت المنجلة وفوقها .",
+    "extra": [],
+    "section": "",
+    "row": 8,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة المسامير تثبيت الفرش ,والحسيرة.",
+    "extra": [],
+    "section": "",
+    "row": 9,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة السويتشات واجهزة الامان ومراجعة تثبيت الابواب وتثبيت السويتش",
+    "extra": [],
+    "section": "",
+    "row": 10,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم البلي الفرن والبالتة واللوكات و وبستم القفل.",
+    "extra": [],
+    "section": "",
+    "row": 11,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر موتور السيرفو و,فلتر الموتور.",
+    "extra": [],
+    "section": "",
+    "row": 12,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة الفلتر (4 فلاتر خارجية و فلتر زيت) ومراجعة حساس فلتر الزيت.",
+    "extra": [],
+    "section": "",
+    "row": 13,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر المياه الخارجي والداخلي .",
+    "extra": [],
+    "section": "",
+    "row": 15,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة تسريبات الزيت من بداية ونهاية الخراطيم الهيدروليك واالبلوكات",
+    "extra": [],
+    "section": "",
+    "row": 16,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة السخانات والحساسات من طرف الكهربائي.",
+    "extra": [],
+    "section": "",
+    "row": 17,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف الكابينة وفلاتر كابينة الكهرباء للموتور والكهرباء والانفرتر.",
+    "extra": [],
+    "section": "",
+    "row": 18,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التزييت وتحربة التزييت",
+    "extra": [],
+    "section": "",
+    "row": 20,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مستوي الزيت .",
+    "extra": [],
+    "section": "",
+    "row": 21,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة سنترة الفرن.",
+    "extra": [],
+    "section": "",
+    "row": 22,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تسريب زيت من اي من بلوف الحقن او مجموعة الطلمبة",
+    "extra": [],
+    "section": "",
+    "row": 23,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة طبة بلف الكوروتسريب الزيت.",
+    "extra": [],
+    "section": "",
+    "row": 24,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف المبادل الحراري للماكينة.",
+    "extra": [],
+    "section": "",
+    "row": 25,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مدي تناسب سخان الفونية مع طول وقطر السخان.",
+    "extra": [],
+    "section": "",
+    "row": 28,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فيشة الروبوت وفيشة كوبري الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 29,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التراي للفرن والتكد من سلامته.",
+    "extra": [],
+    "section": "",
+    "row": 30,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة السير",
+    "extra": [],
+    "section": "",
+    "row": 32,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "صوت وحرارة الموتور الموتور",
+    "extra": [],
+    "section": "",
+    "row": 33,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم بلي الموتور والسير",
+    "extra": [],
+    "section": "",
+    "row": 34,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من عدم قطع في السير (كام قطعة)",
+    "extra": [],
+    "section": "",
+    "row": 35,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من عجل السير",
+    "extra": [],
+    "section": "",
+    "row": 36,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من الوصلات الكهربائية للسير والاتصال بالروبوت",
+    "extra": [],
+    "section": "",
+    "row": 37,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من شد السير",
+    "extra": [],
+    "section": "",
+    "row": 39,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من اللدعامات والقوائم.",
+    "extra": [],
+    "section": "",
+    "row": 40,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "المجفف سليم او لا",
+    "extra": [],
+    "section": "",
+    "row": 41,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف الكابينة وفلتر الكابينة",
+    "extra": [],
+    "section": "",
+    "row": 44,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر هواء الروبوت (8 بار)",
+    "extra": [],
+    "section": "",
+    "row": 45,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم بلي الروبوت بعد تنظيف الشحم القديم وتنظيف البارات (وعمل مشحمة جديدة )",
+    "extra": [],
+    "section": "",
+    "row": 46,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مسارات الكابات و الحماية البلاستيكية للكابلات (تراي)",
+    "extra": [],
+    "section": "",
+    "row": 47,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة صدادات نهاية المشوار .",
+    "extra": [],
+    "section": "",
+    "row": 48,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة توصيل الحساسات وتامين السلوك.",
+    "extra": [],
+    "section": "",
+    "row": 49,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة الشاشة وغطاء الحماية ومسامير التثبيت.",
+    "extra": [],
+    "section": "",
+    "row": 50,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة حساسات نهاية المشوار لكل حركة",
+    "extra": [],
+    "section": "",
+    "row": 51,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فم وصلات المشاحم واختبارها",
+    "extra": [],
+    "section": "",
+    "row": 52,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التراي للروبوت وتوصيل الاسلاك.",
+    "extra": [],
+    "section": "",
+    "row": 53,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تجربة الروبوت ع سرعات 100 ويتكتب السرعة الللي شغال عليها الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 54,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الماكينة",
+    "extra": [],
+    "section": "",
+    "row": 7,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "السيور والمجفف",
+    "extra": [],
+    "section": "",
+    "row": 31,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 43,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة العمدان والبارات والسنون العمدان.",
+    "extra": [],
+    "section": "",
+    "row": 14,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مروحة تبريد الموتور والانفرتر.",
+    "extra": [],
+    "section": "",
+    "row": 19,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مراوح تقفيل لوحة و الكنترول ونظافتها.",
+    "extra": [],
+    "section": "",
+    "row": 26,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "clamp force المكنة يحقق القيمة ولا يهرب.",
+    "extra": [],
+    "section": "",
+    "row": 27,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من سلامة الانفرتر",
+    "extra": [],
+    "section": "",
+    "row": 38,
+    "cols": [],
+    "status": null
+   }
+  ],
+  "HAITIAN|check list ": [
+   {
+    "text": "تنظيف الماكينة والعربية ومسارات البلتة والفرن وتحت المنجلة وفوقها .",
+    "extra": [],
+    "section": "",
+    "row": 9,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة المسامير تثبيت الفرش ,والحسيرة.",
+    "extra": [],
+    "section": "",
+    "row": 10,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة السويتشات واجهزة الامان ومراجعة تثبيت الابواب وتثبيت السويتش",
+    "extra": [],
+    "section": "",
+    "row": 11,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم البلي الفرن والبالتة واللوكات و وبستم القفل.",
+    "extra": [],
+    "section": "",
+    "row": 12,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر موتور السيرفو و,فلتر الموتور.",
+    "extra": [],
+    "section": "",
+    "row": 13,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة الفلتر (4 فلاتر خارجية و فلتر زيت) ومراجعة حساس فلتر الزيت.",
+    "extra": [],
+    "section": "",
+    "row": 14,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر المياه الخارجي والداخلي .",
+    "extra": [],
+    "section": "",
+    "row": 16,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة تسريبات الزيت من بداية ونهاية الخراطيم الهيدروليك واالبلوكات",
+    "extra": [],
+    "section": "",
+    "row": 17,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة السخانات والحساسات من طرف الكهربائي.",
+    "extra": [],
+    "section": "",
+    "row": 18,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف الكابينة وفلاتر كابينة الكهرباء للموتور والكهرباء والانفرتر.",
+    "extra": [],
+    "section": "",
+    "row": 19,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التزييت وتحربة التزييت",
+    "extra": [],
+    "section": "",
+    "row": 21,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مستوي الزيت .",
+    "extra": [],
+    "section": "",
+    "row": 22,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة سنترة الفرن.",
+    "extra": [],
+    "section": "",
+    "row": 23,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تسريب زيت من اي من بلوف الحقن او مجموعة الطلمبة",
+    "extra": [],
+    "section": "",
+    "row": 24,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة طبة بلف الكوروتسريب الزيت.",
+    "extra": [],
+    "section": "",
+    "row": 25,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف المبادل الحراري للماكينة.",
+    "extra": [],
+    "section": "",
+    "row": 26,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مدي تناسب سخان الفونية مع طول وقطر السخان.",
+    "extra": [],
+    "section": "",
+    "row": 29,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فيشة الروبوت وفيشة كوبري الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 30,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التراي للفرن والتكد من سلامته.",
+    "extra": [],
+    "section": "",
+    "row": 31,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة السير",
+    "extra": [],
+    "section": "",
+    "row": 33,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "صوت وحرارة الموتور الموتور",
+    "extra": [],
+    "section": "",
+    "row": 34,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم بلي الموتور والسير",
+    "extra": [],
+    "section": "",
+    "row": 35,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من عدم قطع في السير (كام قطعة)",
+    "extra": [],
+    "section": "",
+    "row": 36,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من عجل السير",
+    "extra": [],
+    "section": "",
+    "row": 37,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من الوصلات الكهربائية للسير والاتصال بالروبوت",
+    "extra": [],
+    "section": "",
+    "row": 38,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من شد السير",
+    "extra": [],
+    "section": "",
+    "row": 40,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من اللدعامات والقوائم.",
+    "extra": [],
+    "section": "",
+    "row": 41,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "المجفف سليم او لا",
+    "extra": [],
+    "section": "",
+    "row": 42,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف الكابينة وفلتر الكابينة",
+    "extra": [],
+    "section": "",
+    "row": 45,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر هواء الروبوت (8 بار)",
+    "extra": [],
+    "section": "",
+    "row": 46,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم بلي الروبوت بعد تنظيف الشحم القديم وتنظيف البارات (وعمل مشحمة جديدة )",
+    "extra": [],
+    "section": "",
+    "row": 47,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مسارات الكابات و الحماية البلاستيكية للكابلات (تراي)",
+    "extra": [],
+    "section": "",
+    "row": 48,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة صدادات نهاية المشوار .",
+    "extra": [],
+    "section": "",
+    "row": 49,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة توصيل الحساسات وتامين السلوك.",
+    "extra": [],
+    "section": "",
+    "row": 50,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة الشاشة وغطاء الحماية ومسامير التثبيت.",
+    "extra": [],
+    "section": "",
+    "row": 51,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة حساسات نهاية المشوار لكل حركة",
+    "extra": [],
+    "section": "",
+    "row": 52,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فم وصلات المشاحم واختبارها",
+    "extra": [],
+    "section": "",
+    "row": 53,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التراي للروبوت وتوصيل الاسلاك.",
+    "extra": [],
+    "section": "",
+    "row": 54,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تجربة الروبوت ع سرعات 100 ويتكتب السرعة الللي شغال عليها الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 55,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الماكينة",
+    "extra": [],
+    "section": "",
+    "row": 8,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "السيور والمجفف",
+    "extra": [],
+    "section": "",
+    "row": 32,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 44,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة العمدان والبارات والسنون العمدان.",
+    "extra": [],
+    "section": "",
+    "row": 15,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مروحة تبريد الموتور والانفرتر.",
+    "extra": [],
+    "section": "",
+    "row": 20,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مراوح تقفيل لوحة و الكنترول ونظافتها.",
+    "extra": [],
+    "section": "",
+    "row": 27,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "clamp force المكنة يحقق القيمة ولا يهرب.",
+    "extra": [],
+    "section": "",
+    "row": 28,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من سلامة الانفرتر",
+    "extra": [],
+    "section": "",
+    "row": 39,
+    "cols": [],
+    "status": null
+   }
+  ],
+  "LISONG|check list": [
+   {
+    "text": "تنظيف الماكينة والعربية ومسارات البلتة والفرن وتحت المنجلة وفوقها .",
+    "extra": [],
+    "section": "",
+    "row": 8,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة المسامير تثبيت الفرش ,والحسيرة.",
+    "extra": [],
+    "section": "",
+    "row": 9,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة السويتشات واجهزة الامان ومراجعة تثبيت الابواب وتثبيت السويتش",
+    "extra": [],
+    "section": "",
+    "row": 10,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم البلي الفرن والبالتة واللوكات و وبستم القفل.",
+    "extra": [],
+    "section": "",
+    "row": 11,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر موتور السيرفو و,فلتر الموتور.",
+    "extra": [],
+    "section": "",
+    "row": 12,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة الفلتر (4 فلاتر خارجية و فلتر زيت) ومراجعة حساس فلتر الزيت.",
+    "extra": [],
+    "section": "",
+    "row": 13,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر المياه الخارجي والداخلي .",
+    "extra": [],
+    "section": "",
+    "row": 15,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة تسريبات الزيت من بداية ونهاية الخراطيم الهيدروليك واالبلوكات",
+    "extra": [],
+    "section": "",
+    "row": 16,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة السخانات والحساسات من طرف الكهربائي.",
+    "extra": [],
+    "section": "",
+    "row": 17,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف الكابينة وفلاتر كابينة الكهرباء للموتور والكهرباء والانفرتر.",
+    "extra": [],
+    "section": "",
+    "row": 18,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التزييت وتحربة التزييت",
+    "extra": [],
+    "section": "",
+    "row": 20,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مستوي الزيت .",
+    "extra": [],
+    "section": "",
+    "row": 21,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة سنترة الفرن.",
+    "extra": [],
+    "section": "",
+    "row": 22,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تسريب زيت من اي من بلوف الحقن او مجموعة الطلمبة",
+    "extra": [],
+    "section": "",
+    "row": 23,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة طبة بلف الكوروتسريب الزيت.",
+    "extra": [],
+    "section": "",
+    "row": 24,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف المبادل الحراري للماكينة.",
+    "extra": [],
+    "section": "",
+    "row": 25,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مدي تناسب سخان الفونية مع طول وقطر السخان.",
+    "extra": [],
+    "section": "",
+    "row": 28,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فيشة الروبوت وفيشة كوبري الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 29,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التراي للفرن والتكد من سلامته.",
+    "extra": [],
+    "section": "",
+    "row": 30,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة السير",
+    "extra": [],
+    "section": "",
+    "row": 32,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "صوت وحرارة الموتور الموتور",
+    "extra": [],
+    "section": "",
+    "row": 33,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم بلي الموتور والسير",
+    "extra": [],
+    "section": "",
+    "row": 34,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من عدم قطع في السير (كام قطعة)",
+    "extra": [],
+    "section": "",
+    "row": 35,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من عجل السير",
+    "extra": [],
+    "section": "",
+    "row": 36,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من الوصلات الكهربائية للسير والاتصال بالروبوت",
+    "extra": [],
+    "section": "",
+    "row": 37,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من شد السير",
+    "extra": [],
+    "section": "",
+    "row": 39,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من اللدعامات والقوائم.",
+    "extra": [],
+    "section": "",
+    "row": 40,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "المجفف سليم او لا",
+    "extra": [],
+    "section": "",
+    "row": 41,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف الكابينة وفلتر الكابينة",
+    "extra": [],
+    "section": "",
+    "row": 44,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر هواء الروبوت (8 بار)",
+    "extra": [],
+    "section": "",
+    "row": 45,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم بلي الروبوت بعد تنظيف الشحم القديم وتنظيف البارات (وعمل مشحمة جديدة )",
+    "extra": [],
+    "section": "",
+    "row": 46,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مسارات الكابات و الحماية البلاستيكية للكابلات (تراي)",
+    "extra": [],
+    "section": "",
+    "row": 47,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة صدادات نهاية المشوار .",
+    "extra": [],
+    "section": "",
+    "row": 48,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة توصيل الحساسات وتامين السلوك.",
+    "extra": [],
+    "section": "",
+    "row": 49,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة الشاشة وغطاء الحماية ومسامير التثبيت.",
+    "extra": [],
+    "section": "",
+    "row": 50,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة حساسات نهاية المشوار لكل حركة",
+    "extra": [],
+    "section": "",
+    "row": 51,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فم وصلات المشاحم واختبارها",
+    "extra": [],
+    "section": "",
+    "row": 52,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التراي للروبوت وتوصيل الاسلاك.",
+    "extra": [],
+    "section": "",
+    "row": 53,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تجربة الروبوت ع سرعات 100 ويتكتب السرعة الللي شغال عليها الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 54,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الماكينة",
+    "extra": [],
+    "section": "",
+    "row": 7,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "السيور والمجفف",
+    "extra": [],
+    "section": "",
+    "row": 31,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 43,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة العمدان والبارات والسنون العمدان.",
+    "extra": [],
+    "section": "",
+    "row": 14,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مروحة تبريد الموتور والانفرتر.",
+    "extra": [],
+    "section": "",
+    "row": 19,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مراوح تقفيل لوحة و الكنترول ونظافتها.",
+    "extra": [],
+    "section": "",
+    "row": 26,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "clamp force المكنة يحقق القيمة ولا يهرب.",
+    "extra": [],
+    "section": "",
+    "row": 27,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من سلامة الانفرتر",
+    "extra": [],
+    "section": "",
+    "row": 38,
+    "cols": [],
+    "status": null
+   }
+  ],
+  "LM|check list": [
+   {
+    "text": "تنظيف الماكينة والعربية ومسارات البلتة والفرن وتحت المنجلة وفوقها .",
+    "extra": [],
+    "section": "",
+    "row": 8,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة المسامير تثبيت الفرش ,والحسيرة.",
+    "extra": [],
+    "section": "",
+    "row": 9,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة السويتشات واجهزة الامان ومراجعة تثبيت الابواب وتثبيت السويتش",
+    "extra": [],
+    "section": "",
+    "row": 10,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم البلي الفرن والبالتة واللوكات و وبستم القفل.",
+    "extra": [],
+    "section": "",
+    "row": 11,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر موتور السيرفو و,فلتر الموتور.",
+    "extra": [],
+    "section": "",
+    "row": 12,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة الفلتر (4 فلاتر خارجية و فلتر زيت) ومراجعة حساس فلتر الزيت.",
+    "extra": [],
+    "section": "",
+    "row": 13,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر المياه الخارجي والداخلي .",
+    "extra": [],
+    "section": "",
+    "row": 15,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة تسريبات الزيت من بداية ونهاية الخراطيم الهيدروليك واالبلوكات",
+    "extra": [],
+    "section": "",
+    "row": 16,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة السخانات والحساسات من طرف الكهربائي.",
+    "extra": [],
+    "section": "",
+    "row": 17,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف الكابينة وفلاتر كابينة الكهرباء للموتور والكهرباء والانفرتر.",
+    "extra": [],
+    "section": "",
+    "row": 18,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التزييت وتحربة التزييت",
+    "extra": [],
+    "section": "",
+    "row": 20,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مستوي الزيت .",
+    "extra": [],
+    "section": "",
+    "row": 21,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة سنترة الفرن.",
+    "extra": [],
+    "section": "",
+    "row": 22,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تسريب زيت من اي من بلوف الحقن او مجموعة الطلمبة",
+    "extra": [],
+    "section": "",
+    "row": 23,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة طبة بلف الكوروتسريب الزيت.",
+    "extra": [],
+    "section": "",
+    "row": 24,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف المبادل الحراري للماكينة.",
+    "extra": [],
+    "section": "",
+    "row": 25,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مدي تناسب سخان الفونية مع طول وقطر السخان.",
+    "extra": [],
+    "section": "",
+    "row": 28,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فيشة الروبوت وفيشة كوبري الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 29,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التراي للفرن والتكد من سلامته.",
+    "extra": [],
+    "section": "",
+    "row": 30,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة السير",
+    "extra": [],
+    "section": "",
+    "row": 32,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "صوت وحرارة الموتور الموتور",
+    "extra": [],
+    "section": "",
+    "row": 33,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم بلي الموتور والسير",
+    "extra": [],
+    "section": "",
+    "row": 34,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من عدم قطع في السير (كام قطعة)",
+    "extra": [],
+    "section": "",
+    "row": 35,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من عجل السير",
+    "extra": [],
+    "section": "",
+    "row": 36,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من الوصلات الكهربائية للسير والاتصال بالروبوت",
+    "extra": [],
+    "section": "",
+    "row": 37,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من شد السير",
+    "extra": [],
+    "section": "",
+    "row": 39,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من اللدعامات والقوائم.",
+    "extra": [],
+    "section": "",
+    "row": 40,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "المجفف سليم او لا",
+    "extra": [],
+    "section": "",
+    "row": 41,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف الكابينة وفلتر الكابينة",
+    "extra": [],
+    "section": "",
+    "row": 44,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر هواء الروبوت (8 بار)",
+    "extra": [],
+    "section": "",
+    "row": 45,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم بلي الروبوت بعد تنظيف الشحم القديم وتنظيف البارات (وعمل مشحمة جديدة )",
+    "extra": [],
+    "section": "",
+    "row": 46,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مسارات الكابات و الحماية البلاستيكية للكابلات (تراي)",
+    "extra": [],
+    "section": "",
+    "row": 47,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة صدادات نهاية المشوار .",
+    "extra": [],
+    "section": "",
+    "row": 48,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة توصيل الحساسات وتامين السلوك.",
+    "extra": [],
+    "section": "",
+    "row": 49,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة الشاشة وغطاء الحماية ومسامير التثبيت.",
+    "extra": [],
+    "section": "",
+    "row": 50,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة حساسات نهاية المشوار لكل حركة",
+    "extra": [],
+    "section": "",
+    "row": 51,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فم وصلات المشاحم واختبارها",
+    "extra": [],
+    "section": "",
+    "row": 52,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التراي للروبوت وتوصيل الاسلاك.",
+    "extra": [],
+    "section": "",
+    "row": 53,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تجربة الروبوت ع سرعات 100 ويتكتب السرعة الللي شغال عليها الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 54,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الماكينة",
+    "extra": [],
+    "section": "",
+    "row": 7,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "السيور والمجفف",
+    "extra": [],
+    "section": "",
+    "row": 31,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 43,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة العمدان والبارات والسنون العمدان.",
+    "extra": [],
+    "section": "",
+    "row": 14,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مروحة تبريد الموتور والانفرتر.",
+    "extra": [],
+    "section": "",
+    "row": 19,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مراوح تقفيل لوحة و الكنترول ونظافتها.",
+    "extra": [],
+    "section": "",
+    "row": 26,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "clamp force المكنة يحقق القيمة ولا يهرب.",
+    "extra": [],
+    "section": "",
+    "row": 27,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من سلامة الانفرتر",
+    "extra": [],
+    "section": "",
+    "row": 38,
+    "cols": [],
+    "status": null
+   }
+  ],
+  "LS|check list ": [
+   {
+    "text": "تنظيف الماكينة والعربية ومسارات البلتة والفرن وتحت المنجلة وفوقها .",
+    "extra": [],
+    "section": "",
+    "row": 8,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة المسامير تثبيت الفرش ,والحسيرة.",
+    "extra": [],
+    "section": "",
+    "row": 9,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة السويتشات واجهزة الامان ومراجعة تثبيت الابواب وتثبيت السويتش",
+    "extra": [],
+    "section": "",
+    "row": 10,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم البلي الفرن والبالتة واللوكات و وبستم القفل.",
+    "extra": [],
+    "section": "",
+    "row": 11,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر موتور السيرفو و,فلتر الموتور.",
+    "extra": [],
+    "section": "",
+    "row": 12,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة الفلتر (4 فلاتر خارجية و فلتر زيت) ومراجعة حساس فلتر الزيت.",
+    "extra": [],
+    "section": "",
+    "row": 13,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر المياه الخارجي والداخلي .",
+    "extra": [],
+    "section": "",
+    "row": 15,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة تسريبات الزيت من بداية ونهاية الخراطيم الهيدروليك واالبلوكات",
+    "extra": [],
+    "section": "",
+    "row": 16,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة السخانات والحساسات من طرف الكهربائي.",
+    "extra": [],
+    "section": "",
+    "row": 17,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف الكابينة وفلاتر كابينة الكهرباء للموتور والكهرباء والانفرتر.",
+    "extra": [],
+    "section": "",
+    "row": 18,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التزييت وتحربة التزييت",
+    "extra": [],
+    "section": "",
+    "row": 20,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مستوي الزيت .",
+    "extra": [],
+    "section": "",
+    "row": 21,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة سنترة الفرن.",
+    "extra": [],
+    "section": "",
+    "row": 22,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تسريب زيت من اي من بلوف الحقن او مجموعة الطلمبة",
+    "extra": [],
+    "section": "",
+    "row": 23,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة طبة بلف الكوروتسريب الزيت.",
+    "extra": [],
+    "section": "",
+    "row": 24,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف المبادل الحراري للماكينة.",
+    "extra": [],
+    "section": "",
+    "row": 25,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مدي تناسب سخان الفونية مع طول وقطر السخان.",
+    "extra": [],
+    "section": "",
+    "row": 28,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فيشة الروبوت وفيشة كوبري الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 29,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التراي للفرن والتكد من سلامته.",
+    "extra": [],
+    "section": "",
+    "row": 30,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة السير",
+    "extra": [],
+    "section": "",
+    "row": 32,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "صوت وحرارة الموتور الموتور",
+    "extra": [],
+    "section": "",
+    "row": 33,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم بلي الموتور والسير",
+    "extra": [],
+    "section": "",
+    "row": 34,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من عدم قطع في السير (كام قطعة)",
+    "extra": [],
+    "section": "",
+    "row": 35,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من عجل السير",
+    "extra": [],
+    "section": "",
+    "row": 36,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من الوصلات الكهربائية للسير والاتصال بالروبوت",
+    "extra": [],
+    "section": "",
+    "row": 37,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من شد السير",
+    "extra": [],
+    "section": "",
+    "row": 39,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من اللدعامات والقوائم.",
+    "extra": [],
+    "section": "",
+    "row": 40,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "المجفف سليم او لا",
+    "extra": [],
+    "section": "",
+    "row": 41,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف الكابينة وفلتر الكابينة",
+    "extra": [],
+    "section": "",
+    "row": 44,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر هواء الروبوت (8 بار)",
+    "extra": [],
+    "section": "",
+    "row": 45,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم بلي الروبوت بعد تنظيف الشحم القديم وتنظيف البارات (وعمل مشحمة جديدة )",
+    "extra": [],
+    "section": "",
+    "row": 46,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مسارات الكابات و الحماية البلاستيكية للكابلات (تراي)",
+    "extra": [],
+    "section": "",
+    "row": 47,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة صدادات نهاية المشوار .",
+    "extra": [],
+    "section": "",
+    "row": 48,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة توصيل الحساسات وتامين السلوك.",
+    "extra": [],
+    "section": "",
+    "row": 49,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة الشاشة وغطاء الحماية ومسامير التثبيت.",
+    "extra": [],
+    "section": "",
+    "row": 50,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة حساسات نهاية المشوار لكل حركة",
+    "extra": [],
+    "section": "",
+    "row": 51,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فم وصلات المشاحم واختبارها",
+    "extra": [],
+    "section": "",
+    "row": 52,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التراي للروبوت وتوصيل الاسلاك.",
+    "extra": [],
+    "section": "",
+    "row": 53,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تجربة الروبوت ع سرعات 100 ويتكتب السرعة الللي شغال عليها الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 54,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الماكينة",
+    "extra": [],
+    "section": "",
+    "row": 7,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "السيور والمجفف",
+    "extra": [],
+    "section": "",
+    "row": 31,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 43,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة العمدان والبارات والسنون العمدان.",
+    "extra": [],
+    "section": "",
+    "row": 14,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مروحة تبريد الموتور والانفرتر.",
+    "extra": [],
+    "section": "",
+    "row": 19,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مراوح تقفيل لوحة و الكنترول ونظافتها.",
+    "extra": [],
+    "section": "",
+    "row": 26,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "clamp force المكنة يحقق القيمة ولا يهرب.",
+    "extra": [],
+    "section": "",
+    "row": 27,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من سلامة الانفرتر",
+    "extra": [],
+    "section": "",
+    "row": 38,
+    "cols": [],
+    "status": null
+   }
+  ],
+  "WINTEC|Sheet1": [
+   {
+    "text": "تنظيف الماكينة والعربية ومسارات البلتة والفرن وتحت المنجلة وفوقها .",
+    "extra": [],
+    "section": "",
+    "row": 8,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة المسامير تثبيت الفرش ,والحسيرة.",
+    "extra": [],
+    "section": "",
+    "row": 9,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة السويتشات واجهزة الامان ومراجعة تثبيت الابواب وتثبيت السويتش",
+    "extra": [],
+    "section": "",
+    "row": 10,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم البلي الفرن والبالتة واللوكات و وبستم القفل.",
+    "extra": [],
+    "section": "",
+    "row": 11,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر موتور السيرفو و,فلتر الموتور.",
+    "extra": [],
+    "section": "",
+    "row": 12,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة الفلتر (4 فلاتر خارجية و فلتر زيت) ومراجعة حساس فلتر الزيت.",
+    "extra": [],
+    "section": "",
+    "row": 13,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر المياه الخارجي والداخلي .",
+    "extra": [],
+    "section": "",
+    "row": 15,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة تسريبات الزيت من بداية ونهاية الخراطيم الهيدروليك واالبلوكات",
+    "extra": [],
+    "section": "",
+    "row": 16,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة السخانات والحساسات من طرف الكهربائي.",
+    "extra": [],
+    "section": "",
+    "row": 17,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف الكابينة وفلاتر كابينة الكهرباء للموتور والكهرباء والانفرتر.",
+    "extra": [],
+    "section": "",
+    "row": 18,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التزييت وتحربة التزييت",
+    "extra": [],
+    "section": "",
+    "row": 20,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مستوي الزيت .",
+    "extra": [],
+    "section": "",
+    "row": 21,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة سنترة الفرن.",
+    "extra": [],
+    "section": "",
+    "row": 22,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تسريب زيت من اي من بلوف الحقن او مجموعة الطلمبة",
+    "extra": [],
+    "section": "",
+    "row": 23,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة طبة بلف الكوروتسريب الزيت.",
+    "extra": [],
+    "section": "",
+    "row": 24,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف المبادل الحراري للماكينة.",
+    "extra": [],
+    "section": "",
+    "row": 25,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مدي تناسب سخان الفونية مع طول وقطر السخان.",
+    "extra": [],
+    "section": "",
+    "row": 28,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فيشة الروبوت وفيشة كوبري الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 29,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التراي للفرن والتكد من سلامته.",
+    "extra": [],
+    "section": "",
+    "row": 30,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة السير",
+    "extra": [],
+    "section": "",
+    "row": 32,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "صوت وحرارة الموتور الموتور",
+    "extra": [],
+    "section": "",
+    "row": 33,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم بلي الموتور والسير",
+    "extra": [],
+    "section": "",
+    "row": 34,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من عدم قطع في السير (كام قطعة)",
+    "extra": [],
+    "section": "",
+    "row": 35,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من عجل السير",
+    "extra": [],
+    "section": "",
+    "row": 36,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من الوصلات الكهربائية للسير والاتصال بالروبوت",
+    "extra": [],
+    "section": "",
+    "row": 37,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من شد السير",
+    "extra": [],
+    "section": "",
+    "row": 39,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من اللدعامات والقوائم.",
+    "extra": [],
+    "section": "",
+    "row": 40,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "المجفف سليم او لا",
+    "extra": [],
+    "section": "",
+    "row": 41,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف الكابينة وفلتر الكابينة",
+    "extra": [],
+    "section": "",
+    "row": 44,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تنظيف فلتر هواء الروبوت (8 بار)",
+    "extra": [],
+    "section": "",
+    "row": 45,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تشحيم بلي الروبوت بعد تنظيف الشحم القديم وتنظيف البارات (وعمل مشحمة جديدة )",
+    "extra": [],
+    "section": "",
+    "row": 46,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مسارات الكابات و الحماية البلاستيكية للكابلات (تراي)",
+    "extra": [],
+    "section": "",
+    "row": 47,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة صدادات نهاية المشوار .",
+    "extra": [],
+    "section": "",
+    "row": 48,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة توصيل الحساسات وتامين السلوك.",
+    "extra": [],
+    "section": "",
+    "row": 49,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة الشاشة وغطاء الحماية ومسامير التثبيت.",
+    "extra": [],
+    "section": "",
+    "row": 50,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة حساسات نهاية المشوار لكل حركة",
+    "extra": [],
+    "section": "",
+    "row": 51,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "فم وصلات المشاحم واختبارها",
+    "extra": [],
+    "section": "",
+    "row": 52,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة التراي للروبوت وتوصيل الاسلاك.",
+    "extra": [],
+    "section": "",
+    "row": 53,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "تجربة الروبوت ع سرعات 100 ويتكتب السرعة الللي شغال عليها الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 54,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الماكينة",
+    "extra": [],
+    "section": "",
+    "row": 7,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "السيور والمجفف",
+    "extra": [],
+    "section": "",
+    "row": 31,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "الروبوت",
+    "extra": [],
+    "section": "",
+    "row": 43,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "نظافة العمدان والبارات والسنون العمدان.",
+    "extra": [],
+    "section": "",
+    "row": 14,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مروحة تبريد الموتور والانفرتر.",
+    "extra": [],
+    "section": "",
+    "row": 19,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "مراجعة مراوح تقفيل لوحة و الكنترول ونظافتها.",
+    "extra": [],
+    "section": "",
+    "row": 26,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "clamp force المكنة يحقق القيمة ولا يهرب.",
+    "extra": [],
+    "section": "",
+    "row": 27,
+    "cols": [],
+    "status": null
+   },
+   {
+    "text": "التاكد من سلامة الانفرتر",
+    "extra": [],
+    "section": "",
+    "row": 38,
+    "cols": [],
+    "status": null
+   }
+  ],
+  "chiller|check list of chiller تشغيل ": [
+   {
+    "text": "درجة حرارة المياه المبردة المغذية (CHW Supply Temp)",
+    "extra": [
+     [
+      "المدى الطبيعي (Normal Range)",
+      "11.0 – 15.0 °C"
+     ]
+    ],
+    "section": "جدول تسجيل قراءات الشيلر المركزي المبرد بالهواء (Air-Cooled Chiller Daily Log)",
+    "row": 5,
+    "cols": [
+     [
+      2,
+      "م",
+      "1"
+     ],
+     [
+      4,
+      "المدى الطبيعي (Normal Range)",
+      "11.0 – 15.0 °C"
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "درجة حرارة المياه المبردة الراجعة (CHW Return Temp)",
+    "extra": [
+     [
+      "المدى الطبيعي (Normal Range)",
+      "14.0 - 17.0 °C"
+     ]
+    ],
+    "section": "جدول تسجيل قراءات الشيلر المركزي المبرد بالهواء (Air-Cooled Chiller Daily Log)",
+    "row": 6,
+    "cols": [
+     [
+      2,
+      "م",
+      "2"
+     ],
+     [
+      4,
+      "المدى الطبيعي (Normal Range)",
+      "14.0 - 17.0 °C"
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "ضغط المكثف لغاز الفريون (Condenser Pressure)",
+    "extra": [
+     [
+      "المدى الطبيعي (Normal Range)",
+      "10.0 - 14.0 bar"
+     ]
+    ],
+    "section": "جدول تسجيل قراءات الشيلر المركزي المبرد بالهواء (Air-Cooled Chiller Daily Log)",
+    "row": 7,
+    "cols": [
+     [
+      2,
+      "م",
+      "3"
+     ],
+     [
+      4,
+      "المدى الطبيعي (Normal Range)",
+      "10.0 - 14.0 bar"
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "ضغط السحب للضاغط (Compressor Suction Pressure)",
+    "extra": [
+     [
+      "المدى الطبيعي (Normal Range)",
+      "2.0 – 3.5 bar"
+     ]
+    ],
+    "section": "جدول تسجيل قراءات الشيلر المركزي المبرد بالهواء (Air-Cooled Chiller Daily Log)",
+    "row": 8,
+    "cols": [
+     [
+      2,
+      "م",
+      "4"
+     ],
+     [
+      4,
+      "المدى الطبيعي (Normal Range)",
+      "2.0 – 3.5 bar"
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "ضغط الطرد للضاغط (Compressor Discharge Pressure)",
+    "extra": [
+     [
+      "المدى الطبيعي (Normal Range)",
+      "10.0 - 14.0 bar"
+     ]
+    ],
+    "section": "جدول تسجيل قراءات الشيلر المركزي المبرد بالهواء (Air-Cooled Chiller Daily Log)",
+    "row": 9,
+    "cols": [
+     [
+      2,
+      "م",
+      "5"
+     ],
+     [
+      4,
+      "المدى الطبيعي (Normal Range)",
+      "10.0 - 14.0 bar"
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "فحص مستويات الزيت",
+    "extra": [
+     [
+      "المكون الرئيسي",
+      "الشيلر (Chiller)"
+     ],
+     [
+      "معدل الفحص",
+      "شهري"
+     ],
+     [
+      "أدوات الفحص والقياس",
+      "فحص بصري / مؤشر مستوي الزيت"
+     ],
+     [
+      "حالة المطابقة",
+      "[ ] مطابق"
+     ]
+    ],
+    "section": "الفحص والصيانه الشهري للشيلر :",
+    "row": 5,
+    "cols": [
+     [
+      11,
+      "المكون الرئيسي",
+      "الشيلر (Chiller)"
+     ],
+     [
+      12,
+      "معدل الفحص",
+      "شهري"
+     ],
+     [
+      14,
+      "أدوات الفحص والقياس",
+      "فحص بصري / مؤشر مستوي الزيت"
+     ],
+     [
+      15,
+      "حالة المطابقة",
+      "[ ] مطابق"
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "التأكد من معايرة حساسات الـ HP/LP",
+    "extra": [
+     [
+      "المكون الرئيسي",
+      "الشيلر (Chiller)"
+     ],
+     [
+      "معدل الفحص",
+      "شهري"
+     ],
+     [
+      "أدوات الفحص والقياس",
+      "لوحه الشيلر وقراءه الحساسات"
+     ],
+     [
+      "حالة المطابقة",
+      "[ ] مطابق"
+     ]
+    ],
+    "section": "الفحص والصيانه الشهري للشيلر :",
+    "row": 7,
+    "cols": [
+     [
+      11,
+      "المكون الرئيسي",
+      "الشيلر (Chiller)"
+     ],
+     [
+      12,
+      "معدل الفحص",
+      "شهري"
+     ],
+     [
+      14,
+      "أدوات الفحص والقياس",
+      "لوحه الشيلر وقراءه الحساسات"
+     ],
+     [
+      15,
+      "حالة المطابقة",
+      "[ ] مطابق"
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "فحص عزل ملفات الضاغط",
+    "extra": [
+     [
+      "المكون الرئيسي",
+      "الشيلر (Chiller)"
+     ],
+     [
+      "معدل الفحص",
+      "شهري"
+     ],
+     [
+      "أدوات الفحص والقياس",
+      "جهاز الميجر"
+     ],
+     [
+      "حالة المطابقة",
+      "[ ] مطابق"
+     ]
+    ],
+    "section": "الفحص والصيانه الشهري للشيلر :",
+    "row": 9,
+    "cols": [
+     [
+      11,
+      "المكون الرئيسي",
+      "الشيلر (Chiller)"
+     ],
+     [
+      12,
+      "معدل الفحص",
+      "شهري"
+     ],
+     [
+      14,
+      "أدوات الفحص والقياس",
+      "جهاز الميجر"
+     ],
+     [
+      15,
+      "حالة المطابقة",
+      "[ ] مطابق"
+     ]
+    ],
+    "status": null
+   }
+  ],
+  "chiller|check list of chiller صيانه ": [
+   {
+    "text": "فحص حالة الكباسات والتأكد من عدم وجود تسريب زيت أو فريون.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة ضغط السحب والطرد الخاص بالكباسات.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "قياس التيار الكهربائي للكباسات والتأكد من أنه في الحدود الطبيعية.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة درجة حرارة الكباسات أثناء التشغيل.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من عدم وجود أصوات أو اهتزازات غير طبيعية بالكباسات.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من كفاءة صمامات السولينويد وقدرتها على الفتح والغلق.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص صمامات التحكم في الفريون والتأكد من عدم وجود تسريب.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة كفاءة التحكم في تدفق الفريون.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص الفلاتر والتأكد من عدم وجود تسريب أو انسداد.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مواسير نقل الفريون والتأكد من عدم وجود تسريب.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 15,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص العزل الحراري لمواسير الفريون والتأكد من سلامته.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 16,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص وصلات ولحامات مواسير الفريون النحاسية والتأكد من عدم وجود تسريب.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 17,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص صمامات التحكم التي تعمل بالضغط والتأكد من انتظام الفتح والغلق.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 18,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من نظافة ملفات المكثف وعدم وجود انسداد بها.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 19,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص موتور ضخ المياه والتأكد من عدم وجود سخونة أو أصوات غير طبيعية.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 20,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من عدم وجود تسريب مياه من مواسير السحب الخاصة بالموتور.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 21,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص خزان استقبال الفريون والتأكد من عدم وجود تسريب من الوصلات.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 22,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص شاشة التحكم وأزرار التشغيل والتأكد من سلامة ظهور القراءات.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 23,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة نظام الإنذار والتأكد من عدم وجود إنذارات غير طبيعية.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 24,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من نظافة لوحة الكهرباء وعدم وجود أتربة أو توصيلات مفكوكة ظاهرة.",
+    "extra": [],
+    "section": "يومي — ال Check List للشيلر",
+    "row": 25,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص ملفات تشغيل صمامات السولينويد والتأكد من سلامة التوصيلات الكهربائية.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف صمامات السولينويد وفحص كفاءة عملها.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص صمامات التحكم في الفريون والتأكد من سلامة جسم الصمام وعدم وجود تآكل أو تلف.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص الصمامات التي تعمل بالضغط والتأكد من سلامة جسمها وعدم وجود تسريب.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مواسير الفريون والتأكد من سلامة العزل الحراري وعدم وجود تلف أو تكثف مياه.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص الوصلات والأكواع واللحامات الخاصة بمواسير الفريون والتأكد من سلامتها.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف جسم مشغل الصمام وفحص التوصيلات الخاصة به.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص وتنظيف ملفات المكثف والتأكد من سلامة الشبكة وعدم وجود تلف.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص موتور ضخ المياه والتأكد من سلامة جسمه وعدم وجود شروخ.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص رولمان بلي موتور ضخ المياه والتأكد من سلامته وتشحيمه.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 15,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص خزان استقبال الفريون والتأكد من سلامة جسمه وتثبيت قواعده.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 16,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص لوحة كهرباء الشيلر وربط التوصيلات وفحص وحدات التحكم والتأكد من سلامة التهوية.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 17,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف سربنتينة المكثف وفحص المواسير والوصلات والأكواع والتأكد من عدم وجود تسريب.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 18,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف الهيكل الخارجي للشيلر وفحص حوامل التثبيت وربط المسامير والصواميل.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 19,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مراوح التبريد والتأكد من اتزان الريش وسلامة رولمان البلي وموتور المراوح وشبكات الحماية وقواعد التثبيت.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 20,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   }
+  ],
+  "compressor|check list of compressor تشغيل": [
+   {
+    "text": "مستوى الزيت",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "ضمن المستوى المحدد من الشركة المصنعة"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 5,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "ضمن المستوى المحدد من الشركة المصنعة"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "حالة الزيت",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "نظيف وخالٍ من الشوائب"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 6,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "نظيف وخالٍ من الشوائب"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فاصل الزيت",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليم ولا يوجد تسريب او تلف"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 7,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليم ولا يوجد تسريب او تلف"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ضغط التشغيل",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "ضمن ضغط التشغيل المسموح"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 8,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "ضمن ضغط التشغيل المسموح"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "درجة حراره الوسط",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "ضمن الحد المسموح للتشغيل"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 9,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "ضمن الحد المسموح للتشغيل"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تسريب الزيت",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "لا يوجد أي تسريب"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 10,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "لا يوجد أي تسريب"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تسريب الهواء",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "لا يوجد تسريب من الوصلات والخراطيم"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 11,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "لا يوجد تسريب من الوصلات والخراطيم"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فلتر الهواء",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "نظيف وغير مسدود"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 12,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "نظيف وغير مسدود"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فلتر الزيت",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليم وغير مسدود"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 13,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليم وغير مسدود"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فلتر الحصيره",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "نظيف وغير مسدود"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 14,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "نظيف وغير مسدود"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "طبه التصفيه",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليمه ومحكمه ولا يوجد تسريب"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 15,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليمه ومحكمه ولا يوجد تسريب"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "المبرد Cooler",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "نظيف وخالٍ من الأتربة والانسداد"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 16,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "نظيف وخالٍ من الأتربة والانسداد"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مروحه التبريد",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليمه وتعمل بصوره صحيحه"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 17,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليمه وتعمل بصوره صحيحه"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "السيور / الكوبلن",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليمة ومضبوطة ولا يوجد تلف"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 18,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليمة ومضبوطة ولا يوجد تلف"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "الاهتزاز",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "لا يوجد اهتزاز غير طبيعي"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 19,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "لا يوجد اهتزاز غير طبيعي"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "الضوضاء",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "لا يوجد صوت غير طبيعي"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 20,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "لا يوجد صوت غير طبيعي"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "صمام الأمان",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليم ويعمل بصورة صحيحة"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 21,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليم ويعمل بصورة صحيحة"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "امان الابواب",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليم ويعمل بصوره صحيحه عند فتح الابواب"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 22,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليم ويعمل بصوره صحيحه عند فتح الابواب"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مقياس الضغط",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليم والقراءة واضحة"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 23,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليم والقراءة واضحة"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "حساس الضغط",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليم ويعطي قراءه صحيحه"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 24,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليم ويعطي قراءه صحيحه"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تصريف المياه Drain",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "يعمل بصورة صحيحة ولا يوجد تجمع مياه"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 25,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "يعمل بصورة صحيحة ولا يوجد تجمع مياه"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التوصيلات الكهربائية",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "مثبتة وسليمة ولا يوجد سخونة"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 26,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "مثبتة وسليمة ولا يوجد سخونة"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "جهد التشغيل",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "ضمن الحدود المسموح بها طبقا لبيانات الشركه المصنعه"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 27,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "ضمن الحدود المسموح بها طبقا لبيانات الشركه المصنعه"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تيار التشغيل",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "ضمن الحدود المسموح بها طبقا لبيانات الشركه المصنعه"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 28,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "ضمن الحدود المسموح بها طبقا لبيانات الشركه المصنعه"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "حمايه زياده الحمل",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليمه ومضبوطه علي القيمه المناسبه"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 29,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليمه ومضبوطه علي القيمه المناسبه"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "الكابلات",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "العزل سليم ولا يوجد قطع أو تلف"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 30,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "العزل سليم ولا يوجد قطع أو تلف"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "لوحة التحكم",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "لا توجد إنذارات أو أعطال"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 31,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "لا توجد إنذارات أو أعطال"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "الترامل",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "مثبته جيدا ولا يوجد سخونه او اثار احتراق"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 32,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "مثبته جيدا ولا يوجد سخونه او اثار احتراق"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "Emergency Stop",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "يعمل بصورة صحيحة"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 33,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "يعمل بصورة صحيحة"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "Air End",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليم ولا يوجد صوت او اهتزاز غير طبيعي"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 34,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليم ولا يوجد صوت او اهتزاز غير طبيعي"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تايمر التشغيل والفصل",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "يعمل بصوره صحيحه وفق اعدادات التشغيل"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 35,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "يعمل بصوره صحيحه وفق اعدادات التشغيل"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "جسم الكمبروسر",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "لا يوجد تلف أو صدأ أو أجزاء مفكوكة"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 36,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "لا يوجد تلف أو صدأ أو أجزاء مفكوكة"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ساعات التشغيل",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "تم تسجيلها ومقارنتها بجدول الصيانة"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 37,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "تم تسجيلها ومقارنتها بجدول الصيانة"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "النظافة العامة",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "الكمبروسر والمنطقة المحيطة نظيفة"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 38,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "الكمبروسر والمنطقة المحيطة نظيفة"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التهوية",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "فتحات التهوية مفتوحة وغير مسدودة"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 39,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "فتحات التهوية مفتوحة وغير مسدودة"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "عدد مرات فتح بلف الدخول",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "يعمل بصوره صحيحه ولا يوجد خلل في الفتح والغلق"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 40,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "يعمل بصوره صحيحه ولا يوجد خلل في الفتح والغلق"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "بلف الدخول",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليم ويعمل بصوره صحيحه ولا يوجد تسريب"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 41,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليم ويعمل بصوره صحيحه ولا يوجد تسريب"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "بلف عدم الرجوع",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "يعمل بصوره صحيحه ويمنع رجوع الهواء"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 42,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "يعمل بصوره صحيحه ويمنع رجوع الهواء"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "الخزان Receiver",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليم ولا يوجد تسريب أو تلف ظاهر"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 43,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليم ولا يوجد تسريب أو تلف ظاهر"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "الوصلات والخراطيم",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليمة ومثبتة جيداً"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 44,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليمة ومثبتة جيداً"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "رولمان بلي الموتور",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليم ولا يوجد صوت او سخونه غير طبيعيه"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 45,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليم ولا يوجد صوت او سخونه غير طبيعيه"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "Kaeser Controller",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليم ويعمل بدزن اعطال او انذارات"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 46,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليم ويعمل بدزن اعطال او انذارات"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "Sigma Controller",
+    "extra": [
+     [
+      "المواصفة المطلوب التأكد منها",
+      "سليم ويعمل بدزن اعطال او انذارات"
+     ]
+    ],
+    "section": "ال Check List الخاصه بالكومبروسر",
+    "row": 47,
+    "cols": [
+     [
+      3,
+      "المواصفة المطلوب التأكد منها",
+      "سليم ويعمل بدزن اعطال او انذارات"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   }
+  ],
+  "compressor|check list of compressor صيانه": [
+   {
+    "text": "فحص جسم الكمبروسر والتأكد من عدم وجود تلف أو شروخ.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من مستوى الزيت داخل خزان الزيت.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من عدم وجود تسريب زيت أو هواء من الوصلات.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة درجات حرارة الكمبروسر من الشاشة والتأكد أنها في المعدل المحدد (75–95).",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص المبرد ومروحة التبريد والتأكد من سلامة ريش المروحة.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص صمام تصريف الزيت والتأكد من عدم وجود تسريب.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص جسم المحرك والتأكد من عدم وجود تسريب زيت أو تلف ظاهر.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ملاحظة صوت المحرك والتأكد من عدم وجود أصوات غير طبيعية.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ملاحظة اهتزاز المحرك والتأكد من عدم وجود اهتزاز غير طبيعي.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من درجة حرارة المحرك أثناء التشغيل.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من إحكام مسامير تثبيت المحرك.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 15,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص خزان فصل الزيت والتأكد من عدم وجود تسريب.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 16,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من إحكام مسامير تثبيت خزان فصل الزيت.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 17,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص ماسورة رجوع الزيت أعلى الخزان والتأكد من عدم انسدادها.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 18,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص لوحة الكهرباء والتأكد من سلامة التوصيلات والكونتاكتور والأوفرلود وزر الطوارئ.",
+    "extra": [],
+    "section": "يومي — ال Check List للكمبروسر",
+    "row": 19,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص محركات مراوح التبريد والتأكد من عدم وجود أصوات أو اهتزازات غير طبيعية.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص ريش مراوح التبريد والتأكد من عدم وجود كسور أو تلف.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من دوران مراوح التبريد في الاتجاه الصحيح.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص شبكات الحماية الخاصة بالمراوح والتأكد من سلامتها وتثبيتها.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص المبادلات الحرارية الخاصة بتبريد الهواء والزيت والتأكد من عدم وجود تلف أو شروخ.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص شبكة الحماية الموجودة أمام المبادلات الحرارية والتأكد من سلامتها.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص فلتر الزيت ومواسيره والتأكد من نظافتها وعدم وجود تسريب أو تلف.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص فلتر سحب الهواء والتأكد من سلامته وإحكام غطائه وعدم وجود تسريب هواء.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مواسير الهواء المضغوط بين الكمبروسر وخزان الهواء والتأكد من عدم وجود تسريب أو شروخ.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص الصمام المغناطيسي وصمام تحويل مسار الزيت والتأكد من سلامة الأجزاء والتوصيلات وعدم وجود تسريب، والتأكد من استجابتهما لأوامر التشغيل.",
+    "extra": [],
+    "section": "شهري — ال Check List للكمبروسر",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   }
+  ],
+  "cooling tower|check list cooling tower تشغيل": [
+   {
+    "text": "عنصر القياس لبرج التبريد (Direct Drive CT)",
+    "extra": [
+     [
+      "—",
+      "المدى الطبيعي المقبول"
+     ],
+     [
+      "—",
+      "برج 1 (CT-1)"
+     ],
+     [
+      "—",
+      "برج 2 (CT-2)"
+     ],
+     [
+      "—",
+      "ملاحظات الفحص الميداني"
+     ]
+    ],
+    "section": "",
+    "row": 5,
+    "cols": [
+     [
+      5,
+      "",
+      "المدى الطبيعي المقبول"
+     ],
+     [
+      6,
+      "",
+      "برج 1 (CT-1)"
+     ],
+     [
+      7,
+      "",
+      "برج 2 (CT-2)"
+     ],
+     [
+      8,
+      "",
+      "ملاحظات الفحص الميداني"
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "درجة حرارة محامل محرك المروحة (Fan Motor Bearings)",
+    "extra": [
+     [
+      "—",
+      "< 60.0 °C"
+     ]
+    ],
+    "section": "",
+    "row": 6,
+    "cols": [
+     [
+      5,
+      "",
+      "< 60.0 °C"
+     ],
+     [
+      6,
+      "",
+      ""
+     ],
+     [
+      7,
+      "",
+      ""
+     ],
+     [
+      8,
+      "",
+      ""
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "سحب تيار الأمبير للمحرك (Fan Motor Current)",
+    "extra": [
+     [
+      "—",
+      "حسب لوحة المحرك (FLA)"
+     ]
+    ],
+    "section": "",
+    "row": 7,
+    "cols": [
+     [
+      5,
+      "",
+      "حسب لوحة المحرك (FLA)"
+     ],
+     [
+      6,
+      "",
+      ""
+     ],
+     [
+      7,
+      "",
+      ""
+     ],
+     [
+      8,
+      "",
+      ""
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "تردد تشغيل المروحة عبر الـ VFD",
+    "extra": [
+     [
+      "—",
+      "45.0 - 50.0 Hz (أو تلقائي)"
+     ]
+    ],
+    "section": "",
+    "row": 8,
+    "cols": [
+     [
+      5,
+      "",
+      "45.0 - 50.0 Hz (أو تلقائي)"
+     ],
+     [
+      6,
+      "",
+      ""
+     ],
+     [
+      7,
+      "",
+      ""
+     ],
+     [
+      8,
+      "",
+      ""
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "مستوى اهتزاز جسم المحرك والمروحة (Vibration)",
+    "extra": [
+     [
+      "—",
+      "< 4.0 mm/s"
+     ]
+    ],
+    "section": "",
+    "row": 9,
+    "cols": [
+     [
+      5,
+      "",
+      "< 4.0 mm/s"
+     ],
+     [
+      6,
+      "",
+      ""
+     ],
+     [
+      7,
+      "",
+      ""
+     ],
+     [
+      8,
+      "",
+      ""
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "مستوى ونقاء المياه في الحوض السفلي (Basin Water)",
+    "extra": [
+     [
+      "—",
+      "نظيف / ممتلئ هندسياً"
+     ]
+    ],
+    "section": "",
+    "row": 10,
+    "cols": [
+     [
+      5,
+      "",
+      "نظيف / ممتلئ هندسياً"
+     ],
+     [
+      6,
+      "",
+      ""
+     ],
+     [
+      7,
+      "",
+      ""
+     ],
+     [
+      8,
+      "",
+      ""
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "الرقم الهيدروجيني وحموضة المياه (Water pH)",
+    "extra": [],
+    "section": "",
+    "row": 11,
+    "cols": [
+     [
+      5,
+      "",
+      "7.0 - 8.5"
+     ],
+     [
+      6,
+      "",
+      ""
+     ],
+     [
+      7,
+      "",
+      ""
+     ],
+     [
+      8,
+      "",
+      ""
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "المكون الرئيسي",
+    "extra": [
+     [
+      "—",
+      "معدل الفحص"
+     ],
+     [
+      "—",
+      "خطوات الفحص الدوري بالتفصيل"
+     ],
+     [
+      "—",
+      "أدوات الفحص والقياس"
+     ],
+     [
+      "—",
+      "حالة المطابقة"
+     ]
+    ],
+    "section": "",
+    "row": 5,
+    "cols": [
+     [
+      12,
+      "",
+      "معدل الفحص"
+     ],
+     [
+      13,
+      "",
+      "خطوات الفحص الدوري بالتفصيل"
+     ],
+     [
+      14,
+      "",
+      "أدوات الفحص والقياس"
+     ],
+     [
+      15,
+      "",
+      "حالة المطابقة"
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "برج التبريد (Cooling Tower)",
+    "extra": [
+     [
+      "—",
+      "شهري"
+     ],
+     [
+      "—",
+      "تنظيف الحوض والمصفاة غسيل كامل"
+     ],
+     [
+      "—",
+      "فحص بصري + ادوات التنظيف"
+     ],
+     [
+      "—",
+      "[ ] مطابق"
+     ]
+    ],
+    "section": "",
+    "row": 6,
+    "cols": [
+     [
+      12,
+      "",
+      "شهري"
+     ],
+     [
+      13,
+      "",
+      "تنظيف الحوض والمصفاة غسيل كامل"
+     ],
+     [
+      14,
+      "",
+      "فحص بصري + ادوات التنظيف"
+     ],
+     [
+      15,
+      "",
+      "[ ] مطابق"
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "برج التبريد (Cooling Tower)",
+    "extra": [
+     [
+      "—",
+      "شهري"
+     ],
+     [
+      "—",
+      "قياس الـ TDS للمياه"
+     ],
+     [
+      "—",
+      "أجهزة تحليل المياه"
+     ],
+     [
+      "—",
+      "[ ] مطابق"
+     ]
+    ],
+    "section": "",
+    "row": 8,
+    "cols": [
+     [
+      12,
+      "",
+      "شهري"
+     ],
+     [
+      13,
+      "",
+      "قياس الـ TDS للمياه"
+     ],
+     [
+      14,
+      "",
+      "أجهزة تحليل المياه"
+     ],
+     [
+      15,
+      "",
+      "[ ] مطابق"
+     ]
+    ],
+    "status": null
+   },
+   {
+    "text": "برج التبريد (Cooling Tower)",
+    "extra": [
+     [
+      "—",
+      "شهري"
+     ],
+     [
+      "—",
+      "وفحص قيمه ال ph"
+     ],
+     [
+      "—",
+      "جهاز قياس ال ph"
+     ],
+     [
+      "—",
+      "[ ] مطابق"
+     ]
+    ],
+    "section": "",
+    "row": 10,
+    "cols": [
+     [
+      12,
+      "",
+      "شهري"
+     ],
+     [
+      13,
+      "",
+      "وفحص قيمه ال ph"
+     ],
+     [
+      14,
+      "",
+      "جهاز قياس ال ph"
+     ],
+     [
+      15,
+      "",
+      "[ ] مطابق"
+     ]
+    ],
+    "status": null
+   }
+  ],
+  "crusher|check list of crusher تشغيل ": [
+   {
+    "text": "فحص حالة موتور الكسارة أثناء التشغيل والتأكد من عدم صدور صوت غير طبيعي أو غريب.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص سلامة الأسلاك الخارجة من الكسارة والتأكد من عدم وجود أي قطع أو تلف بها.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف الكسارة وما حولها بالهواء المضغوط للتأكد من خلوها من بقايا الخامة القديمة لمنع اختلاط الألوان.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "إزالة بقايا الخامة العالقة بين سكاكين التكسير باستخدام البنز.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف صندوق الكسارة بالهواء المضغوط من أي أتربة أو بقايا خامة قبل التكسير.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من نظافة الجاروف المستخدم في تعبئة الكسر بالهواء المضغوط لمنع تلوث الخامة الجديدة.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من نظافة الشيكارة المخصصة لتعبئة الكسر وخلوها من أي بقايا خامة سابقة.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التحقق من إحضار الكسر من الشريدر في العربة وتفريغه باستخدام البستلة لتصغير حجمه وتنعيمه.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "اختبار زر التشغيل/الباور (Power) الخاص بالكسارة والتأكد من استجابته السليمة.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من تجميع الكسر الخارج من الكسارة في الصندوق الحديدي المخصص أسفلها.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من تعبئة الكسر في الشكائر وإحكام غلقها جيداً باستخدام اللزق لحمايتها من الأتربة.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 15,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من كتابة ورقة تعريف الخامة (كود الخامة، الوردية، اسم العامل) ولصقها على الشيكارة قبل التخزين.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 16,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص ستائر الأمان الموجودة على الكسارة والتأكد من وجودها وتثبيتها جيداً لمنع تطاير الخامة نحو وجه العامل.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 17,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "اختبار حساس الأمان (Safety Sensor) برفع الجزء العلوي والضغط على زر التشغيل للتأكد من عدم عمل الكسارة وهي مفتوحة.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 18,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من نظافة منطقة العمل المحيطة بالكسارة وتنظيم البستلة والصندوق الحديدي في أماكنها.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 19,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فصل الكهرباء (LOTO) ثم فحص تثبيت الأسلاك داخل لوحة كهرباء الكسارة باستخدام مفتاح الكهرباء والتأكد من عدم وجود قطع.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص الكابلات والأسلاك الخارجة من الكسارة بشكل شامل للتأكد من سلامة العزل وعدم وجود تآكل أو تشققات.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تشحيم جميع الأجزاء الميكانيكية للكسارة بالمشحمة والشحم المناسب لتقليل الاحتكاك ومنع السخونة والتلف.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فك الجزء العلوي للكسارة باستخدام المفتاح لإخراج المصفاة وفحصها وتنظيفها جيداً بالهواء والبنز.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص سكاكين التكسير بعد التنظيف بالبنز للتأكد من سلامتها وعدم وجود تآكل شديد أو كسور أو ارتخاء.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص موتور الكسارة ومراجعة ثباته وصوته واهتزازه تحت الحمل للتأكد من عدم وجود مشاكل ميكانيكية.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص ستائر الحماية بعمق والتأكد من عدم وجود شرائح مقطوعة أو متآكلة واستبدال التالف منها فوراً.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص حساس الأمان (Safety Sensor) وتثبيته وتوصيلاته الكهربائية للتأكد من عمله بكفاءة وموثوقية عالية.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص الصندوق الحديدي لتجميع الكسر والجاروف والبستلة للتأكد من خلوها من التآكل أو الكسور أو التلف.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف الكسارة بالكامل وإجراء مراجعة شاملة لإجراءات التبديل (Change Over) للتأكد من عدم اختلاط الخامات.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   }
+  ],
+  "crusher|check list of crusher صيانه": [
+   {
+    "text": "فحص الهيكل الخارجي للكسارة والتأكد من عدم وجود شروخ أو تشوهات أو مسامير مفكوكة.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص زر الطوارئ (Emergency Stop) وأنظمة الأمان والحساسات والتأكد من جاهزيتها.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ملاحظة صوت التشغيل العام والتأكد من خلوه من طرق أو احتكاك معدني غير طبيعي.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ملاحظة اهتزازات الكسارة والقواعد والتأكد من ثباتها وعدم وجود اهتزاز زائد.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص غرفة التكسير والتأكد من خلوها من الأجسام الغريبة أو العوالق غير القابلة للتكسير.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص فكوك/سكاكين أو مطارق التكسير (حسب النوع) والتأكد من عدم وجود كسر أو تآكل حاد.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مسار التغذية وقمع الإدخال والتأكد من عدم وجود انسداد أو تراكم خامات.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مخرج التفريغ والسيور الناقلة القريبة والتأكد من انسيابية خروج المواد.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مستوى الزيت في منظومة التزييت/الهيدروليك والتأكد من أنه ضمن الحدود المسموحة.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص عدم وجود تسريب زيت أو شحم على الوصلات والخراطيم أو جسم الكسارة.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة ضغط ودرجة حرارة الزيت (إن وُجدت عدادات/شاشة) والتأكد من بقائها في المدى الطبيعي.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 15,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص درجة حرارة رولمان البلي (المحامل) أثناء التشغيل والتأكد من عدم وجود سخونة زائدة.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 16,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص المحرك الكهربائي من حيث الصوت، الحرارة، والتهوية وعدم وجود رائحة احتراق.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 17,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة قراءة التيار/الأمبير على لوحة التحكم ومقارنتها بالحمل الطبيعي للتشغيل.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 18,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من عمل منظومة إخماد/شفط الغبار (إن وُجدت) وسلامة أغطية الحماية المتحركة.",
+    "extra": [],
+    "section": "يومي — ال Check List للكساره",
+    "row": 19,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فصل الطاقة وتطبيق إجراءات العزل (LOTO) ثم تنظيف الكسارة والمنطقة المحيطة من الأتربة والمخلفات.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص وتشديد جميع المسامير والصواميل الإنشائية وقواعد تثبيت الكسارة والمحرك بعزم الربط المناسب.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "قياس تآكل الفكوك/البطانات أو السكاكين والمطارق وتدويرها أو استبدالها عند الوصول للحد المسموح.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص السيور (V-Belts) أو الوصلات الميكانيكية من حيث الشد، الاستقامة، والتشققات أو التآكل.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص البكرات والحدافة (Flywheel) والتأكد من عدم وجود شروخ أو تآكل في المجاري.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص رولمان البلي (المحامل) وإعادة تشحيمها أو فحص حالتها حسب توصية الشركة المصنعة.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص منظومة التزييت/الهيدروليك (الفلاتر، الخراطيم، الصمامات، ومستوى النظافة) واستبدال الفلاتر عند اللزوم.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص لوحة الكهرباء (الكونتاكتور، الأوفرلود، الفيوزات، أطراف الكابلات، والتأريض) وإزالة الأتربة.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص واقيات الأمان، المفاتيح الحدية (Limit Switches)، والإنذارات واختبار استجابتها.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة خلوص/ضبط فتحة التكسير (CSS / Clearance) وتسجيل قراءات الفحص والاهتزاز للمقارنة الشهرية.",
+    "extra": [],
+    "section": "شهري — ال Check List للكساره",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   }
+  ],
+  "dryer|check list of dryer تشغيل ": [
+   {
+    "text": "التأكد من عدم وجود تلف أو عيوب ظاهرة",
+    "extra": [
+     [
+      "بند الفحص",
+      "الحالة العامة"
+     ]
+    ],
+    "section": "ال Check List للمجفف",
+    "row": 4,
+    "cols": [
+     [
+      2,
+      "بند الفحص",
+      "الحالة العامة"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "خلو المكان/المعدة من الأتربة والزيوت والمخلفات",
+    "extra": [
+     [
+      "بند الفحص",
+      "النظافة"
+     ]
+    ],
+    "section": "ال Check List للمجفف",
+    "row": 5,
+    "cols": [
+     [
+      2,
+      "بند الفحص",
+      "النظافة"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من إحكام المسامير والوصلات وعدم وجود أجزاء مفكوكة",
+    "extra": [
+     [
+      "بند الفحص",
+      "التثبيت والربط"
+     ]
+    ],
+    "section": "ال Check List للمجفف",
+    "row": 6,
+    "cols": [
+     [
+      2,
+      "بند الفحص",
+      "التثبيت والربط"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "سلامة الكابلات والتوصيلات وعدم وجود قطع أو تلف بالعزل",
+    "extra": [
+     [
+      "بند الفحص",
+      "التوصيلات الكهربائية"
+     ]
+    ],
+    "section": "ال Check List للمجفف",
+    "row": 7,
+    "cols": [
+     [
+      2,
+      "بند الفحص",
+      "التوصيلات الكهربائية"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من وجود وسائل الحماية وعملها بصورة سليمة",
+    "extra": [
+     [
+      "بند الفحص",
+      "أجهزة الحماية"
+     ]
+    ],
+    "section": "ال Check List للمجفف",
+    "row": 8,
+    "cols": [
+     [
+      2,
+      "بند الفحص",
+      "أجهزة الحماية"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "عدم وجود أي تسريب للزيوت أو المياه أو السوائل",
+    "extra": [
+     [
+      "بند الفحص",
+      "التسريب"
+     ]
+    ],
+    "section": "ال Check List للمجفف",
+    "row": 9,
+    "cols": [
+     [
+      2,
+      "بند الفحص",
+      "التسريب"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من أن المعدة/النظام يعمل بطريقة طبيعية",
+    "extra": [
+     [
+      "بند الفحص",
+      "التشغيل"
+     ]
+    ],
+    "section": "ال Check List للمجفف",
+    "row": 10,
+    "cols": [
+     [
+      2,
+      "بند الفحص",
+      "التشغيل"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "عدم وجود أصوات أو اهتزازات غير طبيعية أثناء التشغيل",
+    "extra": [
+     [
+      "بند الفحص",
+      "الأصوات والاهتزازات"
+     ]
+    ],
+    "section": "ال Check List للمجفف",
+    "row": 11,
+    "cols": [
+     [
+      2,
+      "بند الفحص",
+      "الأصوات والاهتزازات"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "وضوح جميع الملصقات والعلامات التحذيرية والتعليمات",
+    "extra": [
+     [
+      "بند الفحص",
+      "العلامات والتحذيرات"
+     ]
+    ],
+    "section": "ال Check List للمجفف",
+    "row": 12,
+    "cols": [
+     [
+      2,
+      "بند الفحص",
+      "العلامات والتحذيرات"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "توافر معدات الطوارئ وسهولة الوصول إليها وصلاحيتها",
+    "extra": [
+     [
+      "بند الفحص",
+      "معدات الطوارئ"
+     ]
+    ],
+    "section": "ال Check List للمجفف",
+    "row": 13,
+    "cols": [
+     [
+      2,
+      "بند الفحص",
+      "معدات الطوارئ"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من الالتزام بتعليمات وإجراءات السلامة المعتمدة",
+    "extra": [
+     [
+      "بند الفحص",
+      "إجراءات السلامة"
+     ]
+    ],
+    "section": "ال Check List للمجفف",
+    "row": 14,
+    "cols": [
+     [
+      2,
+      "بند الفحص",
+      "إجراءات السلامة"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "توافر سجلات الفحص والصيانة والتحديثات المطلوبة",
+    "extra": [
+     [
+      "بند الفحص",
+      "المستندات والسجلات"
+     ]
+    ],
+    "section": "ال Check List للمجفف",
+    "row": 15,
+    "cols": [
+     [
+      2,
+      "بند الفحص",
+      "المستندات والسجلات"
+     ]
+    ],
+    "status": {
+     "head": "الحالة",
+     "col": 4,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   }
+  ],
+  "dryer|check list of dryer صيانه": [
+   {
+    "text": "فحص جسم المجفف الخارجي والتأكد من عدم وجود تآكل أو تلف ظاهر.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ملاحظة صوت واهتزاز الكمبروسر أثناء التشغيل والتأكد من طبيعيتهما.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من عدم وجود تسريب زيت أو فريون حول الكمبروسر ووصلاته.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "قياس أمبير الكمبروسر ومقارنته بالقيمة المثالية للتشغيل.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مفتاح التشغيل والفصل الرئيسي والتأكد من استجابته السليمة.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من سلامة توصيلات مفتاح التشغيل والفصل الرئيسي وعدم وجود سخونة.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص فتح وغلق محبس المياه والتأكد من سهولة حركته.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من تثبيت مواسير المياه جيداً وعدم وجود تسريب واضح.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مواسير سريان الفريون والتأكد من عدم وجود آثار زيت حول الوصلات.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ملاحظة عدم وجود اهتزاز غير طبيعي في مواسير الفريون.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من عدم وجود تكثيف مياه غير طبيعي حول المبادل الحراري.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 15,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مروحة تبريد المكثف والتأكد من دوران الريش دون احتكاك.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 16,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من عدم وجود صوت أو اهتزاز غير طبيعي في موتور المروحة.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 17,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة عمل التايمر والتأكد من ثبات إعدادات الزمن.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 18,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من سلامة الكابل الكهربائي الخاص بالتايمر وربطه بإحكام.",
+    "extra": [],
+    "section": "يومي — ال Check List للمجفف",
+    "row": 19,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف صندوق الكهرباء من الأتربة وفحص سلامة جسمه من التآكل.",
+    "extra": [],
+    "section": "شهري — ال Check List للمجفف",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص الأسلاك والكابلات والكونتاكتور والفيوزات والتأريض داخل لوحة الكهرباء والتأكد من عدم وجود سخونة أو آثار احتراق.",
+    "extra": [],
+    "section": "شهري — ال Check List للمجفف",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف الكمبروسر من الأتربة وفحص قواعد تثبيته وأطراف التوصيل.",
+    "extra": [],
+    "section": "شهري — ال Check List للمجفف",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف ريش مروحة المكثف والشبكة الوقائية وفحص مسامير التثبيت.",
+    "extra": [],
+    "section": "شهري — ال Check List للمجفف",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف سربنتينة المكثف ومواسيرها بالهواء المضغوط والتأكد من عدم وجود انسداد أو صدأ أو تسريب فريون.",
+    "extra": [],
+    "section": "شهري — ال Check List للمجفف",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف جسم المبادل الحراري من الأتربة وفحص العزل الحراري وممرات الهواء والوصلات.",
+    "extra": [],
+    "section": "شهري — ال Check List للمجفف",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص العزل الحراري لمواسير الفريون والتأكد من خلوها من التآكل أو الصدأ.",
+    "extra": [],
+    "section": "شهري — ال Check List للمجفف",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف جهاز مراقبة ضغط غاز الفريون وفحص توصيلاته ووصلة الضغط.",
+    "extra": [],
+    "section": "شهري — ال Check List للمجفف",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "اختبار فصل وتوصيل مفتاح الضغط عند ضغوط التشغيل المحددة (بواسطة فني تبريد).",
+    "extra": [],
+    "section": "شهري — ال Check List للمجفف",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "اختبار عمل التايمر في وضع الاختبار (Test) والتأكد من إحكام ربط توصيلاته.",
+    "extra": [],
+    "section": "شهري — ال Check List للمجفف",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   }
+  ],
+  "mixer|check list of mixer تشغيل": [
+   {
+    "text": "التأكد من إزالة الاستريتش من على عربة الخامة قبل البدء في التعامل معها.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تفريغ الميكسر من أي خامة متبقية قبل بدء الخلطة الجديدة، والتأكد من خلوه من الداخل لمنع اختلاط الألوان.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف القادوس من الداخل بالهواء المضغوط للتأكد من خلوه من أي بقايا خامة أو هبو.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف جركن تجميع الخامة بالهواء المضغوط والتأكد من خلوه من أي بقايا أو هبو خامة قديمة.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "وضع جركن تجميع الخامة في مكانه الصحيح أسفل فوهة الميكسر قبل بدء التفريغ.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من كتابة ورقة تعريف الخامة على عربة الخامة باستخدام القلم بشكل واضح.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فتح شكاير الخامة والصبغة بالمشرط وتفريغها بالكميات المطلوبة داخل الميكسر.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "جمع الشكاير الفارغة بعد التفريغ ووضعها فوراً في جونية القمامة للحفاظ على نظافة المكان.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من إحكام قفل غطاء الميكسر تماماً قبل الضغط على زر التشغيل.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تشغيل زر الباور (Power) والتأكد من أن الميكسر يعمل بشكل سليم وتتم عملية الخلط بنجاح.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "إيقاف الميكسر بعد انتهاء زمن الخلط (مثل 5 دقائق) وفتح الغطاء للتأكد بصرياً من تجانس خلط الخامة والصبغة.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 15,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فتح حاجز الفوهة لتفريغ الخامة المخلوطة داخل الجركن، ثم تجميعها بالكامل داخل عربة الخامة.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 16,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تغطية عربة الخامة جيداً بالاستريتش لحماية الخامة المخلوطة من الأتربة قبل نقلها للماكينة.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 17,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "وضع خرطوم شفط الخامة داخل العربة وتشغيل الشفاط والتأكد من سحب الخامة بسلاسة دون عوائق.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 18,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "سحب حاجز فوهة القادوس عند تغيير الخامة وتنظيفه بالهواء وتفريغ أي خامة متبقية في شكاير.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 19,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تشحيم البنوز الخاصة بالميكسر باستخدام المشحمة والشحم المناسب لتقليل الاحتكاك ومنع السخونة والتلف.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص حاجز فوهة التفريغ (المنزلق) ومجراه والتأكد من سهولة فتحه وغلقه وإحكامه دون تسريب خامات.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص غطاء الميكسر ومفصلاته وأقفاله للتأكد من سلامتها وإحكام الإغلاق قبل التشغيل.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص القادوس وجدران الحلة من الداخل للتأكد من عدم وجود تآكل أو التصاق مزمن للخامات أو الألوان.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص جركن تجميع الخامة والتأكد من خلوه من الكسور أو التشققات أو التلف الذي قد يسبب هدر الخامة.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص خرطوم شفط الخامة والشفاط (Vacuum Loader) للتأكد من عدم وجود تشققات أو انسداد يعيق رفع الخامة.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص زر الباور (Power) والتوصيلات الكهربائية للميكسر والتأكد من استجابته السليمة وعدم وجود سخونة.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص عربات الخامة (العجل والهيكل) للتأكد من سهولة نقلها بين الميكسر وماكينات الحقن.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص المشرط والأدوات المساعدة (أقلام التعريف، لفات الاستريتش، جونية القمامة) وتجديد التالف أو الناقص منها.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة تطبيق خطوات التبديل (Change Over) وتنظيف منطقة الميكسر بالكامل بالهواء المضغوط لمنع اختلاط الخامات.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   }
+  ],
+  "mixer|check list of mixer صيانه": [
+   {
+    "text": "فحص الهيكل العام والحلة الاستانلس والتأكد من نظافتها وخلوها من الأتربة وبقايا الخامات أو الشروخ.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من نظافة سطح الغطاء العلوي وخلوه من خرز البلاستيك أو الأجسام الغريبة قبل فتحه.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص أقفال الغطاء (Latches) والتأكد من انطباق الغطاء بالكامل وعدم وجود اهتزاز أو تسريب خامات أثناء التشغيل.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص فوهة/مجرى التفريغ السفلي والتأكد من نظافتها وسلاسة فتح وغلق البوابة وعدم وجود تسريب.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص لوحة التحكم الخارجية وأزرار (ON/OFF) وشاشة التايمر والتأكد من استجابتها وثبات إعدادات الزمن.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من إحكام غلق باب لوحة التحكم الكهربائية وخلوها من تسرب رايش البلاستيك أو الأتربة للداخل.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ملاحظة صوت المحرك والجيربوكس أثناء التشغيل والتأكد من عدم وجود طقطقة أو احتكاك.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ملاحظة اهتزازات الميكسر والقاعدة والتأكد من ثباتها وعدم وجود اهتزاز غير طبيعي.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراقبة درجة حرارة المحرك والجيربوكس أثناء التشغيل والتأكد من عدم وجود سخونة زائدة أو رائحة احتراق.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من عدم وجود تسريب أو ترشيح زيت (CLP 220) حول الجيربوكس أو الفلانشة العلوية أو السدادات.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص نظافة زعانف الموتور وفتحات مروحة التبريد الخلفية لضمان عدم انسداد مسار الهواء.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 15,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص كابل التغذية الخارج من صندوق الروزتة والجلاندة والتأكد من عدم وجود شد أو انحناء حاد أو سخونة.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 16,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من قفل فرامل العجل (Locks) وثبات أرجل التثبيت على الأرضية قبل بدء الخلط.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 17,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص خلو حلة الخلط من الداخل من أي أجسام غريبة أو تكتلات خامات قبل إضافة الدفعة الجديدة.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 18,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من سلامة ووضوح ملصقات التحذير ولوحة البيانات على الميكسر ولوحة التحكم.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 19,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مقبض رفع الغطاء العلوي ومفصلاته الخلفية والتأكد من ثباتهما وسلامة حركتهما أثناء الفتح والغلق.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 20,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من أن بوابة التفريغ مغلقة بإحكام تام قبل البدء في وضع الخامات أو الألوان داخل الحلة.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 21,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من عدم وجود عوالق أو خامات متراكمة حول أو أسفل العجل تعيق حركة أو تثبيت الميكسر.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 22,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص محيط الميكسر والتأكد من خلو الأرضية من أي انسكابات زيت أو بودرة خامات قد تسبب انزلاقاً.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 23,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة اتجاه دوران القلاب وزمن دورة الخلط المضبوط على التايمر ومطابقته لمتطلبات الخامة الحالية.",
+    "extra": [],
+    "section": "يومي — ال Check List للخلاط",
+    "row": 24,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 3,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فصل الكهرباء وتطبيق العزل (LOTO) ثم تنظيف لوحة التحكم من الداخل بالكامل من رايش البلاستيك والأتربة.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "إعادة ربط مسامير روزتة التجميع والكونتاكتور والأزرار والتايمر، وتثبيت أي وحدات مفكوكة وفحص الأسلاك من السخونة.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مستوى ولون زيت الجيربوكس (CLP 220) حسب وضع التركيب وتغييره عند الوصول لساعات التشغيل المحددة.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة مسامير الفلانشة العلوية للجيربوكس وإحكام جلاندة الروزتة وفحص فتحة التنفيس وتشحيم البلي عند الإمكان.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص الكابل الكهربائي الواصل بين الروزتة واللوحة من التشققات أو التآكل وإعادة توجيهه بعيداً عن العجل والحواف.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مروحة التبريد الخلفية وشبكة الحماية للتأكد من سلامة الريش، إحكام المسامير، وانتظام تدفق الهواء.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص حلة الخلط والريش/القلاب من الداخل للتأكد من عدم وجود تآكل أو التصاق أو شروخ في اللحامات.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة لحامات ومسامير تثبيت فوهة التفريغ السفلية وأرجل الشاسيه، ومعالجة أي صدأ سطحي على الحواف.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مسامير قواعد الأعمدة الأربع واختبار كفاءة فرامل العجل وتشحيم محاور الدوران لضمان سلاسة الحركة.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مطابقة بيانات التشغيل الفعلية (القدرة/الأمبير ونوع الزيت CLP 220) مع لوحة البيانات وتسجيل القراءات للمقارنة.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "قياس التيار الكهربائي (الأمبير) المسحوب لكل فازة أثناء الحمل ومقارنته بالقيمة المقننة على لوحة البيانات.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 15,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص الكابل الأرضي والتأكد من استمراريته وربطه بإحكام بهيكل الميكسر ولوحة التحكم.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 16,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص أولسيه عمود الدوران (أسفل الحلة/أعلى الجيربوكس) والتأكد من عدم تسرب بودرة خامات أو زيت.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 17,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص أقفال الغطاء وضبط شدّها أو تزييت مفصلاتها، واستبدال أي قفل به صدأ أو اعوجاج شديد.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 18,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة دقة التايمر الرقمي (مقارنة الزمن الفعلي بزمن الضبط) وفحص إحكام غلق باب لوحة التحكم والكاوتشة المانعة للأتربة.",
+    "extra": [],
+    "section": "شهري — ال Check List للخلاط",
+    "row": 19,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 7,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   }
+  ],
+  "shredder|check list of shredder تشغيل": [
+   {
+    "text": "فحص الهيكل العام للشريدر والتأكد من عدم وجود أي كسر أو شرخ أو أجزاء مفكوكة.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من أن أسلاك الكهرباء معزولة جيداً وخالية من أي قطع أو تلف ظاهر.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "اختبار زر الأمان (Safety/Emergency Button) والتأكد من أنه يعمل بكفاءة قبل التشغيل.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من إغلاق وتثبيت باب سكاكين الشريدر جيداً لمنع تطاير أي كسر في وجه العامل أثناء التشغيل.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف الشريدر بالهواء المضغوط من بقايا المنتج السابق لمنع اختلاط الخامات أو تغير الألوان.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "إزالة الخامات العالقة في مصفاة الشريدر باستخدام البنز قبل بدء الدفعة الجديدة.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف عربة الخامة الخاصة بكسر الشريدر بالهواء المضغوط من أي بقايا كسر قديم.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التحقق من عمل زر التشغيل/الباور (Power) الخاص بالشريدر واستجابته السليمة.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "الالتزام بالتوقف عند الارتفاع المحدد على السلم وعدم الوقوف أعلى منه أثناء تغذية الشريدر للسلامة.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "الالتزام بتعليمات السلامة بعدم وضع اليدين أو الأرجل داخل الشريدر والوقوف في المستوى المسموح به.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "وضع عربة تجميع الخامة في مكانها الصحيح أسفل المخرج لتجميع الكسر الخارج من الشريدر.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 15,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من عدم امتلاء عربة الخامة عن الحد ونقلها للكسارة عند الامتلاء لتصغير حجم الكسر وتنعيمه.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 16,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ملاحظة صوت الشريدر أثناء التكسير والتأكد من عدم وجود أصوات احتكاك أو اهتزازات غير طبيعية.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 17,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من نظافة المنطقة المحيطة بلوحة كهرباء الشريدر وعدم تراكم الأتربة أو الرايش عليها.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 18,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من سلامة ووضوح تعليمات السلامة والتحذير على الماكينة وعدم إلقاء أجسام غريبة مع المنتج.",
+    "extra": [],
+    "section": "يومي — ال Check List للشريدر",
+    "row": 19,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة وربط جميع الصواميل والمسامير في هيكل الشريدر باستخدام مفتاح الربط والتأكد من إحكامها.",
+    "extra": [],
+    "section": "شهري — ال Check List للشريدر",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فصل الكهرباء (LOTO) ثم تنظيف لوحة كهرباء الشريدر من الداخل بالهواء المضغوط من الأتربة والرايش.",
+    "extra": [],
+    "section": "شهري — ال Check List للشريدر",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص تثبيت الأسلاك الكهربائية داخل اللوحة بمفتاح كهربائي والتأكد من عدم تلامس أي سلكين لمنع حدوث قفلة.",
+    "extra": [],
+    "section": "شهري — ال Check List للشريدر",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص العزل الكامل لكابلات وأسلاك الكهرباء الخارجية والداخلية واستبدال أي سلك به قطع أو تآكل.",
+    "extra": [],
+    "section": "شهري — ال Check List للشريدر",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تشحيم جميع الأماكن المطلوب تشحيمها في الشريدر بالمشحمة والشحم المناسب لتقليل الاحتكاك ومنع السخونة والتلف.",
+    "extra": [],
+    "section": "شهري — ال Check List للشريدر",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص باب سكاكين الشريدر ومفصلاته وأقفاله للتأكد من ثباته وسلامته من الكسور أو التآكل.",
+    "extra": [],
+    "section": "شهري — ال Check List للشريدر",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مصفاة الشريدر بعمق بعد تنظيفها بالبنز للتأكد من عدم وجود شروخ أو انسداد أو تآكل يؤثر على التكسير.",
+    "extra": [],
+    "section": "شهري — ال Check List للشريدر",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص السلم المستخدم في التغذية للتأكد من ثباته وسلامته وعدم وجود انزلاق أو تلف يهدد سلامة العامل.",
+    "extra": [],
+    "section": "شهري — ال Check List للشريدر",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص عربات تجميع الكسر (العجل والهيكل) للتأكد من سلامتها ونظافتها وسهولة نقلها إلى الكسارة.",
+    "extra": [],
+    "section": "شهري — ال Check List للشريدر",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "اختبار كفاءة زر الأمان (Safety/Emergency Button) وتوصيلاته الكهربائية والتأكد من فصل الشريدر فوراً عند الضغط عليه.",
+    "extra": [],
+    "section": "شهري — ال Check List للشريدر",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   }
+  ],
+  "shredder|check list of shredder صيانه": [
+   {
+    "text": "فحص الهيكل الخارجي للشريدر والتأكد من نظافته وخلوه من الأتربة والخامات المتراكمة حوله.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 4,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص الجزء العلوي للوحة التحكم (مفاتيح الفتح والغلق وزر الطوارئ) والتأكد من استجابتها السليمة.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ملاحظة صوت واهتزازات محركي الشريدر أثناء التشغيل والتأكد من عدم وجود أصوات غير طبيعية.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة قراءة التيار/الأمبير المسحوب ومقارنتها بالقيمة المثالية للتشغيل.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من عدم وجود تسريب زيت أو شحم حول الجيربوكس أو الفلانشات ومبيت البلي.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من إحكام غلق وربط باب غرفة التقطيع ومسامير القادوس أثناء التشغيل.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص ستارة قادوس الشريدر والتأكد من عدم وجود شرائح مقطوعة أو مفقودة.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من نظافة فتحات مراوح تبريد الموتور وعدم وجود انسداد يعيق التهوية.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص كابلات التغذية الخارجة من الموتور والتأكد من عدم وجود شد أو سخونة غير طبيعية عند الجلاندات.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص قاعدة التثبيت السفلية للتأكد من ثبات الماكينة وعدم وجود اهتزاز زائد.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص خلو غرفة التقطيع من الأجسام الغريبة أو العوالق الصلبة قبل بدء التشغيل.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 14,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من سلامة ووضوح ملصقات التحذير والأمان على لوحة الكهرباء وجسم الشريدر.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 15,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص عربة تجميع الرايش والتأكد من تفريغها وتثبيتها في مكانها الصحيح أسفل المخرج.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 16,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "ملاحظة درجة حرارة محركي الشريدر والجيربوكس ومبيت البلي أثناء التشغيل (عدم وجود سخونة زائدة).",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 17,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "التأكد من عدم وجود رائحة احتراق كهربائي أو أصوات احتكاك معدني غير طبيعية عند التحميل.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 18,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 2,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف لوحة التحكم الكهربائية من الأتربة، إعادة ربط الأسلاك، وفحص الكونتاكتور والأوفرلود.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 4,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص وإحكام ربط أسلاك الأزرار ومفتاح الطوارئ داخل الجزء العلوي للوحة التحكم.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 5,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص مستوى ولون زيت الجيربوكس وتغييره عند اللزوم، مع مراجعة مسامير التثبيت والروزتة.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 6,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فتح باب غرفة التقطيع وتنظيف السكاكين من العوالق وفحصها للتأكد من عدم وجود تآكل أو كسور.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 7,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف الشحم القديم واستبداله بشحم جديد لمبيت البلي والفلانشات، وفحص الأولسيه والبلي.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 8,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "مراجعة جميع مسامير الفلانشة والألينكيه ومسامير تثبيت القاعدة السفلية وشدها بإحكام.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 9,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص نقاط اللحام في قاعدة التثبيت السفلية وجسم القادوس للتأكد من خلوها من الشروخ أو التآكل.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 10,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فك واستبدال ستارة قادوس الشريدر بالكامل في حال وجود شرائح مقطوعة أو متآكلة.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 11,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "تنظيف مراوح التبريد بالهواء المضغوط، وفحص سلامة الريش ومسامير تثبيت الغطاء والمروحة.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 12,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   },
+   {
+    "text": "فحص الخراطيم الواقية لكابلات التغذية والأرضي والتأكد من خلوها من التشققات أو التآكل.",
+    "extra": [],
+    "section": "ال Check List للشريدر",
+    "row": 13,
+    "cols": [],
+    "status": {
+     "head": "الحالة",
+     "col": 6,
+     "v": "☐ تحتاج إلى الصيانه"
+    }
+   }
+  ]
+ },
+ "cl_sheets_baked": [
+  [
+   {
+    "name": "CHECKLIST OF START UP AND SETTING SHEET.xlsx",
+    "path": "/tmp/r23/CHECKLIST OF START UP AND SETTING SHEET.xlsx",
+    "size": 175657,
+    "mtime": 1798577803
+   },
+   "check list"
+  ],
+  [
+   {
+    "name": "CHECKLIST OF START UP AND SETTING SHEET.xlsx",
+    "path": "/tmp/r23/CHECKLIST OF START UP AND SETTING SHEET.xlsx",
+    "size": 175657,
+    "mtime": 1798577803
+   },
+   "translate check list"
+  ],
+  [
+   {
+    "name": "BOLE.xlsx",
+    "path": "/tmp/r23/BOLE.xlsx",
+    "size": 3199522,
+    "mtime": 1798577803
+   },
+   "check list"
+  ],
+  [
+   {
+    "name": "HAITIAN.xlsx",
+    "path": "/tmp/r23/HAITIAN.xlsx",
+    "size": 22216253,
+    "mtime": 1798577804
+   },
+   "check list "
+  ],
+  [
+   {
+    "name": "LISONG.xlsx",
+    "path": "/tmp/r23/LISONG.xlsx",
+    "size": 24040136,
+    "mtime": 1798577805
+   },
+   "check list"
+  ],
+  [
+   {
+    "name": "LM.xlsx",
+    "path": "/tmp/r23/LM.xlsx",
+    "size": 11109239,
+    "mtime": 1798577805
+   },
+   "check list"
+  ],
+  [
+   {
+    "name": "LS.xlsx",
+    "path": "/tmp/r23/LS.xlsx",
+    "size": 21654272,
+    "mtime": 1798577806
+   },
+   "check list "
+  ],
+  [
+   {
+    "name": "WINTEC.xlsx",
+    "path": "/tmp/r23/WINTEC.xlsx",
+    "size": 21871742,
+    "mtime": 1798577806
+   },
+   "Sheet1"
+  ],
+  [
+   {
+    "name": "chiller.xlsx",
+    "path": "/tmp/r23/chiller.xlsx",
+    "size": 3891309,
+    "mtime": 1798577806
+   },
+   "check list of chiller تشغيل "
+  ],
+  [
+   {
+    "name": "chiller.xlsx",
+    "path": "/tmp/r23/chiller.xlsx",
+    "size": 3891309,
+    "mtime": 1798577806
+   },
+   "check list of chiller صيانه "
+  ],
+  [
+   {
+    "name": "compressor.xlsx",
+    "path": "/tmp/r23/compressor.xlsx",
+    "size": 2811336,
+    "mtime": 1798577806
+   },
+   "check list of compressor تشغيل"
+  ],
+  [
+   {
+    "name": "compressor.xlsx",
+    "path": "/tmp/r23/compressor.xlsx",
+    "size": 2811336,
+    "mtime": 1798577806
+   },
+   "check list of compressor صيانه"
+  ],
+  [
+   {
+    "name": "cooling tower.xlsx",
+    "path": "/tmp/r23/cooling tower.xlsx",
+    "size": 2223461,
+    "mtime": 1798577807
+   },
+   "check list cooling tower تشغيل"
+  ],
+  [
+   {
+    "name": "crusher.xlsx",
+    "path": "/tmp/r23/crusher.xlsx",
+    "size": 6954571,
+    "mtime": 1798577807
+   },
+   "check list of crusher تشغيل "
+  ],
+  [
+   {
+    "name": "crusher.xlsx",
+    "path": "/tmp/r23/crusher.xlsx",
+    "size": 6954571,
+    "mtime": 1798577807
+   },
+   "check list of crusher صيانه"
+  ],
+  [
+   {
+    "name": "dryer.xlsx",
+    "path": "/tmp/r23/dryer.xlsx",
+    "size": 2748711,
+    "mtime": 1798577807
+   },
+   "check list of dryer تشغيل "
+  ],
+  [
+   {
+    "name": "dryer.xlsx",
+    "path": "/tmp/r23/dryer.xlsx",
+    "size": 2748711,
+    "mtime": 1798577807
+   },
+   "check list of dryer صيانه"
+  ],
+  [
+   {
+    "name": "mixer.xlsx",
+    "path": "/tmp/r23/mixer.xlsx",
+    "size": 6448032,
+    "mtime": 1798577807
+   },
+   "check list of mixer تشغيل"
+  ],
+  [
+   {
+    "name": "mixer.xlsx",
+    "path": "/tmp/r23/mixer.xlsx",
+    "size": 6448032,
+    "mtime": 1798577807
+   },
+   "check list of mixer صيانه"
+  ],
+  [
+   {
+    "name": "shredder.xlsx",
+    "path": "/tmp/r23/shredder.xlsx",
+    "size": 5335114,
+    "mtime": 1798577807
+   },
+   "check list of shredder تشغيل"
+  ],
+  [
+   {
+    "name": "shredder.xlsx",
+    "path": "/tmp/r23/shredder.xlsx",
+    "size": 5335114,
+    "mtime": 1798577807
+   },
+   "check list of shredder صيانه"
+  ]
+ ],
+ "cl_general_baked": [
+  [
+   {
+    "name": "CHECKLIST OF START UP AND SETTING SHEET.xlsx",
+    "path": "/tmp/r23/CHECKLIST OF START UP AND SETTING SHEET.xlsx",
+    "size": 175657,
+    "mtime": 1798577803
+   },
+   "check list",
+   "check list"
+  ],
+  [
+   {
+    "name": "CHECKLIST OF START UP AND SETTING SHEET.xlsx",
+    "path": "/tmp/r23/CHECKLIST OF START UP AND SETTING SHEET.xlsx",
+    "size": 175657,
+    "mtime": 1798577803
+   },
+   "translate check list",
+   "translate check list"
+  ]
+ ]
 }

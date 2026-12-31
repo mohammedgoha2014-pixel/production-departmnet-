@@ -3976,10 +3976,54 @@ def build_data():
         data["setups"] = [r for r in (data.get("setups") or []) if setup_sig(r) not in _tsigs]
         _log("محذوفات        %d إعداد متحذوف اتشال من البناء" % (_before_n - len(data["setups"])))
     _log("تكرار              %d سجل قديم متشال من العدّ" % sum(len(v) for v in (data.get("superseded") or {}).values()))
+    try:
+        _bake_checklists(data)
+    except Exception as e:
+        _log("قوايم: الحقن في الداتا فشل (%s) — الشاشات هتقرا من الاكسل" % type(e).__name__)
     _atomic_write(DATA_PATH, json.dumps(data, ensure_ascii=False, indent=1))
     _clean_sop_dirs(data)
     _log("\nتم: %s (%.0f KB)" % (DATA_PATH, os.path.getsize(DATA_PATH) / 1024))
     _log("صور: %d ملف" % sum(len(fs) for _, _, fs in os.walk(os.path.join(ASSETS, "sop"))))
+
+
+def _bake_checklists(data):
+    """يحقن بنود كل قايمة فحص جوه app_data.json، عشان الشاشة ما تفتحش ملف إكسل خالص."""
+    try:
+        gen = _general_checklists()
+    except Exception:
+        gen = []
+    try:
+        found = _checklist_sheets()
+    except Exception:
+        found = []
+
+    def _fref(f):
+        return {"name": f.get("name", ""), "path": f.get("path", ""),
+                "size": f.get("size", 0), "mtime": f.get("mtime", 0)}
+
+    items, sheets, gens = {}, [], []
+    for f, sh, lbl in gen:
+        gens.append([_fref(f), sh, lbl])
+        sheets.append([_fref(f), sh])
+    for it in found:
+        f, sh = it[0], it[1]
+        sheets.append([_fref(f), sh])
+    seen = set()
+    for it in list(gen) + list(found):
+        f, sh = it[0], it[1]
+        k = "%s|%s" % (file_label(f.get("name", "")), sh)
+        if k in seen:
+            continue
+        seen.add(k)
+        try:
+            items[k] = _cl_items(f, sh)
+        except Exception:
+            continue
+    data["checklists_baked"] = items
+    data["cl_sheets_baked"] = sheets
+    data["cl_general_baked"] = gens
+    _log("قوايم: %d شيت · %d بند محقونين في الداتا"
+         % (len(items), sum(len(v) for v in items.values())))
 
 
 def _clean_sop_dirs(data):
@@ -8591,6 +8635,10 @@ def save_status_line(store):
         if not (store and store.enabled()):
             return
         doc = store.read() or {}
+        if st.session_state.pop("_archive_note", False):
+            st.markdown('<div class="warnbox compact">ملفات الاكسل متخزنة في فرع %s — التطبيق بيشتغل من '
+                        'app_data.json. البناء الجديد محتاج الملفات ترجع من صفحة «أرشيف».</div>'
+                        % esc(ARCHIVE_BRANCH), unsafe_allow_html=True)
         _fail = st.session_state.get(SAVE_FAIL_KEY) or {}
         if _fail:
             st.markdown('<div class="warnbox compact">آخر محاولة حفظ فشلت %s — %s</div>'
@@ -16056,11 +16104,33 @@ MACHINE_CHECK_FILES = ("chiller", "compressor", "cooling tower", "dryer", "crush
                        "shredder", "WINTEC", "LS", "LISONG", "HAITIAN", "BOLE", "LM")
 
 
+_BAKED_CL = {}
+
+
+def _baked_bind(data):
+    """بيربط نسخة القوايم المحقونة في app_data.json بالجلسة دي.
+    لو الداتا قديمة ومفيهاش القوايم، كل حاجة بترجع تقرا من الاكسل زي الأول."""
+    global _BAKED_CL
+    _d = data if isinstance(data, dict) else {}
+    _BAKED_CL = {"items": _d.get("checklists_baked") or {},
+                 "sheets": _d.get("cl_sheets_baked") or [],
+                 "general": _d.get("cl_general_baked") or []}
+
+
+def _cl_copy(o):
+    try:
+        return json.loads(json.dumps(o, ensure_ascii=False))
+    except Exception:
+        return o
+
+
 @st.cache_data(ttl=300, show_spinner=False)
 def _checklist_sheets():
     """قوايم الفحص اللي جوه ملفات الماكينات نفسها:
     شيت اسمه «check list of X تشغيل» أو «... صيانه»، وكمان الشيتات اللي عنوانها
     جواها كلمة checklist واسمها مش واضح (زي Sheet1 في WINTEC)."""
+    if _BAKED_CL.get("sheets"):
+        return [(dict(f), sh) for f, sh in _BAKED_CL["sheets"]]
     allowed = {_nrm(x) for x in MACHINE_CHECK_FILES}
     general = {(_nrm(f["path"]), _nrm(sh)) for f, sh, _l in _general_checklists()}
     out = []
@@ -16137,6 +16207,8 @@ def _checklist_kind(sheet):
 
 
 def _general_checklists():
+    if _BAKED_CL.get("general"):
+        return [(dict(f), sh, lbl) for f, sh, lbl in _BAKED_CL["general"]]
     """قوايم الفحص العامة: من ملف CHECKLIST OF START UP AND SETTING SHEET،
     وبعده من Main injection parameter (بالاسم، مش بالكلمة المفتاحية)."""
     def _n(x):
@@ -16238,6 +16310,10 @@ def _cl_items(f, sheet):
       كل جدول بيبقى قسم، واسم القسم من عنوان الشيت فوقه.
     - عمود البند بيتحدد من عنوانه، وأعمدة الحالة/المطابقة وأعمدة القراءات بتتشال
       (الحالة بقت أزرار نعم / تحتاج إلى صيانة في التطبيق)."""
+    _bk = "%s|%s" % (file_label(f.get("name", "")), sheet)
+    _have = (_BAKED_CL.get("items") or {}).get(_bk)
+    if _have is not None:
+        return _cl_copy(_have)
     raw = _cl_grid(f, sheet)
     if not raw:
         return []
@@ -22016,6 +22092,190 @@ def render_rows_edit(data, store):
                 st.error(err)
 
 
+# ==================== نقل ملفات الاكسل لفرع الأرشيف (مسؤول بس) ====================
+ARCHIVE_BRANCH = "archive"
+ARCHIVE_KEEP = ("Data Of Resine",)      # بتتقرا مباشرة في شاشة «شيت الخامات الأصلي»
+
+
+def _gh_ref_sha(repo, token, branch):
+    """sha آخر كوميت على فرع — ("", None) لو الفرع مش موجود."""
+    code, res = _gh("GET", "https://api.github.com/repos/%s/git/ref/heads/%s" % (repo, branch), token)
+    if code == 200 and isinstance(res, dict):
+        return res.get("object", {}).get("sha", ""), None
+    if code == 404:
+        return "", None
+    return "", (res or {}).get("message") or ("HTTP %s" % code)
+
+
+def _gh_make_branch(repo, token, branch, sha):
+    return _gh("POST", "https://api.github.com/repos/%s/git/refs" % repo, token,
+               {"ref": "refs/heads/%s" % branch, "sha": sha})
+
+
+def _gh_file(repo, token, branch, path):
+    """(bytes, sha, err) — (None, None, None) لو الملف مش موجود."""
+    code, res = _gh("GET", "https://api.github.com/repos/%s/contents/%s?ref=%s"
+                    % (repo, _ghp(path), branch), token)
+    if code == 200 and isinstance(res, dict):
+        try:
+            return base64.b64decode(res.get("content") or ""), res.get("sha"), None
+        except Exception as e:
+            return None, None, "قراءة الملف فشلت (%s)" % type(e).__name__
+    if code == 404:
+        return None, None, None
+    return None, None, (res or {}).get("message") or ("HTTP %s" % code)
+
+
+def _gh_put(repo, token, branch, path, data, sha=None, msg=""):
+    body = {"message": msg or ("app: %s" % path), "branch": branch,
+            "content": base64.b64encode(data).decode()}
+    if sha:
+        body["sha"] = sha
+    return _gh("PUT", "https://api.github.com/repos/%s/contents/%s" % (repo, _ghp(path)), token, body)
+
+
+def _gh_del(repo, token, branch, path, sha, msg=""):
+    return _gh("DELETE", "https://api.github.com/repos/%s/contents/%s" % (repo, _ghp(path)), token,
+               {"message": msg or ("app: نقل %s لفرع الأرشيف" % path), "branch": branch, "sha": sha})
+
+
+def archive_plan():
+    """كل ملفات الاكسل: هتتنقل ولا لأ وليه."""
+    keep = {_nrm(x) for x in ARCHIVE_KEEP}
+    out = []
+    for f in repo_files():
+        nm = file_label(f.get("name", ""))
+        why, movable = "", True
+        if _nrm(nm) in keep:
+            movable, why = False, "بتتقرا مباشرة في شاشة «شيت الخامات الأصلي»"
+        out.append({"name": nm, "path": f.get("path"), "size": int(f.get("size") or 0),
+                    "movable": movable, "why": why})
+    out.sort(key=lambda x: -x["size"])
+    return out
+
+
+def _archive_one(store, item, log):
+    """ينقل ملف واحد: يرفعه على الأرشيف، يتأكد من الحجم، وبعدها يمسحه من main."""
+    repo, tok = store.repo, store.token
+    _b, _sha_a, err = _gh_file(repo, tok, ARCHIVE_BRANCH, item["path"])
+    if err:
+        return False, "قراءة الأرشيف فشلت: %s" % err
+    try:
+        with open(item["path"], "rb") as fh:
+            raw = fh.read()
+    except Exception as e:
+        return False, "مش قادر أقرا الملف من الديسك (%s)" % type(e).__name__
+    code, res = _gh_put(repo, tok, ARCHIVE_BRANCH, item["path"], raw, _sha_a,
+                        "app: نسخة أرشيف %s" % item["name"])
+    if code not in (200, 201):
+        return False, "الرفع على الأرشيف فشل: %s" % ((res or {}).get("message") or ("HTTP %s" % code))
+    _chk, _sha2, err2 = _gh_file(repo, tok, ARCHIVE_BRANCH, item["path"])
+    if err2 or not _chk or len(_chk) != len(raw):
+        return False, "النسخة على الأرشيف مش مطابقة للحجم — مش هيمسح من main"
+    _m, sha_main, err3 = _gh_file(repo, tok, store.branch, item["path"])
+    if err3 or not sha_main:
+        return False, "مش لاقي الملف على main — مش هيمسح"
+    code, res = _gh_del(repo, tok, store.branch, item["path"], sha_main,
+                        "app: نقل %s لفرع الأرشيف" % item["name"])
+    if code not in (200, 201):
+        return False, "المسح من main فشل: %s" % ((res or {}).get("message") or ("HTTP %s" % code))
+    log.append("✔ %s (%.1f ميجا) اتنقل" % (item["name"], item["size"] / 1048576.0))
+    return True, ""
+
+
+def archive_move(store, items, progress=None):
+    """ينفذ النقل لمجموعة ملفات. بيرجع (تم, فشل, رسايل)."""
+    log, failed, done = [], [], 0
+    repo, tok = store.repo, store.token
+    sha, err = _gh_ref_sha(repo, tok, store.branch)
+    if err or not sha:
+        return 0, len(items), ["مش قادر أقرا فرع %s: %s" % (store.branch, err or "فاضي")]
+    asha, err = _gh_ref_sha(repo, tok, ARCHIVE_BRANCH)
+    if not asha:
+        code, res = _gh_make_branch(repo, tok, ARCHIVE_BRANCH, sha)
+        if code not in (200, 201):
+            return 0, len(items), ["إنشاء فرع الأرشيف فشل: %s"
+                                   % ((res or {}).get("message") or ("HTTP %s" % code))]
+        log.append("فرع %s اتعمل" % ARCHIVE_BRANCH)
+    for i, it in enumerate(items, 1):
+        ok, why = _archive_one(store, it, log)
+        if ok:
+            done += 1
+        else:
+            failed.append("%s: %s" % (it["name"], why))
+        if progress:
+            progress(i / float(max(1, len(items))), i, len(items))
+    return done, len(failed), log + ["✘ " + x for x in failed]
+
+
+def archive_restore(store, items, progress=None):
+    """يرجّع الملفات من الأرشيف لـmain (اللي ناقص منها)."""
+    log, failed, done = [], [], 0
+    repo, tok = store.repo, store.token
+    for i, it in enumerate(items, 1):
+        raw, _s, err = _gh_file(repo, tok, ARCHIVE_BRANCH, it["path"])
+        if err or not raw:
+            failed.append("%s: %s" % (it["name"], err or "مش موجود في الأرشيف"))
+        else:
+            _m, sha_main, _e = _gh_file(repo, tok, store.branch, it["path"])
+            code, res = _gh_put(repo, tok, store.branch, it["path"], raw, sha_main,
+                                "app: رجوع %s من الأرشيف" % it["name"])
+            if code in (200, 201):
+                done += 1
+                log.append("✔ %s رجع" % it["name"])
+            else:
+                failed.append("%s: %s" % (it["name"], (res or {}).get("message") or code))
+        if progress:
+            progress(i / float(max(1, len(items))), i, len(items))
+    return done, len(failed), log + ["✘ " + x for x in failed]
+
+
+def render_archive_page(store):
+    """صفحة المسؤول: معاينة ثم نقل ملفات الاكسل لفرع archive (أو رجوع)."""
+    st.markdown('<div class="rec-title">نقل ملفات الاكسل لفرع الأرشيف</div>', unsafe_allow_html=True)
+    if not is_admin():
+        st.markdown('<div class="info">الصفحة دي للمسؤول بس.</div>', unsafe_allow_html=True)
+        return
+    if not (store and store.enabled()):
+        st.warning("المخزن مش مفعّل — لازم GH_TOKEN و GH_REPO في Secrets.")
+        return
+    plan = archive_plan()
+    mov = [x for x in plan if x["movable"]]
+    tot = sum(x["size"] for x in mov)
+    st.caption("الملفات بتتنقل لفرع **%s** وبعدها بتتشال من **%s**. الشاشات بتقرا القوايم من الداتا "
+               "فمش هتحتاج الاكسل. اللي مش هيتنقل مكتوب جنبه السبب." % (ARCHIVE_BRANCH, store.branch))
+    st.markdown('<div class="sec">معاينة (%d ملف · %.0f ميجا هيتنقلوا · %d مش هيتنقل)</div>'
+                % (len(mov), tot / 1048576.0, len(plan) - len(mov)), unsafe_allow_html=True)
+    for x in plan[:80]:
+        st.markdown('<div class="clrow" dir="rtl"><span class="clt">%s — %.1f ميجا%s</span></div>'
+                    % (esc(x["name"]), x["size"] / 1048576.0,
+                       "" if x["movable"] else " · مش هيتنقل: " + esc(x["why"])), unsafe_allow_html=True)
+    st.session_state.setdefault("arch_ok", False)
+    if st.button("معاينة وتأكيد النقل", key="arch_confirm", width="stretch"):
+        st.session_state["arch_ok"] = True
+        st.rerun()
+    if st.session_state.get("arch_ok"):
+        st.warning("الخطوة دي هتمسح %d ملف من %s بعد ما تتأكد إنهم على %s."
+                   % (len(mov), store.branch, ARCHIVE_BRANCH))
+        if st.button("نفذ النقل", key="arch_go", width="stretch", type="primary"):
+            bar = st.progress(0.0)
+            done, bad, log = archive_move(store, mov, lambda p, i, n: bar.progress(min(1.0, p)))
+            bar.progress(1.0)
+            st.session_state["arch_ok"] = False
+            st.success("اتنقل %d ملف · فشل %d" % (done, bad))
+            for line in log:
+                st.markdown("- " + esc(line), unsafe_allow_html=True)
+    st.markdown('<div class="sec">رجوع</div>', unsafe_allow_html=True)
+    st.caption("بيرجّع الملفات من %s لـ%s." % (ARCHIVE_BRANCH, store.branch))
+    if st.button("رجوع: إعادة الملفات من الأرشيف", key="arch_back", width="stretch"):
+        bar = st.progress(0.0)
+        done, bad, log = archive_restore(store, mov, lambda p, i, n: bar.progress(min(1.0, p)))
+        bar.progress(1.0)
+        st.success("رجع %d ملف · فشل %d" % (done, bad))
+        for line in log:
+            st.markdown("- " + esc(line), unsafe_allow_html=True)
+
+
 def render_edits_page(data, links, store):
     """صفحة «تعديلات الأب»: تعديل الخانات فوق الاكسل، وسجل مين عدل وإمتى."""
     st.button("→ رجوع للرئيسية", key="ed_back", width="stretch",
@@ -22040,6 +22300,9 @@ def render_edits_page(data, links, store):
     _fm = _flash_take()
     if _fm:
         st.success(_fm)
+    if is_admin():
+        st.button("نقل ملفات الاكسل لفرع الأرشيف", key="ed_arch_go", width="stretch",
+                  on_click=_set_sec, args=("أرشيف",))
     _kinds = list(EDIT_KIND_LABEL.keys())
     _k = st.selectbox("القسم", _kinds, format_func=lambda x: EDIT_KIND_LABEL[x], key="ed_kind")
     if _k == "setups":
@@ -22254,6 +22517,11 @@ def main():
         data = load_data()
     else:
         data = empty_data()
+        try:
+            st.session_state["_archive_note"] = True
+        except Exception:
+            pass
+    _baked_bind(data)
     _ssig = _store_sig(store)
     data = _memo_get("apply", (_quick_sig(data), _ssig),
                      lambda: _dup_priority(drop_tombstoned(
@@ -22432,7 +22700,7 @@ def main():
         return
 
     SECS = ["بحث", "اسأل", "تشغيل", "إضافة جزء", "إعدادات", "فحص", "القوايم", "مكن", "اسطمبات", "أجزاء",
-            "خامات", "خلطات", "تعليمات التشغيل", "تعديلات"]
+            "خامات", "خلطات", "تعليمات التشغيل", "تعديلات", "أرشيف"]
     # القسم اللي كان مفتوح بيتحفظ في session_state — التنقل من الشريط السفلي
     if st.session_state.get("sec") not in SECS:
         st.session_state["sec"] = "بحث"
@@ -22525,6 +22793,10 @@ def main():
         render_add_part_menu(data, links, store)
     elif sel == "تعديلات":
         render_edits_page(data, links, store)
+    elif sel == "أرشيف":
+        st.button("→ رجوع للرئيسية", key="arch_home", width="stretch",
+                  on_click=_home_view_set, args=("",))
+        render_archive_page(store)
     elif sel in ("إضافة إعدادات تشغيل", "إعدادات"):
         st.markdown('<div class="sec">إضافة إعدادات تشغيل</div>', unsafe_allow_html=True)
         st.button("تسجيل اسطمبة جديدة", key="add_mold", width="stretch",
