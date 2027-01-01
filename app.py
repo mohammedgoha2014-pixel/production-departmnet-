@@ -22097,6 +22097,11 @@ ARCHIVE_BRANCH = "archive"
 ARCHIVE_KEEP = ("Data Of Resine",)      # بتتقرا مباشرة في شاشة «شيت الخامات الأصلي»
 
 
+def _gh_rel(path):
+    """مسار نسبي جاهز للـAPI: من غير شرطة في الأول ولا شرطة مقلوبة."""
+    return str(path or "").replace("\\", "/").lstrip("/")
+
+
 def _gh_ref_sha(repo, token, branch):
     """sha آخر كوميت على فرع — ("", None) لو الفرع مش موجود."""
     code, res = _gh("GET", "https://api.github.com/repos/%s/git/ref/heads/%s" % (repo, branch), token)
@@ -22114,6 +22119,7 @@ def _gh_make_branch(repo, token, branch, sha):
 
 def _gh_file(repo, token, branch, path):
     """(bytes, sha, err) — (None, None, None) لو الملف مش موجود."""
+    path = _gh_rel(path)
     code, res = _gh("GET", "https://api.github.com/repos/%s/contents/%s?ref=%s"
                     % (repo, _ghp(path), branch), token)
     if code == 200 and isinstance(res, dict):
@@ -22127,6 +22133,7 @@ def _gh_file(repo, token, branch, path):
 
 
 def _gh_put(repo, token, branch, path, data, sha=None, msg=""):
+    path = _gh_rel(path)
     body = {"message": msg or ("app: %s" % path), "branch": branch,
             "content": base64.b64encode(data).decode()}
     if sha:
@@ -22135,6 +22142,7 @@ def _gh_put(repo, token, branch, path, data, sha=None, msg=""):
 
 
 def _gh_del(repo, token, branch, path, sha, msg=""):
+    path = _gh_rel(path)
     return _gh("DELETE", "https://api.github.com/repos/%s/contents/%s" % (repo, _ghp(path)), token,
                {"message": msg or ("app: نقل %s لفرع الأرشيف" % path), "branch": branch, "sha": sha})
 
@@ -22148,7 +22156,11 @@ def archive_plan():
         why, movable = "", True
         if _nrm(nm) in keep:
             movable, why = False, "بتتقرا مباشرة في شاشة «شيت الخامات الأصلي»"
-        out.append({"name": nm, "path": f.get("path"), "size": int(f.get("size") or 0),
+        try:
+            _rel = os.path.relpath(f.get("path"), BASE).replace(os.sep, "/").lstrip("/")
+        except Exception:
+            _rel = _gh_rel(f.get("path"))
+        out.append({"name": nm, "path": _rel, "size": int(f.get("size") or 0),
                     "movable": movable, "why": why})
     out.sort(key=lambda x: -x["size"])
     return out
@@ -22168,7 +22180,7 @@ def _archive_one(store, item, log):
     code, res = _gh_put(repo, tok, ARCHIVE_BRANCH, item["path"], raw, _sha_a,
                         "app: نسخة أرشيف %s" % item["name"])
     if code not in (200, 201):
-        return False, "الرفع على الأرشيف فشل: %s" % ((res or {}).get("message") or ("HTTP %s" % code))
+        return False, "الرفع على الأرشيف فشل — HTTP %s: %s" % (code, (res or {}).get("message") or "")
     _chk, _sha2, err2 = _gh_file(repo, tok, ARCHIVE_BRANCH, item["path"])
     if err2 or not _chk or len(_chk) != len(raw):
         return False, "النسخة على الأرشيف مش مطابقة للحجم — مش هيمسح من main"
@@ -22178,7 +22190,7 @@ def _archive_one(store, item, log):
     code, res = _gh_del(repo, tok, store.branch, item["path"], sha_main,
                         "app: نقل %s لفرع الأرشيف" % item["name"])
     if code not in (200, 201):
-        return False, "المسح من main فشل: %s" % ((res or {}).get("message") or ("HTTP %s" % code))
+        return False, "المسح من main فشل — HTTP %s: %s" % (code, (res or {}).get("message") or "")
     log.append("✔ %s (%.1f ميجا) اتنقل" % (item["name"], item["size"] / 1048576.0))
     return True, ""
 
@@ -22194,8 +22206,8 @@ def archive_move(store, items, progress=None):
     if not asha:
         code, res = _gh_make_branch(repo, tok, ARCHIVE_BRANCH, sha)
         if code not in (200, 201):
-            return 0, len(items), ["إنشاء فرع الأرشيف فشل: %s"
-                                   % ((res or {}).get("message") or ("HTTP %s" % code))]
+            return 0, len(items), ["إنشاء فرع الأرشيف فشل — HTTP %s: %s"
+                                   % (code, (res or {}).get("message") or "")]
         log.append("فرع %s اتعمل" % ARCHIVE_BRANCH)
     for i, it in enumerate(items, 1):
         ok, why = _archive_one(store, it, log)
@@ -22213,6 +22225,8 @@ def archive_restore(store, items, progress=None):
     log, failed, done = [], [], 0
     repo, tok = store.repo, store.token
     for i, it in enumerate(items, 1):
+        it = dict(it)
+        it["path"] = _gh_rel(it.get("path"))
         raw, _s, err = _gh_file(repo, tok, ARCHIVE_BRANCH, it["path"])
         if err or not raw:
             failed.append("%s: %s" % (it["name"], err or "مش موجود في الأرشيف"))
@@ -22331,7 +22345,7 @@ def _gh_commit_files(store, files, message):
         bsha, berr = _gh_blob(store, raw)
         if not bsha:
             return False, "blob %s: %s" % (f["path"], berr)
-        tree.append({"path": f["path"], "mode": "100644", "type": "blob", "sha": bsha})
+        tree.append({"path": _gh_rel(f["path"]), "mode": "100644", "type": "blob", "sha": bsha})
     code, res = _gh("POST", "https://api.github.com/repos/%s/git/trees" % store.repo, store.token,
                     {"base_tree": base_tree, "tree": tree})
     if code not in (200, 201):
@@ -22406,6 +22420,28 @@ def render_sop_images_block(store, data=None):
             st.markdown("- " + esc(line), unsafe_allow_html=True)
 
 
+def archive_diag(store):
+    """فحص سريع للصلاحيات: هل التوكن يقدر يقرا ويكتب على الريبو؟"""
+    out = []
+    code, res = _gh("GET", "https://api.github.com/repos/%s" % store.repo, store.token)
+    if code == 200 and isinstance(res, dict):
+        perm = res.get("permissions") or {}
+        out.append("الريبو: %s · push=%s · admin=%s" % (res.get("full_name"), perm.get("push"),
+                                                       perm.get("admin")))
+        out.append("خاص/عام: %s" % ("خاص" if res.get("private") else "عام"))
+    else:
+        out.append("قراءة الريبو فشلت — HTTP %s: %s" % (code, (res or {}).get("message") or ""))
+    code, res = _gh("GET", "https://api.github.com/rate_limit", store.token)
+    if code == 200 and isinstance(res, dict):
+        core = ((res.get("resources") or {}).get("core") or {})
+        out.append("حد الطلبات: باقي %s من %s" % (core.get("remaining"), core.get("limit")))
+    sha, err = _gh_ref_sha(store.repo, store.token, store.branch)
+    out.append("فرع %s: %s" % (store.branch, ("موجود " + str(sha)[:8]) if sha else ("مش موجود (%s)" % err)))
+    asha, err = _gh_ref_sha(store.repo, store.token, ARCHIVE_BRANCH)
+    out.append("فرع %s: %s" % (ARCHIVE_BRANCH, ("موجود " + str(asha)[:8]) if asha else "مش موجود"))
+    return out
+
+
 def render_archive_page(store, data=None):
     """صفحة المسؤول: معاينة ثم نقل ملفات الاكسل لفرع archive (أو رجوع)."""
     st.markdown('<div class="rec-title">نقل ملفات الاكسل لفرع الأرشيف</div>', unsafe_allow_html=True)
@@ -22415,6 +22451,9 @@ def render_archive_page(store, data=None):
     if not (store and store.enabled()):
         st.warning("المخزن مش مفعّل — لازم GH_TOKEN و GH_REPO في Secrets.")
         return
+    with st.expander("فحص الصلاحيات (للتشخيص)"):
+        for _l in archive_diag(store):
+            st.markdown("- " + esc(_l), unsafe_allow_html=True)
     render_sop_images_block(store, data)
     plan = archive_plan()
     mov = [x for x in plan if x["movable"]]
@@ -22440,6 +22479,9 @@ def render_archive_page(store, data=None):
             bar.progress(1.0)
             st.session_state["arch_ok"] = False
             st.success("اتنقل %d ملف · فشل %d" % (done, bad))
+            _bad_lines = [x for x in log if str(x).startswith("✘")]
+            if _bad_lines:
+                st.error("سبب الفشل: " + _bad_lines[0][2:])
             for line in log:
                 st.markdown("- " + esc(line), unsafe_allow_html=True)
     st.markdown('<div class="sec">رجوع</div>', unsafe_allow_html=True)
