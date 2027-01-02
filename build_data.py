@@ -6,7 +6,7 @@
 بدل ما يبني 235 ميجا إكسل في كل تشغيل.
 
 الأمان: لو البناء فشل أو طلع ملف ناقص، الملف القديم ما بيتمسحش خالص.
-بيتحفظ في data/app_data.json.new وبيتقال الخطأ، والباقي زي ما هو.
+بيتحفظ في data/app_data.json وبيتقال الخطأ، والباقي زي ما هو.
 
 الاستخدام:
     python build_data.py            # بناء عادي
@@ -14,7 +14,6 @@
 """
 import json
 import os
-import shutil
 import sys
 import time
 
@@ -53,6 +52,20 @@ def check(path):
     return True, "تمام (%d بايت)" % os.path.getsize(path)
 
 
+def _stub_streamlit():
+    """يمنع st.set_page_config من الفشل بره تشغيل Streamlit (زي الـAction)."""
+    try:
+        import streamlit as _st
+    except Exception:
+        return
+    try:
+        running = _st.runtime.exists()
+    except Exception:
+        running = False
+    if not running:
+        _st.set_page_config = lambda *a, **k: None
+
+
 def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     if "--check" in sys.argv:
@@ -62,12 +75,31 @@ def main():
 
     started = time.time()
     sys.argv = [sys.argv[0]]
+    _stub_streamlit()
     try:
-        import app  # noqa: F401  — تشغيله كـ __main__ هو اللي بيبني الملف
+        import app
     except Exception as exc:
         print("BUILD FAILED (import): %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
         return 1
+
+    builder = getattr(app, "build_data", None)
+    if builder is None:
+        print("BUILD FAILED: app.py مفيهوش دالة build_data", file=sys.stderr)
+        return 1
+    try:
+        builder()
+    except Exception as exc:
+        print("BUILD FAILED (build_data): %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
+        return 1
     took = time.time() - started
+
+    # المكان اللي app بيكتب فيه هو BASE/data/app_data.json — نتأكد إنه هو نفسه OUT
+    if not os.path.exists(OUT):
+        alt = os.path.join(os.path.dirname(getattr(app, "__file__", "")), "data", "app_data.json")
+        if os.path.exists(alt) and os.path.abspath(alt) != os.path.abspath(OUT):
+            os.makedirs(os.path.dirname(OUT), exist_ok=True)
+            with open(alt, "rb") as src, open(OUT, "wb") as dst:
+                dst.write(src.read())
 
     ok, reason = check(OUT)
     if not ok:
