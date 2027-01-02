@@ -1602,7 +1602,11 @@ def parse_lubrication_matrix(path, assets_dir=None):
                 hdr_row = None
                 for r in range(1, min(ws.max_row, 15) + 1):
                     rowtxt = [txt(grid.get((r, c), "")) for c in range(1, min(ws.max_column, 40) + 1)]
-                    if sum(1 for v in rowtxt if "خطوات" in norm(v)) >= 2:
+                    _hits = sum(1 for v in rowtxt
+                                if "خطوات" in norm(v) or "steps" in norm(v)
+                                or "شحم" in norm(v) or "lubric" in norm(v))
+                    _nonempty = sum(1 for v in rowtxt if v)
+                    if _hits >= 1 and _nonempty >= 2:
                         hdr_row = r
                         break
                 if not hdr_row:
@@ -1636,7 +1640,12 @@ def parse_lubrication_matrix(path, assets_dir=None):
                                       "machines": []})
                     if not steps:
                         continue
+                    # كود الماكينة ممكن يكون مكتوب في أي خلية في الورقة، مش العنوان بس
+                    _alltxt = " ".join(txt(v) for v in grid.values() if isinstance(v, str))
                     codes = _machine_codes(mach)
+                    for _c in _machine_codes(_alltxt):
+                        if _c not in codes:
+                            codes.append(_c)
                     out.append({"sheet": "LUBRICATION %s" % brand.upper(), "label": "تشحيم %s" % brand.upper(),
                                 "slug": _lb_slug,
                                 "title": title or ("LUBRICATION %s" % brand),
@@ -3198,6 +3207,18 @@ class _SheetFinder(object):
         except Exception:
             pass
 
+    def all_wbs_for(self, sheet):
+        """كل الملفات اللي فيها الشيت ده — عشان نجمع المنفصل + المجمع."""
+        n = norm(sheet)
+        out = []
+        for p in self.paths:
+            self._open(p)
+        for _p, wb in self._wbs:
+            for name in wb.sheetnames:
+                if norm(name) == n:
+                    out.append((_p, wb, name))
+        return out
+
     def wb_for(self, sheet):
         self.last_path = ""
         n = norm(sheet)
@@ -3667,8 +3688,62 @@ def _dup_priority(data):
     return data
 
 
+SRC_SEPARATE_PREFIX = ("data of", "maindata", "main data")
+
+
+def _src_rank(fname):
+    """المنفصل (Data Of … / MainData…) أعلى أولوية من المجمع."""
+    n = norm(file_label(fname))
+    return 0 if any(n.startswith(norm(x)) for x in SRC_SEPARATE_PREFIX) else 1
+
+
+def _merge_sources(kind, blocks):
+    """اتحاد صفوف من كذا ملف: المنفصل يكسب عند التعارض، والصفوف الزيادة بتتضاف.
+    بيرجع (الصفوف, التقارير, التعارضات)."""
+    # المفتاح لازم يميّز الصفوف الحقيقية: الخامة ليها صف لكل خلطة، والجزء لكل اسطمبة
+    keyf = {
+        "parts": lambda r: (code_key(r.get("part_code", "")), norm(r.get("mold_code", ""))),
+        "machines": lambda r: (code_key(r.get("machine_no", "")),),
+        "molds": lambda r: (code_key(r.get("mold_code", "")), norm(r.get("machine", ""))),
+        "resins": lambda r: (code_key(r.get("resin_code", "")), norm(r.get("mix_code", ""))),
+        "mixes": lambda r: (code_key(r.get("mix_code", "")),),
+    }.get(kind, lambda r: "")
+    order = sorted(range(len(blocks)), key=lambda i: (_src_rank(blocks[i][0]), i))
+    merged, conflicts, report = {}, [], []
+    for i in order:
+        fname, rows = blocks[i]
+        report.append({"file": file_label(fname), "rows": len(rows)})
+        for r in rows:
+            k = keyf(r)
+            if not k:
+                continue
+            if k not in merged:
+                merged[k] = dict(r)
+                merged[k]["_src_file"] = file_label(fname)
+                continue
+            cur = merged[k]
+            for f, v in r.items():
+                if f.startswith("_") or v in (None, ""):
+                    continue
+                old = cur.get(f)
+                if old in (None, ""):
+                    cur[f] = v
+                elif str(old) != str(v):
+                    conflicts.append({"kind": kind, "key": k, "field": f,
+                                      "kept": old, "other": v,
+                                      "kept_from": cur.get("_src_file", ""),
+                                      "other_from": file_label(fname)})
+    return list(merged.values()), report, conflicts
+
+
+SRC_REPORT = {}
+SRC_CONFLICTS = []
+
+
 def build_data():
     global XLSX, MISSING_FILES
+    SRC_REPORT.clear()
+    SRC_CONFLICTS.clear()
     XLSX = master_xlsx()
     _paths = all_xlsx_paths()
     if not _paths:
@@ -3688,18 +3763,90 @@ def build_data():
         ("resins", "الخامات"),
         ("mixes", "شيت الخلطات"),
     ]:
-        _wb, _real = finder.wb_for(sheet)
-        if _wb is None:
+        _hits = finder.all_wbs_for(sheet)
+        if not _hits:
             recs[key], headers[key] = [], []
             continue
-        rows, hdrs, _ = read_table(_wb[_real], TABLE_FIELDS[key])
-        recs[key] = rows
+        _blocks, hdrs = [], []
+        for _p, _wb, _real in _hits:
+            try:
+                _rows, _hdrs, _ = read_table(_wb[_real], TABLE_FIELDS[key])
+            except Exception:
+                continue
+            hdrs = hdrs or _hdrs
+            _blocks.append((os.path.basename(_p), _rows))
+        _rows2, _rep, _conf = _merge_sources(key, _blocks)
+        recs[key] = _rows2
         headers[key] = [h for _, h in hdrs]
-        _log("%-10s %-18s %3d صف" % (key, sheet, len(rows)))
+        SRC_REPORT[key] = _rep
+        SRC_CONFLICTS.extend(_conf)
+        _log("%-10s %-18s %3d صف (من %d ملف)" % (key, sheet, len(_rows2), len(_blocks)))
 
     # المكن بقى من شيت DATA OF MACHINE (44 عمود) لو موجود، والحالة بتتاخد من الملف الأساسي
     _mdm = next((c for c in repo_files()
                  if norm(file_label(c["name"])) == norm("Data Of Machine")), None)
+    _vfix = 0
+    for _r in (recs.get("molds") or []):
+        _v = str(_r.get("valve_type") or "").strip()
+        if norm(_v) in ("240v", "240"):
+            _r["valve_type"] = "24V"
+            _r["_valve_fix"] = "240V ← 24V (تصحيح مؤكد)"
+            _vfix += 1
+    if _vfix:
+        _log("بلوف: %d صف 240V اتصحح لـ24V" % _vfix)
+
+    # أكواد الاسطمبات المكتوبة أسماء (Beko 060 · MEGA 550 …): مطابقة حذرة، مش تخمين
+    hints = []
+    try:
+        _moldfile = next((c for c in repo_files()
+                          if norm(file_label(c["name"])) == norm("Data Of Mold")), None)
+        if _moldfile is not None:
+            _mwb = openpyxl.load_workbook(_moldfile["path"], data_only=True)
+            _codes_ck = {}
+            for _m in recs.get("molds") or []:
+                _codes_ck.setdefault(code_key(_m.get("mold_code", "")), _m.get("mold_code", ""))
+            _seen = set()
+            for _sh in _mwb.sheetnames:
+                for _row in _mwb[_sh].iter_rows(min_row=2, max_col=1, values_only=True):
+                    _raw = txt(_row[0] if _row else "")
+                    if not _raw or _raw in _seen:
+                        continue
+                    _seen.add(_raw)
+                    if not re.search(r"[A-Za-z]", _raw):
+                        continue
+                    _digs = re.sub(r"\D", "", _raw)
+                    if not _digs:
+                        continue
+                    _exact = _codes_ck.get(code_key(_digs), "")
+                    _cand = [v for k, v in _codes_ck.items() if _digs and _digs in k]
+                    _match = _exact or (_cand[0] if len(_cand) == 1 else "")
+                    hints.append({"raw": _raw, "digits": _digs, "match": _match,
+                                  "candidates": _cand[:4],
+                                  "note": ("مطابق" if _exact else ("مطابقة واحدة" if _match else "محتاج تأكيد"))})
+            _mwb.close()
+            _log("أكواد اسطمبات مكتوبة أسماء: %d (اتطابق %d)" % (len(hints), sum(1 for h in hints if h["match"])))
+    except Exception as _eh:
+        _log("مطابقة أكواد الاسطمبات: فشل (%s)" % type(_eh).__name__)
+    data_hints = hints
+
+    # أكواد المنتجات من أسماء ملفات المنتجات — واللي كوده مش في شيت الأجزاء بيتعلم
+    pfiles = []
+    try:
+        _part_ck = {code_key(x.get("part_code", "")) for x in (recs.get("parts") or [])}
+        _pfseen = set()
+        for _c in repo_files():
+            _bn = os.path.splitext(os.path.basename(_c["name"]))[0]
+            for _code in re.findall(r"[A-Z]{2,4}\d{6,}", _bn.upper()):
+                if _code in _pfseen:
+                    continue
+                _pfseen.add(_code)
+                pfiles.append({"file": os.path.basename(_c["name"]), "code": _code,
+                               "in_parts": code_key(_code) in _part_ck})
+        if pfiles:
+            _log("أكواد منتجات من أسماء الملفات: %d (منهم %d في شيت الأجزاء)"
+                 % (len(pfiles), sum(1 for x in pfiles if x["in_parts"])))
+    except Exception as _ep:
+        _log("أكواد المنتجات: فشل (%s)" % type(_ep).__name__)
     if _mdm is not None:
         _wb2 = None
         try:
@@ -3740,6 +3887,45 @@ def build_data():
                 except Exception:
                     pass
 
+    # الماكينات الخارجية وقسم الخامة: بتتضاف بعد المكن الأساسي (مالهاش رقم ماكينة)
+    if _mdm is not None:
+        try:
+            _wbe = openpyxl.load_workbook(_mdm["path"], data_only=True)
+            for _shn, _mt, _mtl in (("الماكينات الخارجية", "external", "ماكينة خارجية"),
+                                    ("قسم الخامة", "equipment", "قسم الخامة")):
+                _real2 = next((n for n in _wbe.sheetnames if norm(n) == norm(_shn)), None)
+                if not _real2:
+                    continue
+                try:
+                    _rows3, _h3, _ = read_table(_wbe[_real2], TABLE_FIELDS["machines"])
+                except Exception:
+                    _rows3 = []
+                if not _rows3:
+                    # الشيت عناوينه NUM · SERIAL · POWER (KW) · LOCATION
+                    _ws3 = _wbe[_real2]
+                    _rr = list(_ws3.iter_rows(values_only=True))
+                    for _i3, _row3 in enumerate(_rr):
+                        if _i3 == 0:
+                            continue
+                        _cells = [txt(c) for c in (_row3 or [])]
+                        if not any(_cells):
+                            continue
+                        _rows3.append({"machine_name": _cells[0] if len(_cells) > 0 else "",
+                                       "serial": _cells[1] if len(_cells) > 1 else "",
+                                       "power_kw": _cells[2] if len(_cells) > 2 else "",
+                                       "place": _cells[3] if len(_cells) > 3 else "",
+                                       "_row": _i3 + 1})
+                for _r3 in _rows3:
+                    _r3["machine_type"] = _mt
+                    _r3["machine_type_label"] = _mtl
+                    _r3["machine_name"] = (txt(_r3.get("model", "")) or
+                                           txt(_r3.get("machine_name", "")))
+                recs["machines"].extend(_rows3)
+                _log("%-10s %-18s %3d صف (نوع %s)" % ("machines", _shn, len(_rows3), _mt))
+            _wbe.close()
+        except Exception as _e8:
+            _log("ماكينات إضافية: فشل (%s)" % type(_e8).__name__)
+
     sops = []
     # مطابقة أسماء الأوراق بتتجاهل المسافات وحالة الحروف، عشان الدمج في
     # LibreOffice/Excel ممكن يطلع "LS " أو "ls" بدل "LS".
@@ -3775,12 +3961,56 @@ def build_data():
              and not norm(x["sheet"]).startswith(norm("MAINTENANCE "))]
     extra_sops = [x for x in raw_extra if x not in short]
     lub_sops = []
+    # ملفات الماركات نفسها (WINTEC · BOLE · HAITIAN · LISONG · LM · LS) فيها ورقة تشحيم
+    # لكل ماركة — بنقراها زي LUBRICATION.xlsx بالظبط، وكود الماكينة بيتجاب من نص الورقة.
+    _lub_files = [f for f in repo_files()
+                  if file_label(f["name"]).strip().lower().startswith("lubrication")]
     for _f in repo_files():
-        if file_label(_f["name"]).strip().lower().startswith("lubrication"):
-            for _s in parse_lubrication_matrix(_f["path"]):
-                if _s["sheet"] not in seen_sop:
-                    seen_sop.add(_s["sheet"])
-                    lub_sops.append(_s)
+        _lbl = file_label(_f["name"]).strip().lower()
+        if _lbl in ("wintec", "bole", "haitian", "lisong", "lm", "ls") and _f not in _lub_files:
+            _lub_files.append(_f)
+    for _f in _lub_files:
+        for _s in parse_lubrication_matrix(_f["path"]):
+            if _s["sheet"] not in seen_sop:
+                seen_sop.add(_s["sheet"])
+                lub_sops.append(_s)
+    # ربط ورقة الماركة بكل ماكينات نفس الماركة — الماركة من موديل الماكينة (شيت المكن)
+    _LB_BRANDS = ["WINTEC", "LISONG", "HAITIAN", "BOLE", "LM", "LS"]
+    try:
+        _mk_brand = {}
+        for _m in recs.get("machines") or []:
+            _no = txt(_m.get("machine_no", ""))
+            if not _no:
+                continue
+            _mdl = norm(_m.get("model", "")).upper()
+            _b = ""
+            for _cand in sorted(_LB_BRANDS, key=len, reverse=True):
+                if _mdl == _cand or _mdl.startswith(_cand + " ") or _mdl.startswith(_cand + "-"):
+                    _b = _cand
+                    break
+            if _b:
+                _mk_brand.setdefault(_b, []).append(_no)
+        for _s in lub_sops:
+            _lab = norm(_s.get("label", "") + " " + str(_s.get("title", ""))).upper()
+            _hitb = ""
+            for _cand in sorted(_LB_BRANDS, key=len, reverse=True):
+                if re.search(r"(^|\W)%s(\W|$)" % re.escape(_cand), _lab):
+                    _hitb = _cand
+                    break
+            if not _hitb:
+                continue
+            _s["brand"] = _hitb
+            _added = 0
+            for _no in _mk_brand.get(_hitb, []):
+                if _no not in (_s.get("machines") or []):
+                    _s.setdefault("machines", []).append(_no)
+                    _added += 1
+            _s["applies_to"] = " / ".join(_s.get("machines") or [])
+            if _added:
+                _log("%-18s %3d خطوة  +%d ماكينة %s (ورقة الماركة)"
+                     % ("تشحيم", len(_s.get("steps") or []), _added, _hitb))
+    except Exception as _el:
+        _log("ربط ورق التشحيم بالماركة: فشل (%s)" % type(_el).__name__)
     for x in short:
         _log("SOP_Sheets.xlsx     %-18s %d خطوة بس — سيبنا الورقة القديمة زي ما هي"
               % (x["sheet"], len(x["steps"])))
@@ -3963,6 +4193,10 @@ def build_data():
         "setups": setups,
         "param_defs": param_defs,
         "settings_state": settings_state,
+        "sources_report": dict(SRC_REPORT),
+        "mold_code_hints": data_hints,
+        "product_files": pfiles,
+        "source_conflicts": list(SRC_CONFLICTS[:200]),
         "bundle_issues": bundle_issues,
         "review_flags": flags,
         "mold_clients": mold_clients,
@@ -4759,14 +4993,18 @@ def build_index(data, _sig=None):
 def _build_index_impl(data):
     items = []
     for m in data["machines"]:
-        code = m.get("machine_no", "")
+        # الماكينات الخارجية وقسم الخامة مالهمش رقم ماكينة — بيظهروا باسمهم
+        code = m.get("machine_no", "") or m.get("machine_name", "")
+        _lab = m.get("machine_name") or code
         items.append({
             "type": "machine",
             "key": code,
-            "title": code,
-            "sub": " · ".join(x for x in [m.get("model"), m.get("place"), m.get("status")] if x),
-            "keys": [code, code.replace(" ", "")],
-            "blob": blob_of(m, ["model", "place", "serial", "robot_no", "robot_type"]),
+            "title": "%s%s" % (_lab, (" — %s" % m.get("machine_type_label")) if m.get("machine_type_label") else ""),
+            "sub": " · ".join(x for x in [m.get("model"), m.get("place"), m.get("status"),
+                                          m.get("power_kw")] if x),
+            "keys": [code, code.replace(" ", ""), m.get("machine_name", "")],
+            "blob": blob_of(m, ["model", "place", "serial", "robot_no", "robot_type", "machine_name",
+                                "machine_type_label", "power_kw"]),
         })
     for m in data["molds"]:
         code = m.get("mold_code", "")
@@ -4899,17 +5137,21 @@ def _word_hit(w, text):
 def _search_terms(q):
     """يفكّك السؤال لأكواد وكلمات: «الخامة 0103-012645 مواصفاتها إيه؟» → كود واحد."""
     codes, words = [], []
+    _DROPW = {"in", "on", "of", "the", "and", "for", "في", "من", "على", "عن", "مع"}
+    # «IN 34» كود واحد مش كلمتين
+    for _a, _b in re.findall(r"\b([A-Za-z]{1,4})\s+(\d{1,5})\b", q or ""):
+        codes.append(norm(_a + _b))          # «IN 34» → in34
     for raw in re.findall(r"[A-Za-z0-9][A-Za-z0-9\-_/.]*", q or ""):
         t = norm(raw).strip("-_/.")
         if not t:
             continue
         if any(ch.isdigit() for ch in t):
             codes.append(t)
-        elif len(t) >= 2:
+        elif len(t) >= 2 and t not in _DROPW:
             words.append(t)
     for w in re.split(r"[^0-9A-Za-z\u0600-\u06FF]+", norm(q or "")):
         w = w.strip("؟?،,.!؛;:ـ")
-        if not w or len(w) < 2 or w in ASK_STOP or any(ch.isdigit() for ch in w):
+        if not w or len(w) < 2 or w in ASK_STOP or w in _DROPW or any(ch.isdigit() for ch in w):
             continue
         words.append(w)
 
@@ -6794,6 +7036,7 @@ def sheet_action_block(data, links, s, sid):
 def render_setup(data, links, s):
     sid = s.get("setup_id", "")
     ro_banner()
+    save_status_line(get_store())
     if not ro_on():
         sheet_action_block(data, links, s, sid)
     _c1, _c2 = st.columns([5, 1])
@@ -6807,8 +7050,13 @@ def render_setup(data, links, s):
     chips = [status_chip(s.get("status"))]
     if s.get("version"):
         chips.append('<span class="chip">نسخة %s</span>' % esc(s["version"]))
+    _pid_fill, _pid_note = _product_id_from_files(data, s)
     if s.get("product_id"):
         chips.append('<span class="chip">منتج %s</span>' % esc(s["product_id"]))
+    elif _pid_fill:
+        chips.append('<span class="chip warn">منتج %s — من اسم الملف، أكّده</span>' % esc(_pid_fill))
+    elif _pid_note:
+        chips.append('<span class="chip warn">كود المنتج ناقص — محتاج تأكيد</span>')
     if s.get("source"):
         chips.append('<span class="chip">من ملف %s</span>' % esc(s["source"]))
     st.markdown("".join(chips), unsafe_allow_html=True)
@@ -6828,12 +7076,16 @@ def render_setup(data, links, s):
         st.markdown('<div class="warnbox"> %s</div>' % esc(n), unsafe_allow_html=True)
 
     st.markdown('<div class="sec">بيانات الإعداد</div>', unsafe_allow_html=True)
+    _mc = str(s.get("machine_id") or "").strip()
+    _md = str(s.get("mold_id") or "").strip()
+    if _mc:
+        nav_button("الماكينة: %s" % machine_text(links, _mc), "machine", _mc, "su_m_%s" % sid)
+    if _md:
+        nav_button("الاسطمبة: %s" % _md, "mold", _md, "su_d_%s" % sid)
     _head_rows = [
         ("كود المنتج", s.get("product_id", "")),
         ("وصف المنتج", s.get("product_name", "")),
-        ("الماكينة", machine_text(links, s.get("machine_id", ""))),
         ("الخامة", s.get("material_id", "")),
-        ("الاسطمبة", s.get("mold_id", "")),
         ("النسخة", s.get("version", "")),
         ("الحالة", s.get("status", "")),
         ("اعتمده", s.get("approved_by", "")),
@@ -8381,9 +8633,12 @@ def view_machines(data, links):
     st.markdown('<p class="pdesc">%d ماكينة — دوس على رقم الماكينة يفتح كل بياناتها، و«⋯» '
                 'فيه اعتماد · مسح · تعديل.</p>' % len(rows), unsafe_allow_html=True)
     for i, m in enumerate(rows):
-        label = "%s — %s · %s طن" % (m.get("machine_no", ""), m.get("model", "غير مسجل"),
+        _mno = txt(m.get("machine_no", "")) or txt(m.get("machine_name", "")) or "بدون رقم"
+        label = "%s — %s · %s طن" % (_mno, m.get("model", "غير مسجل"),
                                      m.get("clamp_ton", "?"))
         _ch = [(m.get("status", "") or "غير مسجل", "status")]
+        if m.get("machine_type_label"):
+            _ch.append((m.get("machine_type_label"), ""))
         if m.get("place"):
             _ch.append((m.get("place", ""), ""))
         _ch.append((txt(m.get("approve_status", "")) or "غير معتمد", "status"))
@@ -8448,7 +8703,9 @@ def view_parts(data, links):
     order = sorted(groups, key=lambda k: (k == "بدون عميل", -len(groups[k]), k))
     head = ("العميل", "كود المنتج", "وصف المنتج", "كود الاسطمبة", "كود الخامة", "كود الماستر باتش")
     n = 0
-    st.caption("دوس على اسم العميل تفتح بياناته. كل العملاء مقفولين في الأول.")
+    st.caption("دوس على اسم العميل تفتح بياناته. كل العملاء مقفولين في الأول. "
+               "«الاسطمبة موجودة» في الشيت مكتوبة بإيد — الاعتماد هنا على كود الاسطمبة نفسه.")
+    _mold_ck = {code_key(m.get("mold_code", "")) for m in (data.get("molds") or [])}
     for cname in order:
         items = groups[cname]
         with st.expander("%s (%d)" % (cname, len(items)), expanded=False):
@@ -8470,6 +8727,14 @@ def view_parts(data, links):
                         "part", _pk, "lp_%s_%d" % (str(p.get("_row")), n), p)
             if len(items) > 80:
                 st.caption("معروض أول 80 من %d." % len(items))
+            _nomo = [p for p in items
+                     if txt(p.get("mold_code", "")).strip()
+                     and code_key(p.get("mold_code", "")) not in _mold_ck]
+            if _nomo:
+                st.markdown('<div class="warn">%d جزء كود الاسطمبة بتاعهم مش موجود في شيت '
+                            'الاسطمبات: %s — محتاج مراجعة من المصنع.</div>'
+                            % (len(_nomo), esc(" · ".join(txt(p.get("mold_code", "")) for p in _nomo[:12]))),
+                            unsafe_allow_html=True)
 
 
 def setup_client(data, s):
@@ -8516,6 +8781,64 @@ def materials_by_client(data):
         if c and c != "غير مسجل":
             d["clients"][norm(c)] = c
     return rel
+
+
+def _product_id_from_files(data, s):
+    """كود المنتج من اسم ملف المنتج — بشرط إن الكود موجود في شيت الأجزاء وبنفس الاسطمبة."""
+    pid = txt(s.get("product_id", "")).strip()
+    if pid:
+        return pid, ""
+    mid = code_key(s.get("mold_id", ""))
+    codes = {code_key(x.get("code", "")) for x in (data.get("product_files") or []) if x.get("in_parts")}
+    cands = []
+    for p in (data.get("parts") or []):
+        if mid and code_key(p.get("mold_code", "")) != mid:
+            continue
+        pc = txt(p.get("part_code", "")).strip()
+        if pc and code_key(pc) in codes and pc not in cands:
+            cands.append(pc)
+    if len(cands) == 1:
+        return cands[0], "من اسم الملف"
+    return "", ("محتاج تأكيد" if cands else "")
+
+
+def _mb_parse(v):
+    """نسبة الماستر كنص حر → [(رقم, وحدة)] أو None. مثال: 1.68894g/0.01706g · 0.2375g/0.0025"""
+    t = txt(v).strip()
+    if not t:
+        return None
+    parts = [x.strip() for x in re.split(r"[/\\|]", t) if x.strip()]
+    if not parts:
+        return None
+    out = []
+    for x in parts:
+        m = re.match(r"^(\d+(?:[.,]\d+)?)\s*([A-Za-z%]{0,4})$", x)
+        if not m:
+            return None
+        out.append((m.group(1).replace(",", "."), m.group(2) or ""))
+    return out or None
+
+
+def _mb_fmt(parsed):
+    """شكل موحد للنسبة: 1.68894 g / 0.01706 g"""
+    if not parsed:
+        return ""
+    return " / ".join(("%s %s" % (n, u)).strip() for n, u in parsed)
+
+
+def _res_chips(r):
+    """شارات صفحة الخامة: التجفيف الناقص ونسبة الماستر اللي مش قابلة للتحليل."""
+    _ch = []
+    if not txt(r.get("dry_hours", "")).strip() and not txt(r.get("dry_temp", "")).strip():
+        _ch.append(("زمن التجفيف ناقص — حساب المجفف مش هيشتغل", "warn"))
+    _raw = txt(r.get("mb_pct", "")).strip()
+    if _raw:
+        _p = _mb_parse(_raw)
+        if _p:
+            _ch.append(("ماستر %s" % _mb_fmt(_p), ""))
+        else:
+            _ch.append(("نسبة الماستر نص حر: %s — محتاجة مراجعة" % _raw, "warn"))
+    return _ch
 
 
 def view_resins(data, links):
@@ -8571,7 +8894,17 @@ def view_resins(data, links):
                     r = rows[0]
                     label = " %s — %s" % (r.get("resin_code", code), r.get("resin_type", "غير مسجل"))
                     label += (" · %d خلطة" % len(rows)) if len(rows) > 1 else (" · خلطة %s" % r.get("mix_code", ""))
-                    row_act(label, "resin", resin_key(r), "lr_%s_%d" % (code_key(code)[:10], i), r)
+                    row_act(label, "resin", resin_key(r), "lr_%s_%d" % (code_key(code)[:10], i), r,
+                            chips=_res_chips(r))
+                    if len(rows) > 1:
+                        for _j, _rr in enumerate(rows):
+                            _mx = txt(_rr.get("mix_code", "")).strip()
+                            if not _mx:
+                                continue
+                            _mp = _mb_parse(_rr.get("mb_pct"))
+                            _mtxt = ("ماستر %s" % _mb_fmt(_mp)) if _mp else (txt(_rr.get("mb_code", "")).strip() or "ماستر غير مسجل")
+                            row_act("   خلطة %s — %s" % (_mx, _mtxt), "mix", _mx,
+                                    "lrm_%s_%d_%d" % (code_key(code)[:8], i, _j), _rr)
                 else:
                     st.markdown('<div class="warnbox">كود الخامة <b dir="ltr">%s</b> مستخدم في الشيتات بس مش مسجل '
                                 'في جدول الخامات.</div>' % esc(code), unsafe_allow_html=True)
@@ -8583,7 +8916,17 @@ def view_resins(data, links):
                     r = rows[0]
                     label = " %s — %s" % (r.get("resin_code", code), r.get("resin_type", "غير مسجل"))
                     label += (" · %d خلطة" % len(rows)) if len(rows) > 1 else (" · خلطة %s" % r.get("mix_code", ""))
-                    row_act(label, "resin", resin_key(r), "lu_%s_%d" % (code_key(code)[:10], i), r)
+                    row_act(label, "resin", resin_key(r), "lu_%s_%d" % (code_key(code)[:10], i), r,
+                            chips=_res_chips(r))
+                    if len(rows) > 1:
+                        for _j, _rr in enumerate(rows):
+                            _mx = txt(_rr.get("mix_code", "")).strip()
+                            if not _mx:
+                                continue
+                            _mp = _mb_parse(_rr.get("mb_pct"))
+                            _mtxt = ("ماستر %s" % _mb_fmt(_mp)) if _mp else (txt(_rr.get("mb_code", "")).strip() or "ماستر غير مسجل")
+                            row_act("   خلطة %s — %s" % (_mx, _mtxt), "mix", _mx,
+                                    "lum_%s_%d_%d" % (code_key(code)[:8], i, _j), _rr)
                 else:
                     st.markdown('<div class="info">%s</div>' % esc(code), unsafe_allow_html=True)
 
@@ -14241,7 +14584,8 @@ def render_new_material(data, links, store):
     st.text_input("المصنع / الشركة", key="nmat_supplier", placeholder="مثال: SABIC، ExxonMobil")
     c1, c2 = st.columns(2)
     with c1:
-        st.text_input("زمن التجفيف (ساعة)", key="nmat_dh")
+        st.text_input("زمن التجفيف (ساعة) *", key="nmat_dh",
+                      help="إجباري — من غيره حساب المجفف مش هيشتغل")
     with c2:
         st.text_input("حرارة التجفيف (C)", key="nmat_dt")
     c1, c2 = st.columns(2)
@@ -14251,8 +14595,11 @@ def render_new_material(data, links, store):
         st.text_input("نسبة الماستر باتش", key="nmat_mbp")
     if st.button("احفظ الخامة", key="nmat_save", width="stretch", type="primary"):
         _code = (st.session_state.get("nmat_code") or "").strip()
+        _dh = (st.session_state.get("nmat_dh") or "").strip()
         if not _code:
             st.error("اكتب كود الخامة الأول.")
+        elif not re.match(r"^\d+([.,]\d+)?$", _dh):
+            st.error("زمن التجفيف (ساعة) إجباري ورقم — اكتب عدد الساعات، ومفيش حفظ من غيره.")
         elif _code_taken(data, store, "material", _code):
             st.markdown('<div class="info">الخامة <b>%s</b> موجودة بالفعل في الدليل — مفيش داعي لتسجيلها تاني.</div>'
                         % esc(_code), unsafe_allow_html=True)
@@ -15704,9 +16051,12 @@ def _machines_grouped_list(data, links):
     shown = sorted(shown, key=_machine_sort_key)
     st.caption("%d ماكينة" % len(shown))
     for i, m in enumerate(shown):
-        label = "%s — %s · %s طن" % (m.get("machine_no", ""), m.get("model", "غير مسجل"),
+        _mno = txt(m.get("machine_no", "")) or txt(m.get("machine_name", "")) or "بدون رقم"
+        label = "%s — %s · %s طن" % (_mno, m.get("model", "غير مسجل"),
                                      m.get("clamp_ton", "?"))
         _ch = [(m.get("status", "") or "غير مسجل", "status")]
+        if m.get("machine_type_label"):
+            _ch.append((m.get("machine_type_label"), ""))
         if m.get("place"):
             _ch.append((m.get("place", ""), ""))
         _ch.append((txt(m.get("approve_status", "")) or "غير معتمد", "status"))
@@ -20420,14 +20770,13 @@ def _home_html(data):
     _out = []
     _out.append('<div class="kpis">')
     for _pid, _lab, _ic, _val, _foot in [
-            ("machines", "الماكينات", "machine", str(len(machines)), ("في %d هول" % halls) if halls else "المواصفات الفنية"),
-            ("more", "الاسطمبات", "mold", str(len(molds)), "%d ناقصة تسجيل" % mm),
-            ("resins", "الخامات", "resin", str(_res_codes), "%d بدون ماستر باتش" % mt),
-            ("run", "إعدادات التشغيل", "setup", str(appr), "معتمد من %d إعداد" % len(sets)),
-            ("faults", "الأعطال", "maint", (str(_nf) if _nf else "—"), "عيب بالسبب والحل"),
-            ("ask", "اسأل", "ask", "سؤال", "جواب من داتا المصنع"),
-            ("newpart", "إضافة جزء", "part", "جزء جديد", "أو تكملة إضافة ناقصة")]:
-        _out.append('<a class="kpi" target="_self" href="?p=%s"><div class="ktop"><span>%s</span>%s</div>'
+            ("p=بحث", "بحث", "ask", "كود", "بحث فوري في كل حاجة"),
+            ("p=machines", "الماكينات", "machine", str(len(machines)), ("في %d هول" % halls) if halls else "المواصفات الفنية"),
+            ("p=molds", "الاسطمبات", "mold", str(len(molds)), "%d ناقصة تسجيل" % mm),
+            ("p=parts", "الأجزاء", "part", str(len(data.get("parts") or [])), "أكواد المنتجات"),
+            ("p=run", "إعدادات التشغيل", "setup", str(appr), "معتمد من %d إعداد" % len(sets)),
+            ("p=more", "المزيد", "part", "كل الأقسام", "خامات · خلطات · فحص · أعطال")]:
+        _out.append('<a class="kpi" target="_self" href="?%s"><div class="ktop"><span>%s</span>%s</div>'
                     '<div class="kval">%s</div><div class="kfoot">%s</div></a>'
                     % (_pid, esc(_lab), _svg(_ic, 18), esc(_val), esc(_foot)))
     _out.append('</div>')
@@ -20436,8 +20785,8 @@ def _home_html(data):
                     '<div class="atitle">تنبيه استكمال تسجيل (%d)</div>'
                     '<div class="atext">يوجد <b>%d</b> اسطمبات ناقصة التسجيل و<b>%d</b> خامات بدون ماستر باتش.</div>'
                     '</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">'
-                    '<a class="abtn solid" target="_self" href="?p=more">الاسطمبات</a>'
-                    '<a class="abtn" target="_self" href="?p=more">الخامات</a></div></div>' % (mm + mt, mm, mt))
+                    '<a class="abtn solid" target="_self" href="?p=molds">الاسطمبات</a>'
+                    '<a class="abtn" target="_self" href="?sec=خامات">الخامات</a></div></div>' % (mm + mt, mm, mt))
     if sets:
         _out.append('<div class="shead"><h2 class="stitle">أحدث الإعدادات</h2>'
                     '<a class="abtn" target="_self" href="?p=run" style="min-height:32px">الكل</a></div><div class="elist">')
@@ -20453,9 +20802,7 @@ def _home_html(data):
         _out.append('</div>')
     _out.append('<div class="shead"><h2 class="stitle">وصول سريع</h2></div><div class="qgrid">')
     for _pid, _lab, _ic in [("ops", "تعليمات التشغيل", "sop"), ("check", "قوايم الفحص", "check"),
-                            ("run", "إعدادات التشغيل", "setup"), ("entry", "setting sheet جديد", "tune"),
-                            ("newmold", "تسجيل اسطمبة", "mold"), ("machines", "الماكينات", "machine"),
-                            ("faults", "الأعطال", "maint"), ("qr", "طباعة QR", "part"),
+                            ("entry", "setting sheet جديد", "tune"),
                             ("more", "كل الأقسام", "part")]:
         _out.append('<a class="qtile" target="_self" href="?p=%s">%s<span>%s</span></a>' % (_pid, _svg(_ic, 18), esc(_lab)))
     _out.append('</div>')
@@ -22528,6 +22875,39 @@ def render_edits_page(data, links, store):
     _fm = _flash_take()
     if _fm:
         st.success(_fm)
+    _mh = [h for h in (data.get("mold_code_hints") or []) if not h.get("match")]
+    _pfn = [x for x in (data.get("product_files") or []) if not x.get("in_parts")]
+    if _mh or _pfn:
+        with st.expander("محتاج تأكيد من المصنع (%d)" % (len(_mh) + len(_pfn))):
+            if _mh:
+                st.markdown('<div class="sub">أكواد اسطمبات مكتوبة أسماء ومش قابلة للمطابقة بثقة</div>',
+                            unsafe_allow_html=True)
+                for _h in _mh[:40]:
+                    _cand = (" · أقرب: " + " / ".join(_h.get("candidates") or [])) if _h.get("candidates") else ""
+                    st.markdown('<div class="warnbox compact"><b dir="ltr">%s</b> — أرقامها %s%s</div>'
+                                % (esc(_h.get("raw", "")), esc(_h.get("digits", "")), esc(_cand)),
+                                unsafe_allow_html=True)
+            if _pfn:
+                st.markdown('<div class="sub">أكواد منتجات من أسماء ملفات ومش موجودة في شيت الأجزاء</div>',
+                            unsafe_allow_html=True)
+                for _x in _pfn[:40]:
+                    st.markdown('<div class="warnbox compact"><b dir="ltr">%s</b> — من ملف %s</div>'
+                                % (esc(_x.get("code", "")), esc(_x.get("file", ""))), unsafe_allow_html=True)
+    _sr = data.get("sources_report") or {}
+    _sc = data.get("source_conflicts") or []
+    if _sr:
+        with st.expander("مصدر البيانات — كل جدول اتقرا من أنهي ملف (%d تعارض)" % len(_sc)):
+            for _k, _lst in _sr.items():
+                st.markdown("- **%s**: %s" % (_k, " · ".join("%s (%d صف)" % (x.get("file"), x.get("rows"))
+                                                             for x in (_lst or []))),
+                            unsafe_allow_html=True)
+            if _sc:
+                st.caption("أول ٢٠ تعارض (المنفصل هو اللي اتحفظ):")
+                for _c in _sc[:20]:
+                    st.markdown("- `%s` **%s** — %s: اتحفظ **%s** (%s) · التاني **%s** (%s)"
+                                % (_c.get("kind"), _c.get("key"), _c.get("field"), _c.get("kept"),
+                                   _c.get("kept_from"), _c.get("other"), _c.get("other_from")),
+                                unsafe_allow_html=True)
     if is_admin():
         st.button("نقل ملفات الاكسل لفرع الأرشيف", key="ed_arch_go", width="stretch",
                   on_click=_set_sec, args=("أرشيف",))
@@ -22621,6 +23001,18 @@ def main():
         _qp = (st.query_params.get("p") or "").strip()
     except Exception:
         _qp = ""
+    try:
+        _qs = (st.query_params.get("sec") or "").strip()
+    except Exception:
+        _qs = ""
+    if _qs and _qs != st.session_state.get("_qs_sec"):
+        st.session_state["_qs_sec"] = _qs
+        st.session_state["sec"] = _qs
+        st.session_state.pop("rec", None)
+        try:
+            st.query_params.pop("sec", None)
+        except Exception:
+            pass
     if _qp and _qp != st.session_state.get("_qp_p"):
         st.session_state["_qp_p"] = _qp
         st.session_state.pop("rec", None)
@@ -22857,7 +23249,9 @@ def main():
                     continue
                 st.markdown('<div class="sec">%s%s (%d)</div>' % (_svg(kind, 15), TYPE_LABEL[kind], len(rows)),
                             unsafe_allow_html=True)
-                for i, it in enumerate(rows[:8]):
+                _allk = "sr_all_%s" % kind
+                _shown = len(rows) if st.session_state.get(_allk) else 8
+                for i, it in enumerate(rows[:_shown]):
                     label = it["title"]
                     _chips = []
                     if kind == "machine":
@@ -22882,8 +23276,13 @@ def main():
                     row_act(label, kind, it["key"], "sr_%s_%s_%d" % (kind, str(it["key"])[:20], i),
                             _ask_rows(kind, it["key"], data, links), chips=_chips)
                 if len(rows) > 8:
-                    st.caption("المعروض 8 من %d في النوع ده — وفي %d كمان، ضيّق البحث عشان تشوفهم."
-                               % (len(rows), len(rows) - 8))
+                    if st.session_state.get(_allk):
+                        st.button("اقفل القايمة (أول ٨)", key="sr_less_%s" % kind, width="stretch",
+                                  on_click=lambda _k=_allk: st.session_state.update({_k: False}))
+                    else:
+                        st.button("شوف الكل (%d)" % len(rows), key="sr_allbtn_%s" % kind,
+                                  width="stretch",
+                                  on_click=lambda _k=_allk: st.session_state.update({_k: True}))
         return
 
 
@@ -22895,6 +23294,9 @@ def main():
     if ro_on() and page in ("newmold", "entry", "newpart", "newmaterial"):
         st.markdown('<div class="warnbox">وضع القراءة فقط شغال — اقفله الأول من الزرار اللي فوق عشان تسجل أو تعدل.</div>',
                     unsafe_allow_html=True)
+        return
+    if page == "molds":
+        view_molds(data, links)
         return
     if page == "moldspecs":
         render_mold_specs(data, links, store)
